@@ -45,7 +45,7 @@ interface Turn {
   extra?: Partial<AgentTurnInput>;
 }
 
-/** El lead escribe varios mensajes seguidos y KAI (motor de reglas) responde a cada uno con la misma directiva. */
+/** El lead escribe varios mensajes seguidos y Jarvis (motor de reglas) responde a cada uno con la misma directiva. */
 async function talk(leadSays: string[], t: Turn = {}, start: MessageRow[] = [outbound('Hola, ¿qué tal?')]) {
   const history = [...start];
   const replies: string[] = [];
@@ -78,21 +78,21 @@ const UNSURE = /prefiero no decirte nada inexacto|te lo puede concretar|te los c
 describe('p6-respuestas · answerTo: aclaraciones y quién le escribe', () => {
   it('«Hola, ¿con quién hablo?» en el primer mensaje: se presenta una sola vez y sin «eso te lo concreta Álex»', async () => {
     const [text] = await talk(['Hola, ¿con quién hablo?'], { directive: { kind: 'greet_and_ask', instruction: '' }, extra: { firstMessage: true } }, []);
-    expect(text).toMatch(/Soy KAI, el asistente virtual del equipo de Álex/);
+    expect(text).toMatch(/Soy Jarvis, el asistente virtual del equipo de Álex/);
     expect(text.match(/asistente virtual/g)).toHaveLength(1);
     expect(text).not.toMatch(UNSURE);
   });
 
   it('si el entrenador solo se presenta cuando se lo preguntan, a «¿con quién hablo?» sí se presenta', async () => {
     const [first] = await talk(['Hola, ¿con quién hablo?'], { directive: { kind: 'greet_and_ask', instruction: '' }, settings: { disclosureMode: 'on_request' }, extra: { firstMessage: true } }, []);
-    expect(first).toMatch(/Soy KAI, el asistente virtual del equipo de Álex/);
+    expect(first).toMatch(/Soy Jarvis, el asistente virtual del equipo de Álex/);
     const [later] = await talk(['¿Quién eres?'], { directive: ASK_GOAL, settings: { disclosureMode: 'on_request', persona: 'trainer' } });
-    expect(later).toMatch(/^Te escribe KAI, el asistente virtual de Álex\. ¿Qué te gustaría conseguir\?$/);
+    expect(later).toMatch(/^Te escribe Jarvis, el asistente virtual de Álex\. ¿Qué te gustaría conseguir\?$/);
   });
 
   it.each(['¿Cómo te llamas?', '¿Eres Álex?', '¿Eres el entrenador?'])('«%s» → se presenta (no «los detalles de la llamada…»)', async (q) => {
     const [text] = await talk([q], { directive: ASK_GOAL });
-    expect(text).toMatch(/^Soy KAI, el asistente virtual del equipo de Álex\./);
+    expect(text).toMatch(/^Soy Jarvis, el asistente virtual del equipo de Álex\./);
     expect(text).not.toMatch(UNSURE);
   });
 
@@ -107,7 +107,7 @@ describe('p6-respuestas · answerTo: aclaraciones y quién le escribe', () => {
 
   it('si además pregunta si es un bot, la presentación no se duplica', async () => {
     const [text] = await talk(['¿Quién eres? ¿Eres un bot?'], { directive: ASK_GOAL, extra: { extraNote: 'El lead pregunta si eres un bot' } });
-    expect(text.match(/soy KAI/gi)).toHaveLength(1);
+    expect(text.match(/soy Jarvis/gi)).toHaveLength(1);
   });
 
   it('«¿Es online?» (corta) se responde con la modalidad, y «¿con quién es la llamada?», con el entrenador', async () => {

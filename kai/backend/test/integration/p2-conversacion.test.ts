@@ -25,7 +25,7 @@ describe('Modo sin IA: cualificación en su sitio', () => {
     const r1 = (await t.client.post(`/api/simulator/conversations/${conversationId}/messages`, { text: 'Hola! Vi tu reel, quiero perder unos 8 kilos' })).json();
     let [lead] = await getDb().select().from(leads).where(eq(leads.id, leadId));
     expect(lead.qualification.goal?.value).toMatch(/perder unos 8 kilos/);
-    // KAI no pregunta otra vez por el objetivo.
+    // Jarvis no pregunta otra vez por el objetivo.
     const [conv] = await getDb().select().from(conversations).where(eq(conversations.id, conversationId));
     expect(conv.state.lastAskedKey).not.toBe('goal');
     expect(r1.result.text).toBeTruthy();

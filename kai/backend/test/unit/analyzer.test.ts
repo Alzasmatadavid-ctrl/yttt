@@ -335,7 +335,7 @@ describe('matchOfferedSlot', () => {
     expect(m(text)).toBe(expected.id);
   });
 
-  it('un número suelto solo elige horario si el último mensaje de KAI fue la oferta', () => {
+  it('un número suelto solo elige horario si el último mensaje de Jarvis fue la oferta', () => {
     // “5” respondiendo a “¿cuántos días entrenas?” no puede reservar una llamada.
     expect(m('10', latest, all, MADRID, false)).toBeNull();
     expect(m('18:00', latest, all, MADRID, false)).toBeNull();

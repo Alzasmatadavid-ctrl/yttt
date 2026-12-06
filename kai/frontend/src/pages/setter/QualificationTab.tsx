@@ -1,4 +1,4 @@
-/* Pestaña «Cualificación»: variables que KAI averigua, su orden y su peso en la puntuación. */
+/* Pestaña «Cualificación»: variables que Jarvis averigua, su orden y su peso en la puntuación. */
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Calculator, ChevronDown, ChevronUp, ListChecks, Plus, RefreshCw, Trash2 } from 'lucide-react';
@@ -107,7 +107,7 @@ function CustomRuleModal({ open, onClose, taken, onAdd }: { open: boolean; onClo
       }
     >
       <div className="col gap-12">
-        <p className="muted small">Añade cualquier dato que quieras que KAI averigüe y tenga en cuenta para puntuar, por ejemplo el horario disponible para entrenar o si tiene material en casa.</p>
+        <p className="muted small">Añade cualquier dato que quieras que Jarvis averigüe y tenga en cuenta para puntuar, por ejemplo el horario disponible para entrenar o si tiene material en casa.</p>
         <Field label="Nombre" htmlFor={ids.label} error={show('label')}>
           <Input id={ids.label} value={label} maxLength={60} placeholder="Ej.: Horario disponible" onChange={(e) => setLabel(e.target.value)} />
         </Field>
@@ -128,10 +128,10 @@ function CustomRuleModal({ open, onClose, taken, onAdd }: { open: boolean; onClo
             }}
           />
         </Field>
-        <Field label="Qué significa (opcional)" htmlFor={ids.description} error={show('description')} hint="KAI usa esta descripción para saber qué información buscar en la conversación.">
+        <Field label="Qué significa (opcional)" htmlFor={ids.description} error={show('description')} hint="Jarvis usa esta descripción para saber qué información buscar en la conversación.">
           <Textarea id={ids.description} rows={2} value={description} maxLength={300} placeholder="Ej.: Días y horas en los que puede entrenar." onChange={(e) => setDescription(e.target.value)} />
         </Field>
-        <Field label="Pregunta sugerida (opcional)" htmlFor={ids.question} error={show('question')} hint="Una sola pregunta: KAI hace solo una pregunta por mensaje.">
+        <Field label="Pregunta sugerida (opcional)" htmlFor={ids.question} error={show('question')} hint="Una sola pregunta: Jarvis hace solo una pregunta por mensaje.">
           <Input id={ids.question} value={question} maxLength={300} placeholder="Ej.: ¿Qué días y a qué horas te vendría mejor entrenar?" onChange={(e) => setQuestion(e.target.value)} />
         </Field>
         <p className="subtle xs">La variable se añade al final de la lista con peso 5. Podrás ajustarla antes de guardar.</p>
@@ -210,14 +210,14 @@ function RuleItem({
               </div>
             </Field>
           </div>
-          <Field label="Qué significa" htmlFor={ids.description} error={errors.description} hint="KAI usa esta descripción para saber qué información buscar en la conversación.">
+          <Field label="Qué significa" htmlFor={ids.description} error={errors.description} hint="Jarvis usa esta descripción para saber qué información buscar en la conversación.">
             <Textarea id={ids.description} rows={2} value={rule.description} maxLength={300} onChange={(e) => onChange({ description: e.target.value })} />
           </Field>
           <Field
             label="Pregunta sugerida"
             htmlFor={ids.question}
             error={errors.question}
-            hint="Escribe una sola pregunta. KAI la adapta a cada conversación, no la copia literal. Si la dejas vacía, KAI no preguntará por esto directamente, aunque lo tendrá en cuenta si el lead lo cuenta."
+            hint="Escribe una sola pregunta. Jarvis la adapta a cada conversación, no la copia literal. Si la dejas vacía, Jarvis no preguntará por esto directamente, aunque lo tendrá en cuenta si el lead lo cuenta."
           >
             <Input id={ids.question} value={rule.question} maxLength={300} onChange={(e) => onChange({ question: e.target.value })} />
           </Field>
@@ -225,7 +225,7 @@ function RuleItem({
             label="Criterio de no encaje (opcional)"
             htmlFor={ids.disqualify}
             error={errors.disqualifyWhen}
-            hint="Describe cuándo un lead NO encaja por este motivo. Si se cumple, KAI se despide con amabilidad, no propone la llamada y el lead queda con una puntuación baja."
+            hint="Describe cuándo un lead NO encaja por este motivo. Si se cumple, Jarvis se despide con amabilidad, no propone la llamada y el lead queda con una puntuación baja."
           >
             <Textarea id={ids.disqualify} rows={2} value={rule.disqualifyWhen} maxLength={300} placeholder="Ej.: Es menor de edad." onChange={(e) => onChange({ disqualifyWhen: e.target.value })} />
             <CharCount value={rule.disqualifyWhen} max={300} />
@@ -234,14 +234,14 @@ function RuleItem({
             <div className="setter-toggle-row">
               <div>
                 <strong>Activa</strong>
-                <p className="muted small">Si la desactivas, KAI no preguntará por ella ni contará para la puntuación.</p>
+                <p className="muted small">Si la desactivas, Jarvis no preguntará por ella ni contará para la puntuación.</p>
               </div>
               <Switch checked={rule.enabled} onChange={(enabled) => onChange({ enabled })} label={<span className="sr-only">{`«${name}» activa`}</span>} />
             </div>
             <div className="setter-toggle-row">
               <div>
                 <strong>Obligatoria</strong>
-                <p className="muted small">KAI necesita conocer este dato antes de proponer la llamada por su cuenta. Si el lead pide la llamada directamente, se la ofrecerá igualmente.</p>
+                <p className="muted small">Jarvis necesita conocer este dato antes de proponer la llamada por su cuenta. Si el lead pide la llamada directamente, se la ofrecerá igualmente.</p>
               </div>
               <Switch checked={rule.required} onChange={(required) => onChange({ required })} label={<span className="sr-only">{`«${name}» obligatoria`}</span>} />
             </div>
@@ -342,7 +342,7 @@ export default function QualificationTab({ settings, canEdit, onDirtyChange }: T
   return (
     <>
       <p className="setter-lead">
-        Estas son las cosas que KAI intenta averiguar de cada lead para saber si encaja contigo. Pregunta de una en una, con naturalidad y en el orden de esta lista (no como un formulario). Con lo que va sabiendo calcula una puntuación interna de 0 a 100.
+        Estas son las cosas que Jarvis intenta averiguar de cada lead para saber si encaja contigo. Pregunta de una en una, con naturalidad y en el orden de esta lista (no como un formulario). Con lo que va sabiendo calcula una puntuación interna de 0 a 100.
       </p>
 
       <Card title="Resumen" icon={Calculator}>
@@ -377,7 +377,7 @@ export default function QualificationTab({ settings, canEdit, onDirtyChange }: T
         }
       >
         <p className="muted small" style={{ marginBottom: 12 }}>
-          Usa las flechas para cambiar el orden en el que KAI pregunta. Pulsa «Editar» para cambiar la pregunta, el peso o si es obligatoria.
+          Usa las flechas para cambiar el orden en el que Jarvis pregunta. Pulsa «Editar» para cambiar la pregunta, el peso o si es obligatoria.
         </p>
         <div className="setter-list">
           {draft.map((r, i) => (
@@ -419,7 +419,7 @@ export default function QualificationTab({ settings, canEdit, onDirtyChange }: T
       <ConfirmDialog
         open={confirmRescore}
         title="¿Recalcular las puntuaciones?"
-        message="KAI volverá a calcular la puntuación y la temperatura de todos tus leads abiertos con las variables y pesos guardados. Si alguno pasa a estar interesado o cualificado, también avanzará de etapa en tu pipeline. No se envía ningún mensaje a nadie."
+        message="Jarvis volverá a calcular la puntuación y la temperatura de todos tus leads abiertos con las variables y pesos guardados. Si alguno pasa a estar interesado o cualificado, también avanzará de etapa en tu pipeline. No se envía ningún mensaje a nadie."
         confirmLabel="Recalcular ahora"
         loading={rescore.isPending}
         onConfirm={() => rescore.mutate()}

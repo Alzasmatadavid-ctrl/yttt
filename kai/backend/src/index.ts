@@ -1,5 +1,5 @@
 /**
- * Punto de entrada del servidor de KAI.
+ * Punto de entrada del servidor de Jarvis.
  *   1. Conecta la base de datos y aplica migraciones.
  *   2. Crea los datos mínimos (planes, admin).
  *   3. Arranca la API (y la web en producción).
@@ -15,9 +15,9 @@ import { logger } from './lib/logger.js';
 import { settleBackgroundTasks } from './lib/background.js';
 
 for (const warning of startupWarnings()) logger.warn('config.warning', { warning });
-// La base de datos local (PGlite, sin DATABASE_URL) no admite dos procesos a la vez: mientras KAI está arrancado
+// La base de datos local (PGlite, sin DATABASE_URL) no admite dos procesos a la vez: mientras Jarvis está arrancado
 // deja su número de proceso en «<carpeta>.lock» y «npm run db:seed» / «npm run db:migrate» se niegan a abrirla
-// (lo que escribieran no lo vería el servidor y se perdería al pararlo). Si ya hay otro KAI arrancado con esa base
+// (lo que escribieran no lo vería el servidor y se perdería al pararlo). Si ya hay otro Jarvis arrancado con esa base
 // de datos, este no la abre ni toca su candado.
 let localDbLock: string | null;
 try {
@@ -37,7 +37,7 @@ logger.info('kai.started', { port: env.PORT, db: handle.driver, worker: env.RUN_
 if (!isProduction()) {
   const db = handle.driver === 'pglite' ? 'local (PGlite)' : 'PostgreSQL';
   const ai = resolveAiMode() === 'anthropic' ? 'Claude' : 'modo simulado (sin ANTHROPIC_API_KEY)';
-  console.log(`\n  ✔ KAI escuchando en el puerto ${env.PORT} · base de datos: ${db} · IA: ${ai}\n`);
+  console.log(`\n  ✔ Jarvis escuchando en el puerto ${env.PORT} · base de datos: ${db} · IA: ${ai}\n`);
 }
 if (env.RUN_WORKER) startWorker();
 
@@ -56,5 +56,5 @@ async function shutdown(signal: string) {
 }
 process.on('SIGTERM', () => void shutdown('SIGTERM'));
 process.on('SIGINT', () => void shutdown('SIGINT'));
-// Cerrar la ventana de la terminal también para KAI de forma ordenada (base de datos cerrada y sin «.lock» huérfano).
+// Cerrar la ventana de la terminal también para Jarvis de forma ordenada (base de datos cerrada y sin «.lock» huérfano).
 process.on('SIGHUP', () => void shutdown('SIGHUP'));

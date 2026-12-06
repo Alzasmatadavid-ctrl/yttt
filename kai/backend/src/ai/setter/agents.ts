@@ -1,5 +1,5 @@
 /**
- * Agentes que redactan los mensajes de KAI. Mismo contrato, dos implementaciones:
+ * Agentes que redactan los mensajes de Jarvis. Mismo contrato, dos implementaciones:
  *  - LlmSetterAgent: IA real con herramientas (agenda, reservas, escalado).
  *  - RuleBasedSetterAgent: motor de reglas (modo simulación, sin API key). Útil para probar
  *    todo el sistema de punta a punta y como referencia de comportamiento.
@@ -30,7 +30,7 @@ export interface AgentTurnInput {
   toolbox: SetterToolbox | null;
   mode: AgentMode;
   extraNote?: string;
-  /** Primer mensaje de KAI en la conversación (debe saludar y presentarse). */
+  /** Primer mensaje de Jarvis en la conversación (debe saludar y presentarse). */
   firstMessage?: boolean;
   /** Datos del seguimiento (paso, enfoque…) cuando mode = follow_up. */
   followUp?: { step: number; totalSteps: number; angle: string; hoursSilent: number };
@@ -53,8 +53,8 @@ export function historyToMessages(convCtx: ConversationContext, mode: AgentMode,
   const msgs: ChatMessage[] = [];
   for (const m of convCtx.history) {
     const role = m.direction === 'inbound' ? 'user' : 'assistant';
-    // Plantilla de WhatsApp: lo que el lead vio es la plantilla (no el texto que KAI habría escrito), así que
-    // todavía no ha leído la presentación de KAI como asistente virtual.
+    // Plantilla de WhatsApp: lo que el lead vio es la plantilla (no el texto que Jarvis habría escrito), así que
+    // todavía no ha leído la presentación de Jarvis como asistente virtual.
     const text = m.contentType === 'template' ? `${m.content} (plantilla de WhatsApp: el lead aún no ha visto tu presentación)` : m.content;
     const last = msgs[msgs.length - 1];
     if (last && last.role === role && typeof last.content === 'string') last.content = `${last.content}\n${text}`;
@@ -156,10 +156,10 @@ function isWrappedInQuotes(t: string): boolean {
   return depth === 0;
 }
 
-/** Limpia artefactos típicos (comillas envolventes, prefijos tipo “KAI:”). */
+/** Limpia artefactos típicos (comillas envolventes, prefijos tipo “Jarvis:”). */
 export function cleanReply(text: string): string {
   let t = text.trim();
-  t = t.replace(/^(kai|asistente|respuesta|mensaje)\s*:\s*/i, '');
+  t = t.replace(/^(jarvis|kai|asistente|respuesta|mensaje)\s*:\s*/i, '');
   if (isWrappedInQuotes(t)) t = t.slice(1, -1).trim();
   return t;
 }
@@ -200,7 +200,7 @@ const RX_WHEN =
 /** Pregunta por la modalidad: «¿es online?», «¿presencial?», «¿dónde se entrena?» (no «¿estás online?»; normalizado). */
 const RX_MODALITY =
   /(?<!\b(?:estas|estais|sigues|seguis) )\b(?:online|on line|presencial(?:es)?|en persona|a distancia|semipresencial|hibrido|en remoto|desde casa)\b|\bdonde (?:es|seria|entrenas|entrenais|entrenamos|estais|estas|se entrena)\b/;
-/** Final de las respuestas honestas cuando KAI no tiene el dato (se quita al recordárselas: «Como te decía, …»). */
+/** Final de las respuestas honestas cuando Jarvis no tiene el dato (se quita al recordárselas: «Como te decía, …»). */
 const UNSURE_TAIL = '; prefiero no decirte nada inexacto.';
 
 /** Directivas en las que se responde antes a una pregunta del lead que el texto principal no cubre. */
@@ -282,18 +282,18 @@ export function fitParts(parts: MessagePart[], shortenOrder: (string | [string, 
 }
 
 /**
- * Presentación como asistente virtual para el PRIMER mensaje de KAI (transparencia, disclosureMode = first_message).
+ * Presentación como asistente virtual para el PRIMER mensaje de Jarvis (transparencia, disclosureMode = first_message).
  * Vacía si el entrenador ha elegido no presentarse salvo que pregunten.
  */
 export function disclosureIntro(biz: BusinessContext): string {
   const s = biz.settings;
   if (s.disclosureMode !== 'first_message') return '';
   const trainer = biz.trainer.displayName || 'el entrenador';
-  const assistant = s.assistantName || 'KAI';
+  const assistant = s.assistantName || 'Jarvis';
   return s.persona === 'trainer' ? `Te escribe ${assistant}, el asistente virtual de ${trainer}.` : `Soy ${assistant}, el asistente virtual del equipo de ${trainer}.`;
 }
 
-/** Saludo del primer mensaje de KAI: “¡Hola Laura! Soy KAI, el asistente virtual del equipo de Álex.” */
+/** Saludo del primer mensaje de Jarvis: “¡Hola Laura! Soy Jarvis, el asistente virtual del equipo de Álex.” */
 export function firstMessageGreeting(biz: BusinessContext, leadName: string | null | undefined): string {
   const t = biz.settings.tone;
   const greeting = t.formality <= 2 && t.energy >= 4 ? '¡Ey' : '¡Hola';
@@ -311,7 +311,7 @@ export class RuleBasedSetterAgent implements SetterAgent {
     const lead = leadCtx.lead;
     const name = firstName(lead.name);
     const trainer = biz.trainer.displayName || 'el entrenador';
-    const assistant = s.assistantName || 'KAI';
+    const assistant = s.assistantName || 'Jarvis';
     const emoji = (e: string) => (s.tone.emojiUsage === 'none' ? '' : ` ${e}`);
     // Horas que lee el lead: si escribe desde otro país, con la zona del negocio y su hora (“18:00 (hora de España; en México, a las 10:00)”).
     const slotLabel = (start: string | Date) => humanSlotLabel(start, biz.business.timezone, input.now, { leadPhone: lead.whatsappId ?? lead.phone });
@@ -406,7 +406,7 @@ export class RuleBasedSetterAgent implements SetterAgent {
     const setterState = state as SetterState;
     const callDeclined = Boolean(setterState.callDeclinedAt);
     // Pregunta si es un bot: transparencia. Si este mensaje ya lleva la presentación (primer mensaje), no se repite
-    // “soy KAI, el asistente…”. Las opciones siguientes, más cortas, se usan si el mensaje no cabe.
+    // “soy Jarvis, el asistente…”. Las opciones siguientes, más cortas, se usan si el mensaje no cabe.
     const trainerFirst = firstName(biz.trainer.displayName) || trainer;
     const presentsNow = Boolean(intro) && (directive.kind === 'greet_and_ask' || Boolean(input.firstMessage));
     const botNotes = !input.extraNote?.includes('si eres un bot')
@@ -1070,7 +1070,7 @@ const NOT_ENCLITIC = new Set(['firme', 'duerme', 'enferme', 'afirme', 'confirme'
 const RX_FIRST_PERSON_LEFT = /\b(?:yo|gane|engorde|perdi|hice|tuve|pude|quise|empece|intente|mido|peso \d+)\b/;
 
 /**
- * Lo dijo el lead, pero lo cita KAI: «ponerme en forma» → «ponerte en forma», «perder mi barriga» → «perder tu
+ * Lo dijo el lead, pero lo cita Jarvis: «ponerme en forma» → «ponerte en forma», «perder mi barriga» → «perder tu
  * barriga», «que me quede bien la ropa» → «que te quede bien la ropa», «jugar con mis hijos sin cansarme» → «jugar
  * con tus hijos sin cansarte», «la barriga que tengo» → «la barriga que tienes».
  */

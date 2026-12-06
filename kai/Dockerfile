@@ -1,4 +1,4 @@
-# KAI · imagen única: el servidor sirve la API y la aplicación web.
+# Jarvis · imagen única: el servidor sirve la API y la aplicación web.
 # Construir:  docker build -t kai .
 # Ejecutar:   docker run -p 3000:3000 --env-file .env -e NODE_ENV=production -e SERVE_FRONTEND=true kai
 #   - Con --env-file, las variables del .env pisan los ENV de esta imagen: los -e del final garantizan el modo

@@ -1,5 +1,5 @@
 /*
- * Landing pública de KAI.
+ * Landing pública de Jarvis.
  * Estilos en styles/landing.css (importado desde main.tsx); todas sus reglas cuelgan de .landing.
  * Sin imágenes externas, sin testimonios ni cifras inventadas: solo CSS/SVG y datos reales (planes de la API).
  */
@@ -105,7 +105,7 @@ function useScrolled(offset = 8) {
 
 const FLOW: { label: string; caption: string; icon?: LucideIcon; kind?: 'kai' | 'goal' }[] = [
   { label: 'Lead', caption: 'Te escribe por Instagram, WhatsApp o desde un anuncio', icon: MessageCircle },
-  { label: 'KAI', caption: 'Responde con tu tono y solo con tu información', kind: 'kai' },
+  { label: 'Jarvis', caption: 'Responde con tu tono y solo con tu información', kind: 'kai' },
   { label: 'Cualificación', caption: 'Una pregunta cada vez para saber si encaja contigo', icon: ListChecks },
   { label: 'Agenda', caption: 'Propone huecos libres de tu calendario', icon: CalendarCheck },
   { label: 'Llamada', caption: 'Confirmación y recordatorios antes de la cita', icon: PhoneCall },
@@ -117,19 +117,19 @@ const PAINS: { icon: LucideIcon; title: string; text: string; fix: string }[] = 
     icon: Snowflake,
     title: 'Leads que se enfrían',
     text: 'Alguien te escribe con ganas a las once de la noche y le respondes al día siguiente. Para entonces, ya no tiene la misma intención.',
-    fix: 'KAI contesta aunque estés entrenando, de noche o en fin de semana.',
+    fix: 'Jarvis contesta aunque estés entrenando, de noche o en fin de semana.',
   },
   {
     icon: MessageSquareOff,
     title: 'Mensajes sin responder',
     text: 'Entre sesiones, Instagram y WhatsApp, algunos mensajes se quedan por el camino y nadie los contesta.',
-    fix: 'Todas las conversaciones llegan a una sola bandeja y KAI atiende cada una.',
+    fix: 'Todas las conversaciones llegan a una sola bandeja y Jarvis atiende cada una.',
   },
   {
     icon: Hourglass,
     title: 'Seguimientos olvidados',
     text: 'El lead que dijo «me lo pienso» no vuelve a escribir, y tú no tienes tiempo de acordarte de retomarlo.',
-    fix: 'KAI retoma la conversación de forma automática cuando un lead deja de responder.',
+    fix: 'Jarvis retoma la conversación de forma automática cuando un lead deja de responder.',
   },
   {
     icon: CalendarX,
@@ -154,11 +154,11 @@ const STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: SlidersHorizontal,
     title: 'Cuéntale cómo trabajas',
-    text: 'Qué ofreces, a quién ayudas, tus precios reales, tu disponibilidad y cómo hablas. KAI solo usa esa información.',
+    text: 'Qué ofreces, a quién ayudas, tus precios reales, tu disponibilidad y cómo hablas. Jarvis solo usa esa información.',
   },
   {
     icon: MessagesSquare,
-    title: 'KAI conversa y cualifica',
+    title: 'Jarvis conversa y cualifica',
     text: 'Responde a cada lead, hace una pregunta cada vez y detecta quién encaja de verdad con tu servicio.',
   },
   {
@@ -172,7 +172,7 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; wide?: boolean;
   {
     icon: Bot,
     title: 'Setter IA',
-    text: 'Un setter es la persona que atiende a los interesados y les agenda una llamada contigo. KAI hace ese trabajo por WhatsApp e Instagram: conversa con tu tono, cualifica con tus criterios y propone la llamada cuando tiene sentido.',
+    text: 'Un setter es la persona que atiende a los interesados y les agenda una llamada contigo. Jarvis hace ese trabajo por WhatsApp e Instagram: conversa con tu tono, cualifica con tus criterios y propone la llamada cuando tiene sentido.',
     wide: true,
     accent: true,
     extra: 'tags',
@@ -180,7 +180,7 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; wide?: boolean;
   {
     icon: Inbox,
     title: 'Bandeja unificada',
-    text: 'Todas tus conversaciones en un solo sitio. Ves lo que ha respondido KAI y puedes escribir tú cuando quieras: KAI se aparta en esa conversación.',
+    text: 'Todas tus conversaciones en un solo sitio. Ves lo que ha respondido Jarvis y puedes escribir tú cuando quieras: Jarvis se aparta en esa conversación.',
   },
   {
     icon: SquareKanban,
@@ -190,7 +190,7 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; wide?: boolean;
   {
     icon: CalendarDays,
     title: 'Agenda conectada',
-    text: 'Define tu disponibilidad en KAI o conecta Google Calendar o Calendly. KAI solo ofrece huecos que están libres.',
+    text: 'Define tu disponibilidad en Jarvis o conecta Google Calendar o Calendly. Jarvis solo ofrece huecos que están libres.',
   },
   {
     icon: BellRing,
@@ -199,13 +199,13 @@ const FEATURES: { icon: LucideIcon; title: string; text: string; wide?: boolean;
   },
   {
     icon: Sparkles,
-    title: 'KAI Copilot',
-    text: 'Tu asistente interno. Pregúntale «¿a quién debería responder ahora?» o pídele que ajuste el tono de KAI. Consulta tus datos reales y te pide confirmación antes de cualquier cambio importante.',
+    title: 'Jarvis',
+    text: 'Tu asistente interno. Pregúntale «¿a quién debería responder ahora?» o pídele que ajuste el tono de Jarvis. Consulta tus datos reales y te pide confirmación antes de cualquier cambio importante.',
   },
   {
     icon: ChartColumn,
     title: 'Métricas y ROI',
-    text: 'Embudo de conversión, tiempo de primera respuesta y origen de tus leads. El ROI (retorno de la inversión) compara lo que ingresas por clientes cerrados con lo que inviertes en KAI y en anuncios.',
+    text: 'Embudo de conversión, tiempo de primera respuesta y origen de tus leads. El ROI (retorno de la inversión) compara lo que ingresas por clientes cerrados con lo que inviertes en Jarvis y en anuncios.',
     wide: true,
     extra: 'funnel',
   },
@@ -233,7 +233,7 @@ const FAIR: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: HandHelping,
     title: 'Te pasa la conversación cuando hace falta',
-    text: 'Si alguien pide hablar contigo, está molesto o plantea algo delicado, KAI se detiene y te avisa para que sigas tú.',
+    text: 'Si alguien pide hablar contigo, está molesto o plantea algo delicado, Jarvis se detiene y te avisa para que sigas tú.',
   },
   {
     icon: BotMessageSquare,
@@ -258,28 +258,28 @@ const INTEGRATIONS: { name: string; text: string; logo: ReactNode }[] = [
 
 const FAQ: { q: string; a: string }[] = [
   {
-    q: '¿Necesito conocimientos técnicos para usar KAI?',
-    a: 'No. Al crear tu cuenta, KAI te guía paso a paso: le cuentas cómo trabajas, conectas tus canales y tu agenda, y lo pruebas en el simulador (un chat de prueba en el que tú haces de lead) antes de que hable con leads reales.',
+    q: '¿Necesito conocimientos técnicos para usar Jarvis?',
+    a: 'No. Al crear tu cuenta, Jarvis te guía paso a paso: le cuentas cómo trabajas, conectas tus canales y tu agenda, y lo pruebas en el simulador (un chat de prueba en el que tú haces de lead) antes de que hable con leads reales.',
   },
   {
-    q: '¿KAI se hace pasar por mí?',
+    q: '¿Jarvis se hace pasar por mí?',
     a: 'Tú decides si habla como parte de tu equipo o en tu nombre, y si se presenta como asistente desde el primer mensaje. Si alguien le pregunta si es una IA, nunca lo niega y ofrece pasarle contigo.',
   },
   {
-    q: '¿Qué pasa si un lead pregunta algo que KAI no sabe?',
+    q: '¿Qué pasa si un lead pregunta algo que Jarvis no sabe?',
     a: 'No se lo inventa. Lo reconoce con naturalidad y ofrece que lo aclares tú en la llamada. Si la conversación necesita a una persona, te la pasa y te avisa.',
   },
   {
     q: '¿Puedo intervenir en una conversación?',
-    a: 'Sí, cuando quieras. Desde la bandeja puedes escribir tú: KAI deja de responder en esa conversación hasta que se la devuelvas.',
+    a: 'Sí, cuando quieras. Desde la bandeja puedes escribir tú: Jarvis deja de responder en esa conversación hasta que se la devuelvas.',
   },
   {
-    q: '¿Cómo sabe KAI qué horarios ofrecer?',
-    a: 'Defines tu disponibilidad en KAI o conectas Google Calendar o Calendly. KAI solo propone huecos libres y no da una cita por confirmada hasta que está reservada.',
+    q: '¿Cómo sabe Jarvis qué horarios ofrecer?',
+    a: 'Defines tu disponibilidad en Jarvis o conectas Google Calendar o Calendly. Jarvis solo propone huecos libres y no da una cita por confirmada hasta que está reservada.',
   },
   {
-    q: '¿KAI cierra las ventas por mí?',
-    a: 'No. KAI atiende, cualifica y agenda la llamada. La venta la cierras tú, con el historial y todo lo que el lead ha contado a la vista.',
+    q: '¿Jarvis cierra las ventas por mí?',
+    a: 'No. Jarvis atiende, cualifica y agenda la llamada. La venta la cierras tú, con el historial y todo lo que el lead ha contado a la vista.',
   },
   {
     q: '¿Qué canales puedo conectar?',
@@ -287,7 +287,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: '¿Qué ocurre si llego al límite de mi plan?',
-    a: 'KAI deja de responder de forma automática en esas conversaciones y te avisa, para que puedas atenderlas tú desde la bandeja.',
+    a: 'Jarvis deja de responder de forma automática en esas conversaciones y te avisa, para que puedas atenderlas tú desde la bandeja.',
   },
 ];
 
@@ -316,7 +316,7 @@ function limitLines(l: PlanLimits): { text: string; on: boolean }[] {
     { text: l.maxChannels === null ? 'Canales ilimitados' : plural(l.maxChannels, 'canal conectado', 'canales conectados'), on: true },
     { text: l.maxTeamMembers === null ? 'Usuarios ilimitados' : plural(l.maxTeamMembers, 'usuario', 'usuarios'), on: true },
     { text: l.maxBusinesses === null ? 'Negocios ilimitados' : plural(l.maxBusinesses, 'negocio', 'negocios'), on: true },
-    { text: 'KAI Copilot', on: l.copilot },
+    { text: 'Jarvis', on: l.copilot },
     { text: 'Analítica avanzada', on: l.advancedAnalytics },
   ];
 }
@@ -355,7 +355,7 @@ function Header({ loggedIn, showPricing }: { loggedIn: boolean; showPricing: boo
                 Entrar
               </Link>
               <Link to="/registro" className="btn btn-primary btn-sm">
-                Probar KAI
+                Probar Jarvis
               </Link>
             </>
           )}
@@ -369,7 +369,7 @@ function PrimaryCta({ loggedIn, size = 'lg', glow, block }: { loggedIn: boolean;
   const cls = ['btn', 'btn-primary', size === 'lg' && 'btn-lg', glow && 'lp-btn-glow', block && 'btn-block'].filter(Boolean).join(' ');
   return (
     <Link to={loggedIn ? '/app' : '/registro'} className={cls}>
-      {loggedIn ? 'Ir a la app' : 'Probar KAI'}
+      {loggedIn ? 'Ir a la app' : 'Probar Jarvis'}
       <ArrowRight aria-hidden />
     </Link>
   );
@@ -381,7 +381,7 @@ function FlowVisual() {
       <figcaption className="lp-flow-head">
         <span className="lp-live" id="lp-flow-title">
           <span className="lp-dot" aria-hidden />
-          El recorrido de un lead con KAI
+          El recorrido de un lead con Jarvis
         </span>
         <span className="lp-flow-aside" aria-hidden>
           Automático de principio a fin
@@ -430,7 +430,7 @@ type ChatItem =
 
 const CHAT: ChatItem[] = [
   { from: 'lead', text: '¡Hola! He visto vuestro anuncio. ¿Cómo funciona el entrenamiento online?' },
-  { from: 'kai', text: 'Hola, Laura. Soy KAI, el asistente de Álex. Te cuento encantado. Para orientarte bien: ¿qué te gustaría conseguir ahora mismo?' },
+  { from: 'kai', text: 'Hola, Laura. Soy Jarvis, el asistente de Álex. Te cuento encantado. Para orientarte bien: ¿qué te gustaría conseguir ahora mismo?' },
   { from: 'lead', text: 'Quiero ponerme en forma y ganar fuerza, pero voy fatal de tiempo' },
   { from: 'kai', text: 'Tiene todo el sentido. ¿Cuántos días a la semana podrías dedicarle de forma realista?' },
   { from: 'lead', text: 'Unos tres días, tres cuartos de hora cada uno' },
@@ -447,7 +447,7 @@ const CHAT: ChatItem[] = [
 function ChatDemo() {
   return (
     <div className="lp-phone-wrap" data-reveal>
-      <div className="lp-phone" role="group" aria-label="Conversación de ejemplo entre un lead ficticio y KAI">
+      <div className="lp-phone" role="group" aria-label="Conversación de ejemplo entre un lead ficticio y Jarvis">
         <div className="lp-phone-top">
           <span className="lp-avatar" aria-hidden>
             L
@@ -473,7 +473,7 @@ function ChatDemo() {
               );
             return (
               <li key={i} className={`lp-msg ${m.from === 'kai' ? 'is-kai' : 'is-lead'}`} style={style}>
-                <span className="lp-msg-who">{m.from === 'kai' ? 'KAI · asistente' : 'Laura'}</span>
+                <span className="lp-msg-who">{m.from === 'kai' ? 'Jarvis · asistente' : 'Laura'}</span>
                 <div className="lp-bubble">
                   {m.text}
                   {m.from === 'kai' && m.slots && (
@@ -580,7 +580,7 @@ function Pricing({ plans, loading, loggedIn, trialDays }: { plans: PublicPlan[];
               <strong>{trialDays ? `Al crear tu cuenta empiezas con ${trialDays} días de prueba.` : 'Al crear tu cuenta empiezas con un periodo de prueba.'}</strong>
             </p>
             <p>
-              Mensajes de IA: respuestas que KAI escribe por ti y consultas a KAI Copilot. Canal conectado: cada vía por la que te escriben tus leads, como WhatsApp o
+              Mensajes de IA: respuestas que Jarvis escribe por ti y consultas a Jarvis. Canal conectado: cada vía por la que te escriben tus leads, como WhatsApp o
               Instagram.
             </p>
           </div>
@@ -657,9 +657,9 @@ export default function Landing() {
               Setter IA, CRM y agenda para entrenadores personales
             </p>
             <h1 className="lp-title" id="hero-title">
-              Tu próximo cliente puede estar hablando con <span className="lp-hl">KAI</span> ahora mismo.
+              Tu próximo cliente puede estar hablando con <span className="lp-hl">Jarvis</span> ahora mismo.
             </h1>
-            <p className="lp-sub">KAI responde, cualifica y agenda tus leads automáticamente para que tú puedas centrarte en entrenar y cerrar clientes.</p>
+            <p className="lp-sub">Jarvis responde, cualifica y agenda tus leads automáticamente para que tú puedas centrarte en entrenar y cerrar clientes.</p>
             <div className="lp-cta-row">
               <PrimaryCta loggedIn={loggedIn} glow />
               <SectionLink to="como-funciona" className="btn btn-lg lp-btn-outline">
@@ -712,7 +712,7 @@ export default function Landing() {
                     <p className="lp-pain-fix">
                       <Check aria-hidden />
                       <span>
-                        <span className="sr-only">Con KAI: </span>
+                        <span className="sr-only">Con Jarvis: </span>
                         {p.fix}
                       </span>
                     </p>
@@ -731,7 +731,7 @@ export default function Landing() {
               center
               kicker="Cómo funciona"
               title="De mensaje nuevo a llamada agendada, sin que tengas que estar pendiente del móvil."
-              lead="Lo configuras una vez y KAI se encarga del día a día. Tú decides cuándo intervenir."
+              lead="Lo configuras una vez y Jarvis se encarga del día a día. Tú decides cuándo intervenir."
             />
             <ol className="lp-steps">
               {STEPS.map((s, i) => (
@@ -753,7 +753,7 @@ export default function Landing() {
               <FlaskConical aria-hidden />
               <span>
                 Antes de que hable con leads reales, puedes probarlo en el <strong>simulador</strong>: un chat de prueba en el que tú haces de lead y ves exactamente cómo
-                responde KAI.
+                responde Jarvis.
               </span>
             </p>
           </div>
@@ -763,12 +763,12 @@ export default function Landing() {
         <section id="ejemplo" className="lp-section" tabIndex={-1} aria-labelledby="ejemplo-title">
           <div className="lp-container lp-demo">
             <div data-reveal>
-              <p className="lp-kicker">Así conversa KAI</p>
+              <p className="lp-kicker">Así conversa Jarvis</p>
               <h2 className="lp-h2" id="ejemplo-title">
                 Una pregunta cada vez. Horarios de verdad.
               </h2>
               <p className="lp-lead">
-                KAI no lanza un formulario ni un bloque de preguntas. Conversa como lo haría alguien de tu equipo: escucha, pregunta lo justo y propone la llamada cuando tiene
+                Jarvis no lanza un formulario ni un bloque de preguntas. Conversa como lo haría alguien de tu equipo: escucha, pregunta lo justo y propone la llamada cuando tiene
                 sentido.
               </p>
               <ul className="lp-checks">
@@ -861,13 +861,13 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ───── KAI juega limpio ───── */}
+        {/* ───── Jarvis juega limpio ───── */}
         <section id="juega-limpio" className="lp-section" tabIndex={-1} aria-labelledby="juega-limpio-title">
           <div className="lp-container">
             <div className="lp-fair" data-reveal>
               <p className="lp-kicker">Transparencia</p>
               <h2 className="lp-h2" id="juega-limpio-title">
-                KAI juega limpio.
+                Jarvis juega limpio.
               </h2>
               <p className="lp-lead">Vende sin trampas. Estas reglas vienen de serie en cada conversación; no dependen de que te acuerdes de configurarlas.</p>
               <ul className="lp-fair-grid">
@@ -924,7 +924,7 @@ export default function Landing() {
               <h2 className="lp-h2" id="preguntas-title">
                 Lo que suelen preguntarnos.
               </h2>
-              <p className="lp-lead">Si te queda alguna duda, crea tu cuenta y prueba KAI en el simulador antes de conectarlo con tus leads.</p>
+              <p className="lp-lead">Si te queda alguna duda, crea tu cuenta y prueba Jarvis en el simulador antes de conectarlo con tus leads.</p>
             </div>
             <FaqList />
           </div>
@@ -936,7 +936,7 @@ export default function Landing() {
             <div className="lp-final" data-reveal>
               <LogoMark size={48} />
               <h2 className="lp-h2" id="final-title" style={{ marginTop: 22 }}>
-                Mientras tú entrenas, KAI atiende.
+                Mientras tú entrenas, Jarvis atiende.
               </h2>
               <p className="lp-lead">Configúralo paso a paso, pruébalo en el simulador y deja que tus leads reciban respuesta cuando escriben.</p>
               <div className="lp-cta-row">
@@ -957,7 +957,7 @@ export default function Landing() {
           <div className="lp-footer-grid">
             <div className="lp-footer-brand">
               <Logo />
-              <p>Setter IA, CRM y agenda para entrenadores personales. KAI atiende y agenda; tú entrenas y cierras.</p>
+              <p>Setter IA, CRM y agenda para entrenadores personales. Jarvis atiende y agenda; tú entrenas y cierras.</p>
             </div>
             <nav aria-labelledby="lp-footer-product">
               <h2 className="lp-footer-title" id="lp-footer-product">
@@ -971,7 +971,7 @@ export default function Landing() {
                   <SectionLink to="funcionalidades">Funcionalidades</SectionLink>
                 </li>
                 <li>
-                  <SectionLink to="juega-limpio">KAI juega limpio</SectionLink>
+                  <SectionLink to="juega-limpio">Jarvis juega limpio</SectionLink>
                 </li>
                 <li>
                   <SectionLink to="integraciones">Integraciones</SectionLink>
@@ -1012,7 +1012,7 @@ export default function Landing() {
             </nav>
           </div>
           <div className="lp-footer-bottom">
-            <span>© {year} KAI</span>
+            <span>© {year} Jarvis</span>
             <span>
               <Link to="/privacidad">Privacidad</Link> · <Link to="/terminos">Condiciones</Link>
             </span>

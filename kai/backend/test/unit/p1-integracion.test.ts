@@ -16,7 +16,7 @@ describe('una sola pregunta por variable de cualificación', () => {
     expect(hasSeveralQuestions('¿Por qué ahora? ¿Hay alguna fecha?')).toBe(true);
     expect(hasSeveralQuestions('¿Hay alguna fecha o motivo que te haga querer empezar ahora?')).toBe(false);
     expect(hasSeveralQuestions('')).toBe(false);
-    expect(ONE_QUESTION_MESSAGE).toBe('Escribe una sola pregunta: KAI hace solo una pregunta por mensaje.');
+    expect(ONE_QUESTION_MESSAGE).toBe('Escribe una sola pregunta: Jarvis hace solo una pregunta por mensaje.');
   });
 
   it('las preguntas por defecto cumplen la regla (si no, el entrenador no podría guardarlas)', () => {

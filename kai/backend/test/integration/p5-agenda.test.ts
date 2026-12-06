@@ -1,9 +1,9 @@
 /**
  * Verificación final · agenda y automatizaciones (con base de datos PGlite y la app real):
  * - Calendario conectado que falla: aviso al entrenador, y se cierra solo cuando vuelve a funcionar.
- * - Calendly: solo se registra la llamada de KAI (no las sesiones u otros tipos de evento del entrenador).
+ * - Calendly: solo se registra la llamada de Jarvis (no las sesiones u otros tipos de evento del entrenador).
  * - Activar los recordatorios (o el aviso post-llamada) también vale para las llamadas ya reservadas.
- * - Cancelar en KAI una llamada de Calendly la cancela también en Calendly (o avisa para hacerlo a mano).
+ * - Cancelar en Jarvis una llamada de Calendly la cancela también en Calendly (o avisa para hacerlo a mano).
  * - Llamada movida o borrada en Google Calendar: no se recuerda la hora antigua.
  * - Horas de descanso también al enviar seguimientos y mensajes de no-show.
  */
@@ -212,7 +212,7 @@ describe('webhook de Calendly con varios tipos de evento', () => {
     const call = await handleCalendlyEvent(C.businessId, conn.id, event({ uri: 'https://api.calendly.com/scheduled_events/CALL1', eventType: ET_LLAMADA, email: 'otra.persona@example.com', name: 'Otra Persona' }));
     expect(call).toMatchObject({ booked: true });
 
-    // Reservada desde un enlace de KAI aunque el tipo de evento ya no sea el elegido (el entrenador lo cambió después).
+    // Reservada desde un enlace de Jarvis aunque el tipo de evento ya no sea el elegido (el entrenador lo cambió después).
     const fromKai = await handleCalendlyEvent(
       C.businessId,
       conn.id,
@@ -380,7 +380,7 @@ describe('cambios hechos en Google Calendar', () => {
     return { ...l, appt, r24 };
   }
 
-  it('sin cambios (o con Google caído): el recordatorio sale con la hora de KAI', async () => {
+  it('sin cambios (o con Google caído): el recordatorio sale con la hora de Jarvis', async () => {
     stubGoogle();
     const a = await bookWithGoogle('Andrés Igual');
     expect((await runJobNow(a.r24.id)).status).toBe('done');
@@ -392,7 +392,7 @@ describe('cambios hechos en Google Calendar', () => {
     expect((await outbound(b.conversationId)).filter((m) => m.metadata.kind === 'reminder_24h')).toHaveLength(1);
   });
 
-  it('borrada en Google: se cancela también en KAI, no se envía el recordatorio y se avisa al entrenador', async () => {
+  it('borrada en Google: se cancela también en Jarvis, no se envía el recordatorio y se avisa al entrenador', async () => {
     stubGoogle();
     const d = await bookWithGoogle('Diego Borrado');
     remote.set(d.appt.externalEventId!, 'deleted');

@@ -1,4 +1,4 @@
-/* Pestaña «Escalado»: cuándo KAI deja de responder y te pasa la conversación. */
+/* Pestaña «Escalado»: cuándo Jarvis deja de responder y te pasa la conversación. */
 import { useId } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Angry, BellRing, Compass, Handshake, HeartPulse, LifeBuoy, MessageSquareText, ShieldCheck, UserRound, Wrench, type LucideIcon } from 'lucide-react';
@@ -27,48 +27,48 @@ const RULES: { key: RuleKey; reason: HandoffReason; icon: LucideIcon; when: stri
     reason: 'human_request',
     icon: UserRound,
     when: 'El lead pide hablar contigo o con una persona.',
-    action: 'KAI le contesta que te pasa su mensaje y deja de responder en esa conversación.',
-    off: 'KAI intentará seguir atendiéndole él mismo.',
+    action: 'Jarvis le contesta que te pasa su mensaje y deja de responder en esa conversación.',
+    off: 'Jarvis intentará seguir atendiéndole él mismo.',
   },
   {
     key: 'angry',
     reason: 'angry',
     icon: Angry,
     when: 'El lead se muestra molesto, ofendido o enfadado.',
-    action: 'KAI deja de escribir de inmediato, sin enviar ningún mensaje más, y te avisa como urgente.',
-    off: 'KAI intentará calmar la situación y seguir la conversación.',
+    action: 'Jarvis deja de escribir de inmediato, sin enviar ningún mensaje más, y te avisa como urgente.',
+    off: 'Jarvis intentará calmar la situación y seguir la conversación.',
   },
   {
     key: 'medical',
     reason: 'medical',
     icon: HeartPulse,
     when: 'El lead menciona una enfermedad, una lesión, medicación, un embarazo o un trastorno alimentario, o pide consejo médico.',
-    action: 'KAI le recomienda revisarlo con un profesional sanitario, deja de responder y te avisa como urgente.',
-    off: 'KAI le recomendará igualmente consultarlo con un profesional sanitario, pero seguirá la conversación.',
+    action: 'Jarvis le recomienda revisarlo con un profesional sanitario, deja de responder y te avisa como urgente.',
+    off: 'Jarvis le recomendará igualmente consultarlo con un profesional sanitario, pero seguirá la conversación.',
   },
   {
     key: 'complexNegotiation',
     reason: 'complex_negotiation',
     icon: Handshake,
     when: 'El lead pide descuentos o condiciones especiales, o intenta negociar el precio.',
-    action: 'KAI no negocia: le dice que prefiere que lo veáis directamente y te pasa la conversación.',
-    off: 'KAI responderá solo con la información de tus servicios, sin ofrecer descuentos ni condiciones especiales.',
+    action: 'Jarvis no negocia: le dice que prefiere que lo veáis directamente y te pasa la conversación.',
+    off: 'Jarvis responderá solo con la información de tus servicios, sin ofrecer descuentos ni condiciones especiales.',
   },
   {
     key: 'outOfScope',
     reason: 'out_of_scope',
     icon: Compass,
     when: 'El lead escribe por temas ajenos a tu servicio: facturas, colaboraciones, ofertas de empleo…',
-    action: 'KAI le dice que te pasa su mensaje para que le respondas tú directamente.',
-    off: 'KAI intentará responder o reconducir la conversación por su cuenta.',
+    action: 'Jarvis le dice que te pasa su mensaje para que le respondas tú directamente.',
+    off: 'Jarvis intentará responder o reconducir la conversación por su cuenta.',
   },
   {
     key: 'technicalIssue',
     reason: 'technical_issue',
     icon: Wrench,
     when: 'El lead tiene un problema técnico, por ejemplo un enlace que no funciona.',
-    action: 'KAI se disculpa, le dice que el equipo lo revisa y te pasa la conversación.',
-    off: 'KAI intentará ayudarle él mismo con lo que sabe.',
+    action: 'Jarvis se disculpa, le dice que el equipo lo revisa y te pasa la conversación.',
+    off: 'Jarvis intentará ayudarle él mismo con lo que sabe.',
   },
 ];
 
@@ -112,10 +112,10 @@ export default function HandoffTab({ settings, canEdit, onDirtyChange }: TabProp
   return (
     <>
       <p className="setter-lead">
-        «Escalar» significa que KAI te pasa la conversación. Cuando ocurre, KAI deja de responder a ese lead y te avisa en la campana de Avisos con el mensaje «KAI necesita tu intervención», para que sigas tú desde la bandeja. Cuando lo consideres, puedes devolverle la conversación a KAI.
+        «Escalar» significa que Jarvis te pasa la conversación. Cuando ocurre, Jarvis deja de responder a ese lead y te avisa en la campana de Avisos con el mensaje «Jarvis necesita tu intervención», para que sigas tú desde la bandeja. Cuando lo consideres, puedes devolverle la conversación a Jarvis.
       </p>
 
-      <Card title={`¿Cuándo te pasa KAI la conversación? (${activeCount} de ${RULES.length} activados)`} icon={LifeBuoy}>
+      <Card title={`¿Cuándo te pasa Jarvis la conversación? (${activeCount} de ${RULES.length} activados)`} icon={LifeBuoy}>
         <div>
           {RULES.map((r) => {
             const Icon = r.icon;
@@ -147,10 +147,10 @@ export default function HandoffTab({ settings, canEdit, onDirtyChange }: TabProp
 
       <Card title="Mensaje al pasarte la conversación (opcional)" icon={MessageSquareText}>
         <Field
-          label="¿Qué le dice KAI al lead antes de pasarte la conversación?"
+          label="¿Qué le dice Jarvis al lead antes de pasarte la conversación?"
           htmlFor={messageId}
           error={error}
-          hint={`Si lo dejas vacío, KAI usa un mensaje breve adaptado a cada caso, por ejemplo: «¡Claro! Le paso tu mensaje a ${trainer} y te escribe directamente en cuanto pueda».`}
+          hint={`Si lo dejas vacío, Jarvis usa un mensaje breve adaptado a cada caso, por ejemplo: «¡Claro! Le paso tu mensaje a ${trainer} y te escribe directamente en cuanto pueda».`}
         >
           <Textarea
             id={messageId}
@@ -162,15 +162,15 @@ export default function HandoffTab({ settings, canEdit, onDirtyChange }: TabProp
           />
           <CharCount value={draft.handoffMessage} max={MAX_MESSAGE} />
         </Field>
-        <p className="subtle xs mt-8">Este mensaje no se envía cuando el lead está enfadado (KAI simplemente deja de escribir) ni en temas de salud (KAI envía la recomendación de consultar con un profesional sanitario).</p>
+        <p className="subtle xs mt-8">Este mensaje no se envía cuando el lead está enfadado (Jarvis simplemente deja de escribir) ni en temas de salud (Jarvis envía la recomendación de consultar con un profesional sanitario).</p>
       </Card>
 
       <Card title="Siempre activo" icon={ShieldCheck}>
         <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-          <li>Si KAI no consigue redactar una respuesta que supere su control de calidad, no envía nada y te pasa la conversación.</li>
-          <li>Si un lead pide que no le escriban más, KAI se despide y no vuelve a escribirle.</li>
-          <li>Si un lead pregunta si está hablando con un bot, KAI nunca lo niega.</li>
-          <li>Si un lead hace una petición excepcional que KAI no puede resolver con lo que le has configurado, te pasa la conversación.</li>
+          <li>Si Jarvis no consigue redactar una respuesta que supere su control de calidad, no envía nada y te pasa la conversación.</li>
+          <li>Si un lead pide que no le escriban más, Jarvis se despide y no vuelve a escribirle.</li>
+          <li>Si un lead pregunta si está hablando con un bot, Jarvis nunca lo niega.</li>
+          <li>Si un lead hace una petición excepcional que Jarvis no puede resolver con lo que le has configurado, te pasa la conversación.</li>
         </ul>
         <p className="subtle xs mt-12 row" style={{ gap: 6 }}>
           <BellRing size={13} aria-hidden /> Puedes tomar el control de cualquier conversación cuando quieras desde la bandeja, aunque no se cumpla ninguno de estos casos.

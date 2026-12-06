@@ -1,6 +1,6 @@
 /**
  * Seguimiento automático cuando el lead deja de responder.
- * - Se programa tras cada mensaje de KAI que espera respuesta.
+ * - Se programa tras cada mensaje de Jarvis que espera respuesta.
  * - Se cancela en cuanto el lead responde, un humano toma el control o se agenda la llamada.
  * - Cada mensaje se redacta con el contexto real de la conversación (nunca “solo hago seguimiento”).
  */
@@ -21,7 +21,7 @@ type QuietHours = { start: string; end: string };
 
 /** Margen para no rozar el cierre de la ventana de 24 h del canal. */
 export const WINDOW_MARGIN_MS = 30 * 60_000;
-/** Separación mínima entre el último mensaje de KAI y un seguimiento adelantado para caber en la ventana. */
+/** Separación mínima entre el último mensaje de Jarvis y un seguimiento adelantado para caber en la ventana. */
 const MIN_GAP_MS = 60 * 60_000;
 
 /** Inicio del tramo de silencio en el que cae `d` (p. ej. con 21:30–09:00, a las 03:00 → las 21:30 del día anterior). */
@@ -47,7 +47,7 @@ export function fitIntoWindow(input: { runAt: Date; windowEnd: Date; earliest: D
 }
 
 /**
- * ¿Hasta cuándo podrá KAI escribir un seguimiento en esta conversación?
+ * ¿Hasta cuándo podrá Jarvis escribir un seguimiento en esta conversación?
  * - `restricted: false`: sin límite (chat web, o WhatsApp con plantilla de seguimiento aprobada).
  * - `restricted: true`: solo dentro de la ventana de 24 h desde el último mensaje del lead (Instagram, o WhatsApp
  *   sin plantilla). `windowEnd` es el último momento seguro (null si la ventana ya no se puede usar).

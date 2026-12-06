@@ -38,7 +38,7 @@ async function quietHotLead(T: Trainer, name: string) {
   return lead.id;
 }
 
-describe('«Hoy» y Copilot no proponen a un lead que pidió la baja', () => {
+describe('«Hoy» y Jarvis no proponen a un lead que pidió la baja', () => {
   it('no sale como «a punto de perderse» ni cuenta como caliente o sin respuesta; el que no la pidió, sí', async () => {
     const T = await registerTrainer(app);
     const optedOut = await quietHotLead(T, 'Olga Baja');

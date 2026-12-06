@@ -1,6 +1,6 @@
 /**
  * p6-integrador, de extremo a extremo con base de datos en memoria y sin IA (simulador):
- *  - lead de México que pide una hora que no se le ofreció: KAI le pregunta de qué país es esa hora y, con «la mía»,
+ *  - lead de México que pide una hora que no se le ofreció: Jarvis le pregunta de qué país es esa hora y, con «la mía»,
  *    le ofrece y reserva las 11:00 de México (el motor pasa el historial con el mensaje que se analiza al final);
  *  - «¿No tienes nada más tarde?» le ofrece horarios posteriores a los que tenía;
  *  - con la llamada agendada, «Al final no voy a poder, tengo que cancelar la llamada» la cancela;
@@ -49,7 +49,7 @@ async function start(leadName: string, whatsappId?: string) {
     const s = await state();
     return (s.lastOfferIds ?? []).map((id) => DateTime.fromISO(s.offeredSlots!.find((o) => o.id === id)!.start));
   };
-  /** Sustituye la última oferta por estos horarios (y el último mensaje de KAI por uno que los nombra). */
+  /** Sustituye la última oferta por estos horarios (y el último mensaje de Jarvis por uno que los nombra). */
   const forceOffer = async (starts: Date[]) => {
     const slots = starts.map((start) => ({
       id: slotId(start),
@@ -78,7 +78,7 @@ async function start(leadName: string, whatsappId?: string) {
 }
 
 describe('lead de México que pide una hora que no se le ofreció', () => {
-  it('KAI pregunta de qué país es, y con «la mía» ofrece y reserva las 11:00 de México', async () => {
+  it('Jarvis pregunta de qué país es, y con «la mía» ofrece y reserva las 11:00 de México', async () => {
     const sim = await start('Luis Hernández', '5215512345678');
     expect((await sim.say('Hola, quiero hacer la llamada')).directive).toBe('offer_slots');
     // Pasado mañana a las 9:00 y 9:30 en España (la 1:00 y la 1:30 en México): ninguna es «las 11» en ninguna zona.

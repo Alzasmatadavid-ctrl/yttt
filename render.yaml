@@ -1,12 +1,12 @@
-# KAI en Render con un clic (botón «Deploy to Render» de kai/docs/DESPLIEGUE.md).
-# Crea el servidor de KAI (imagen Docker de la carpeta kai, siempre encendido) y su base de datos PostgreSQL.
+# Jarvis en Render con un clic (botón «Deploy to Render» de kai/docs/DESPLIEGUE.md).
+# Crea el servidor de Jarvis (imagen Docker de la carpeta kai, siempre encendido) y su base de datos PostgreSQL.
 # Al crearlo, Render solo pide tu clave de Claude y los datos de tu cuenta de administración:
 # la clave de cifrado se genera sola, la base de datos se conecta sola y la dirección pública
-# (https://….onrender.com) la toma KAI de Render sin que tengas que copiarla.
+# (https://….onrender.com) la toma Jarvis de Render sin que tengas que copiarla.
 # La landing de la raíz del repositorio no se ve afectada: Render solo construye la carpeta kai.
 services:
   - type: web
-    name: kai
+    name: jarvis
     runtime: docker
     rootDir: kai
     dockerfilePath: ./kai/Dockerfile
@@ -17,7 +17,7 @@ services:
         value: production
       - key: DATABASE_URL
         fromDatabase:
-          name: kai-db
+          name: jarvis-db
           property: connectionString
       - key: ENCRYPTION_KEY
         generateValue: true
@@ -29,6 +29,6 @@ services:
         sync: false
 
 databases:
-  - name: kai-db
-    databaseName: kai
-    user: kai
+  - name: jarvis-db
+    databaseName: jarvis
+    user: jarvis

@@ -1,6 +1,6 @@
 /**
  * Ronda 5 (integración final), con base de datos PGlite y la app real:
- * - Agendar a mano: el servidor dice si KAI avisará al lead (willNotify) y, si no tiene conversación, el worker deja
+ * - Agendar a mano: el servidor dice si Jarvis avisará al lead (willNotify) y, si no tiene conversación, el worker deja
  *   un aviso «Mensaje no enviado» en vez de no hacer nada.
  * - Leads dados de baja fuera de «Calientes» y «No respondieron» en la Bandeja.
  * - Sin seguimientos para el lead que no encaja (y se cancelan los pendientes al saberse).
@@ -66,7 +66,7 @@ async function runJobNow(jobId: string) {
   await runJob(job);
 }
 
-describe('Agendar a mano: ¿avisará KAI al lead?', () => {
+describe('Agendar a mano: ¿avisará Jarvis al lead?', () => {
   it('willNotify según tenga conversación o esté de baja, y aviso si no hay por dónde escribirle', async () => {
     const withConv = await newLead('Lucía Con Chat', true);
     const ok = await T.client.post('/api/agenda/appointments', { leadId: withConv.leadId, start: futureLocal(3, 10).toISOString(), conversationId: withConv.conversationId });
@@ -96,7 +96,7 @@ describe('Agendar a mano: ¿avisará KAI al lead?', () => {
     expect(open).toHaveLength(1);
     expect(open[0].title).toBe('Mensaje no enviado');
     expect(open[0].body).toMatch(/Nuria/);
-    expect(open[0].body).toMatch(/no tiene ninguna conversación con KAI/);
+    expect(open[0].body).toMatch(/no tiene ninguna conversación con Jarvis/);
     expect(open[0].body).toMatch(/Avísale tú/);
   });
 });

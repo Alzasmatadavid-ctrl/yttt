@@ -58,10 +58,10 @@ export interface ConversationContext {
   /** Mensajes del lead todavía sin respuesta (pueden ser varios seguidos). */
   pendingInbound: MessageRow[];
   /**
-   * El lead ya ha leído un mensaje nuestro escrito tal cual (de KAI o del equipo): KAI ya no está en su primer
+   * El lead ya ha leído un mensaje nuestro escrito tal cual (de Jarvis o del equipo): Jarvis ya no está en su primer
    * mensaje y no vuelve a saludar ni a presentarse. Las plantillas de WhatsApp NO cuentan: su texto lo redacta
-   * el entrenador en Meta y no incluye la presentación de KAI como asistente virtual (transparencia), así que
-   * tras un primer contacto por plantilla el primer texto libre de KAI sigue llevando la presentación.
+   * el entrenador en Meta y no incluye la presentación de Jarvis como asistente virtual (transparencia), así que
+   * tras un primer contacto por plantilla el primer texto libre de Jarvis sigue llevando la presentación.
    */
   kaiHasSpoken: boolean;
 }
@@ -129,9 +129,9 @@ export async function loadLeadContext(businessId: string, leadId: string): Promi
 }
 
 /**
- * Mensajes del lead que llegaron mientras KAI enviaba su última respuesta y que, por su hora, quedan ANTES de ella
+ * Mensajes del lead que llegaron mientras Jarvis enviaba su última respuesta y que, por su hora, quedan ANTES de ella
  * (el canal los fecha antes, o entraron mientras se enviaba): esa respuesta no los tuvo en cuenta (no están entre los
- * que contestaba, `metadata.repliesTo`). Se colocan justo después de la respuesta para que sigan pendientes y KAI
+ * que contestaba, `metadata.repliesTo`). Se colocan justo después de la respuesta para que sigan pendientes y Jarvis
  * los conteste en el turno siguiente, en vez de darlos por respondidos.
  */
 export function withLateInboundLast(history: MessageRow[]): MessageRow[] {

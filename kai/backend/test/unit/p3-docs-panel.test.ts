@@ -127,7 +127,7 @@ describe('Panel «Hoy» real: el mismo asunto no se cuenta dos veces', () => {
 
     const d = await getDashboard(T.businessId);
     expect(d.attention.waiting.map((w) => w.leadId)).toEqual([lead.id]);
-    // El servidor ya no lo repite como «a punto de perderse» (así Copilot dice lo mismo que la pantalla)…
+    // El servidor ya no lo repite como «a punto de perderse» (así Jarvis dice lo mismo que la pantalla)…
     expect(d.attention.atRisk).toHaveLength(0);
     // …y la pantalla tampoco lo pintaría dos veces aunque llegara por las dos vías.
     expect(attentionItems({ ...d.attention, atRisk: [{ id: lead.id }] }).count).toBe(1);

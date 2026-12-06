@@ -1,6 +1,6 @@
 /**
  * Contrato neutral de proveedor de IA.
- * El resto de KAI (setter, copilot, análisis) solo conoce esta interfaz, de modo que cambiar
+ * El resto de Jarvis (setter, copilot, análisis) solo conoce esta interfaz, de modo que cambiar
  * de proveedor o de modelo no obliga a reconstruir la aplicación: basta con otro adaptador.
  */
 import type { z } from 'zod';

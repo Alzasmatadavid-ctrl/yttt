@@ -175,7 +175,7 @@ describe('errores de Meta en español', () => {
     expect(friendlyMetaError(new TypeError('fetch failed'), 'Instagram')).toMatch(/No se ha podido conectar con Instagram/);
   });
 
-  it('los errores propios de KAI (ya en español) se mantienen', () => {
+  it('los errores propios de Jarvis (ya en español) se mantienen', () => {
     expect(friendlyMetaError(new Error('El lead no tiene número de WhatsApp.'))).toBe('El lead no tiene número de WhatsApp.');
   });
 });

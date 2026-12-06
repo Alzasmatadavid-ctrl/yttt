@@ -1,6 +1,6 @@
 /**
- * Acciones sensibles de Copilot: NUNCA se ejecutan directamente.
- * Copilot crea una “acción pendiente” y el entrenador la confirma (o cancela) desde la interfaz.
+ * Acciones sensibles de Jarvis: NUNCA se ejecutan directamente.
+ * Jarvis crea una “acción pendiente” y el entrenador la confirma (o cancela) desde la interfaz.
  */
 import { and, desc, eq, gt, lt } from 'drizzle-orm';
 import { getDb } from '../../database/client.js';
@@ -89,7 +89,7 @@ function toneChanges(current: AiTone, next: Partial<AiTone>): string[] {
 // ───────────── Crear la acción pendiente ─────────────
 
 /**
- * Control de calidad del mensaje que Copilot propone enviar a un lead: las mismas reglas que los mensajes de KAI
+ * Control de calidad del mensaje que Jarvis propone enviar a un lead: las mismas reglas que los mensajes de Jarvis
  * (horarios y precios reales, una sola pregunta, sin presión ni promesas, tono y palabras prohibidas).
  */
 async function messageQualityIssues(businessId: string, leadId: string, text: string): Promise<string[]> {
@@ -110,7 +110,7 @@ async function messageQualityIssues(businessId: string, leadId: string, text: st
 }
 
 /**
- * Comprueba y limpia lo que Copilot propone ANTES de pedir confirmación: si falta algo (el texto del mensaje,
+ * Comprueba y limpia lo que Jarvis propone ANTES de pedir confirmación: si falta algo (el texto del mensaje,
  * el lead, si activar o desactivar…), la acción no se crea. Así nunca se confirma algo incompleto
  * (p. ej. enviar “undefined” a un lead, o desactivar una automatización porque no se indicó nada).
  */
@@ -197,17 +197,17 @@ async function summarize(businessId: string, type: PendingActionType, p: Record<
       const known = new Set(settings.wordsToAvoid.map((w) => w.toLowerCase()));
       const newWords = ((p.addWordsToAvoid as string[] | undefined) ?? []).filter((w) => !known.has(w.toLowerCase()));
       if (newWords.length) changes.push(`Palabras a evitar: añadir ${newWords.map((w) => `“${w}”`).join(', ')}`);
-      if (changes.length === 0) throw badRequest('El tono de KAI ya está así: no hay nada que cambiar.');
-      return `Cambiar el tono de KAI. ${changes.join(' · ')}`;
+      if (changes.length === 0) throw badRequest('El tono de Jarvis ya está así: no hay nada que cambiar.');
+      return `Cambiar el tono de Jarvis. ${changes.join(' · ')}`;
     }
     case 'toggle_automation':
       return `${p.enabled ? 'Activar' : 'Desactivar'} la automatización “${AUTOMATION_LABELS[p.automation as AutomationType] ?? String(p.automation)}”`;
     case 'toggle_kai_conversation': {
       const lead = await getLead(businessId, String(p.leadId));
-      return `${p.enabled ? 'Reactivar' : 'Pausar'} a KAI en la conversación con ${firstName(lead.name) || 'este lead'}`;
+      return `${p.enabled ? 'Reactivar' : 'Pausar'} a Jarvis en la conversación con ${firstName(lead.name) || 'este lead'}`;
     }
     case 'toggle_autopilot':
-      return `${p.enabled ? 'Activar' : 'Pausar'} el piloto automático de KAI para todas las conversaciones`;
+      return `${p.enabled ? 'Activar' : 'Pausar'} el piloto automático de Jarvis para todas las conversaciones`;
   }
 }
 
@@ -243,7 +243,7 @@ async function explainUnavailable(ctx: TenantContext, id: string): Promise<never
       .update(pendingActions)
       .set({ status: 'expired', resolvedAt: new Date() })
       .where(and(eq(pendingActions.id, id), eq(pendingActions.status, 'pending')));
-    throw badRequest('Esta acción ha caducado. Pídesela de nuevo a Copilot.');
+    throw badRequest('Esta acción ha caducado. Pídesela de nuevo a Jarvis.');
   }
   throw badRequest('Esta acción ya fue resuelta.');
 }
@@ -304,7 +304,7 @@ export async function confirmPendingAction(ctx: TenantContext, id: string) {
       }
       case 'change_lead_status': {
         if (!isLeadStatus(p.status)) throw badRequest('Etapa no válida.');
-        await setLeadStatus(ctx.businessId, String(p.leadId), p.status, actor, { reason: String(p.reason ?? 'Copilot') });
+        await setLeadStatus(ctx.businessId, String(p.leadId), p.status, actor, { reason: String(p.reason ?? 'Jarvis') });
         result = { ok: true };
         break;
       }
@@ -339,11 +339,11 @@ export async function confirmPendingAction(ctx: TenantContext, id: string) {
         result = { ok: true };
         break;
       case 'toggle_kai_conversation': {
-        if (typeof p.enabled !== 'boolean') throw badRequest('La acción no indica si pausar o reactivar a KAI.');
+        if (typeof p.enabled !== 'boolean') throw badRequest('La acción no indica si pausar o reactivar a Jarvis.');
         const leadId = String(p.leadId);
         if (p.enabled) {
-          // Igual que «Devolver a KAI»: además de reactivarlo, cierra el escalado (motivo y aviso
-          // «KAI necesita tu intervención»), para que no quede un aviso de algo que ya lleva KAI.
+          // Igual que «Devolver a Jarvis»: además de reactivarlo, cierra el escalado (motivo y aviso
+          // «Jarvis necesita tu intervención»), para que no quede un aviso de algo que ya lleva Jarvis.
           const convs = await db
             .select({ id: conversations.id })
             .from(conversations)

@@ -1,5 +1,5 @@
 /*
- * KAI — pantallas de acceso (entrar, registro, recuperación, invitación) y página 404.
+ * Jarvis — pantallas de acceso (entrar, registro, recuperación, invitación) y página 404.
  * Complementa las clases auth-wrap / auth-side / auth-form / auth-card de layout.css.
  * Todas las reglas cuelgan de .kai-auth o .kai-404 para no afectar al resto de la app.
  */

@@ -837,7 +837,7 @@
   z-index: 2;
 }
 
-/* ───────────── Copilot ───────────── */
+/* ───────────── Jarvis ───────────── */
 .copilot {
   display: flex;
   flex-direction: column;
@@ -1151,7 +1151,7 @@
   }
 }
 
-/* ───────────── Lo que KAI ha aprendido ───────────── */
+/* ───────────── Lo que Jarvis ha aprendido ───────────── */
 .insights {
   list-style: none;
   margin: 0;

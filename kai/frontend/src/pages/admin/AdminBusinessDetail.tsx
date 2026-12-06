@@ -154,7 +154,7 @@ function SubscriptionCard({ business, plans, plansLoading }: { business: AdminBu
           </Field>
         </div>
         <p className="subtle xs">
-          El estado de la suscripción y la fecha de fin de prueba son informativos: KAI todavía no cobra online y no bloquea nada automáticamente cuando termina una prueba. Si necesitas cortar el acceso, suspende el negocio.
+          El estado de la suscripción y la fecha de fin de prueba son informativos: Jarvis todavía no cobra online y no bloquea nada automáticamente cuando termina una prueba. Si necesitas cortar el acceso, suspende el negocio.
         </p>
         <div className="row wrap" style={{ justifyContent: 'flex-end' }}>
           {dirty && (
@@ -188,7 +188,7 @@ function InfoCard({ business, owner }: { business: AdminBusiness; owner: AdminMe
             <span className="subtle">Sin propietario</span>
           )}
         </dd>
-        <dt>Alta en KAI</dt>
+        <dt>Alta en Jarvis</dt>
         <dd>{shortDate(business.createdAt)}</dd>
         <dt>Configuración inicial</dt>
         <dd>{business.onboardingCompletedAt ? `Completada el ${shortDate(business.onboardingCompletedAt)}` : `En curso (paso ${business.onboardingStep})`}</dd>
@@ -232,9 +232,9 @@ function UsageCard({ usage, limits, planState }: { usage: UsageCounter[]; limits
       {limits ? (
         <div className="col gap-16">
           <Meter label="Leads nuevos" value={leads} max={limits.maxLeadsPerMonth} />
-          <Meter label="Mensajes de KAI" value={ai} max={limits.maxAiMessagesPerMonth} />
+          <Meter label="Mensajes de Jarvis" value={ai} max={limits.maxAiMessagesPerMonth} />
           <p className="subtle xs">
-            Consultas a KAI Copilot este mes: {num(copilot)}. Copilot comparte el límite de mensajes: deja de responder cuando la suma de mensajes de KAI y consultas lo alcanza. Los contadores se reinician el día 1 de cada mes. ∞ = sin límite.
+            Consultas a Jarvis este mes: {num(copilot)}. Jarvis comparte el límite de mensajes: deja de responder cuando la suma de mensajes de Jarvis y consultas lo alcanza. Los contadores se reinician el día 1 de cada mes. ∞ = sin límite.
           </p>
         </div>
       ) : (
@@ -242,9 +242,9 @@ function UsageCard({ usage, limits, planState }: { usage: UsageCounter[]; limits
           <dl className="kv adm-kv">
             <dt>Leads nuevos</dt>
             <dd className="tnum">{num(leads)}</dd>
-            <dt>Mensajes de KAI</dt>
+            <dt>Mensajes de Jarvis</dt>
             <dd className="tnum">{num(ai)}</dd>
-            <dt>Consultas a Copilot</dt>
+            <dt>Consultas a Jarvis</dt>
             <dd className="tnum">{num(copilot)}</dd>
           </dl>
           <p className="subtle xs">
@@ -269,8 +269,8 @@ function UsageCard({ usage, limits, planState }: { usage: UsageCounter[]; limits
                 <tr>
                   <th>Mes</th>
                   <th className="num">Leads</th>
-                  <th className="num">Mensajes de KAI</th>
-                  <th className="num">Copilot</th>
+                  <th className="num">Mensajes de Jarvis</th>
+                  <th className="num">Jarvis</th>
                 </tr>
               </thead>
               <tbody>
@@ -374,7 +374,7 @@ function ConnectionsCard({ channels, calendars }: { channels: AdminChannel[]; ca
 
 // ───────────── Conversaciones ─────────────
 
-const SENDER_LABELS: Record<Message['senderType'], string> = { lead: '', kai: 'KAI', human: 'Equipo del negocio', system: 'Sistema' };
+const SENDER_LABELS: Record<Message['senderType'], string> = { lead: '', kai: 'Jarvis', human: 'Equipo del negocio', system: 'Sistema' };
 
 function ReadOnlyThread({ messages, leadName }: { messages: Message[]; leadName: string }) {
   let lastDay = '';
@@ -432,7 +432,7 @@ function ConversationModal({ row, onClose }: { row: AdminConversationRow | null;
   return (
     <Modal open={!!row} onClose={onClose} wide title={row ? `Conversación con ${row.leadName}` : 'Conversación'}>
       <Callout tone="info" icon={ShieldCheck}>
-        Estás viendo datos privados de un cliente de KAI. Este acceso queda registrado en la auditoría con tu usuario, la fecha y la hora. Consulta conversaciones solo cuando sea necesario para dar soporte.
+        Estás viendo datos privados de un cliente de Jarvis. Este acceso queda registrado en la auditoría con tu usuario, la fecha y la hora. Consulta conversaciones solo cuando sea necesario para dar soporte.
       </Callout>
       {q.isPending ? (
         <div className="page-loading" style={{ minHeight: 200 }}>
@@ -448,17 +448,17 @@ function ConversationModal({ row, onClose }: { row: AdminConversationRow | null;
               {CHANNEL_LABELS[q.data.conversation.channel] ?? q.data.conversation.channel}
             </span>
             <span className="badge">{q.data.conversation.status === 'open' ? 'Abierta' : 'Cerrada'}</span>
-            <span className={`badge ${q.data.conversation.aiEnabled ? 'badge-accent' : ''}`}>{q.data.conversation.aiEnabled ? 'KAI activo en esta conversación' : 'KAI desactivado en esta conversación'}</span>
+            <span className={`badge ${q.data.conversation.aiEnabled ? 'badge-accent' : ''}`}>{q.data.conversation.aiEnabled ? 'Jarvis activo en esta conversación' : 'Jarvis desactivado en esta conversación'}</span>
             <span className="subtle xs">{num(q.data.messages.length)} mensajes</span>
           </div>
           {conv?.handoffActive && (
             <div className="mt-12">
-              <Callout tone="warning">KAI pasó esta conversación a una persona{reason && HANDOFF_REASONS[reason] ? `: ${HANDOFF_REASONS[reason].toLowerCase()}` : ''}.</Callout>
+              <Callout tone="warning">Jarvis pasó esta conversación a una persona{reason && HANDOFF_REASONS[reason] ? `: ${HANDOFF_REASONS[reason].toLowerCase()}` : ''}.</Callout>
             </div>
           )}
           {conv?.summary && (
             <div className="mt-12">
-              <div className="section-title">Resumen de KAI</div>
+              <div className="section-title">Resumen de Jarvis</div>
               <p className="muted small mt-4">{conv.summary}</p>
             </div>
           )}
@@ -511,7 +511,7 @@ function ConversationsCard({ conversations, onOpen }: { conversations: AdminConv
                   <td className="subtle" style={{ whiteSpace: 'nowrap' }}>
                     {timeAgo(c.lastMessageAt)}
                   </td>
-                  <td>{c.handoff ? <span className="badge badge-warning">Con una persona</span> : <span className="badge badge-accent">Con KAI</span>}</td>
+                  <td>{c.handoff ? <span className="badge badge-warning">Con una persona</span> : <span className="badge badge-accent">Con Jarvis</span>}</td>
                   <td>
                     <div className="adm-actions">
                       <Button size="sm" icon={Eye} onClick={() => onOpen(c)} aria-label={`Ver la conversación con ${c.leadName || 'este lead'}`}>
@@ -619,7 +619,7 @@ export default function AdminBusinessDetail() {
       <div className="adm-stack">
         {suspended && (
           <Callout tone="danger">
-            <strong>Negocio suspendido.</strong> Su equipo no puede entrar en la aplicación y KAI no responde a sus leads. Sus datos se conservan intactos.
+            <strong>Negocio suspendido.</strong> Su equipo no puede entrar en la aplicación y Jarvis no responde a sus leads. Sus datos se conservan intactos.
           </Callout>
         )}
         <div className="grid-2" style={{ alignItems: 'start' }}>
@@ -664,8 +664,8 @@ export default function AdminBusinessDetail() {
         title={suspended ? `¿Reactivar «${business.name}»?` : `¿Suspender «${business.name}»?`}
         message={
           suspended
-            ? 'Su equipo podrá volver a entrar en la aplicación y KAI volverá a responder a sus leads según su configuración.'
-            : `Su equipo no podrá entrar en la aplicación y KAI dejará de responder a sus leads hasta que lo reactives. No se borra ningún dato y puedes reactivarlo cuando quieras.${
+            ? 'Su equipo podrá volver a entrar en la aplicación y Jarvis volverá a responder a sus leads según su configuración.'
+            : `Su equipo no podrá entrar en la aplicación y Jarvis dejará de responder a sus leads hasta que lo reactives. No se borra ningún dato y puedes reactivarlo cuando quieras.${
                 isOwn ? ' Ojo: tú también eres miembro de este negocio, así que tampoco podrás usarlo desde la app (este panel seguirá disponible).' : ''
               }`
         }

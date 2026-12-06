@@ -1,5 +1,5 @@
 /*
- * Base de datos local (PGlite): no admite dos procesos a la vez. Con KAI arrancado, «npm run db:seed» o
+ * Base de datos local (PGlite): no admite dos procesos a la vez. Con Jarvis arrancado, «npm run db:seed» o
  * «npm run db:migrate» escribían en su propia copia, el servidor no lo veía y al pararlo se perdía (la demo
  * «creada» no existía). Ahora el servidor deja su PID en «<carpeta>.lock» y los scripts se niegan a abrirla.
  * Se prueban los scripts de verdad, cada uno en su propio proceso y con una carpeta temporal.
@@ -47,7 +47,7 @@ async function deadPid(): Promise<number> {
   return child.pid!;
 }
 
-describe('«npm run db:seed» y «npm run db:migrate» con KAI arrancado (PGlite)', () => {
+describe('«npm run db:seed» y «npm run db:migrate» con Jarvis arrancado (PGlite)', () => {
   it('se niegan a abrir la base local si el proceso del candado sigue vivo, con un mensaje claro', async () => {
     const dir = path.join(tmp, 'vivo', 'pglite');
     // Este mismo proceso de pruebas hace de «servidor arrancado».
@@ -57,7 +57,7 @@ describe('«npm run db:seed» y «npm run db:migrate» con KAI arrancado (PGlite
     for (const script of ['src/database/seed.ts', 'src/database/migrate.ts']) {
       const r = await run(script, dir);
       expect(r.code, r.output).toBe(1);
-      expect(r.output).toContain('KAI está arrancado y está usando la base de datos de tu ordenador');
+      expect(r.output).toContain('Jarvis está arrancado y está usando la base de datos de tu ordenador');
       expect(r.output).toContain('Ctrl + C');
       expect(r.output).not.toContain('Datos de demostración creados');
       // No ha llegado a abrir (ni crear) la base de datos.
@@ -80,16 +80,16 @@ describe('«npm run db:seed» y «npm run db:migrate» con KAI arrancado (PGlite
     const server = start('src/index.ts', dir);
     try {
       const deadline = Date.now() + 90_000;
-      while (!server.output().includes('KAI escuchando') && server.child.exitCode === null && Date.now() < deadline) {
+      while (!server.output().includes('Jarvis escuchando') && server.child.exitCode === null && Date.now() < deadline) {
         await new Promise((r) => setTimeout(r, 200));
       }
-      expect(server.output(), server.output()).toContain('KAI escuchando');
+      expect(server.output(), server.output()).toContain('Jarvis escuchando');
       expect(readFileSync(lock, 'utf8').trim()).toBe(String(server.child.pid));
 
       // Con el servidor en marcha, el script no toca la base.
       const r = await run('src/database/migrate.ts', dir);
       expect(r.code, r.output).toBe(1);
-      expect(r.output).toContain('KAI está arrancado');
+      expect(r.output).toContain('Jarvis está arrancado');
     } finally {
       server.child.kill('SIGTERM');
       await server.done;

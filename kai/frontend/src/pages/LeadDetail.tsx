@@ -35,12 +35,12 @@ const EVENT_LABELS: Record<string, string> = {
   no_show: 'No se presentó',
   no_show_message_sent: 'Mensaje de no-show enviado',
   followup_sent: 'Seguimiento enviado',
-  handoff: 'KAI pidió intervención humana',
+  handoff: 'Jarvis pidió intervención humana',
   opted_out: 'Dado de baja: no se le vuelve a escribir',
   opted_in: 'Vuelve a aceptar mensajes',
 };
 
-const ACTOR_LABELS: Record<string, string> = { kai: 'KAI', human: 'Equipo', system: 'Sistema', lead: 'Lead', integration: 'Integración' };
+const ACTOR_LABELS: Record<string, string> = { kai: 'Jarvis', human: 'Equipo', system: 'Sistema', lead: 'Lead', integration: 'Integración' };
 
 function describeEvent(e: Profile['events'][number]) {
   if (e.type === 'status_changed') return `${leadStatusLabel(e.data.from as LeadStatus)} → ${leadStatusLabel(e.data.to as LeadStatus)}`;
@@ -76,8 +76,8 @@ function OptOutDialog({ lead, open, onClose }: { lead: Lead; open: boolean; onCl
     mutationFn: () =>
       api.post<{ lead: Lead }>(`/leads/${lead.id}/opt-out`, optingOut ? { optedOut: true, ...(reason.trim() ? { reason: reason.trim() } : {}) } : { optedOut: false }),
     onSuccess: () => {
-      toast(optingOut ? 'Lead dado de baja: no se le volverá a escribir.' : 'El lead vuelve a aceptar mensajes. KAI sigue en pausa en sus conversaciones hasta que se las devuelvas.');
-      // La baja pausa a KAI en sus conversaciones y cancela seguimientos: cambia la ficha, la bandeja y los listados.
+      toast(optingOut ? 'Lead dado de baja: no se le volverá a escribir.' : 'El lead vuelve a aceptar mensajes. Jarvis sigue en pausa en sus conversaciones hasta que se las devuelvas.');
+      // La baja pausa a Jarvis en sus conversaciones y cancela seguimientos: cambia la ficha, la bandeja y los listados.
       for (const key of ['lead', 'leads', 'inbox', 'inbox-counts', 'conversation', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] });
       close();
     },
@@ -101,7 +101,7 @@ function OptOutDialog({ lead, open, onClose }: { lead: Lead; open: boolean; onCl
       {optingOut ? (
         <div className="col gap-12">
           <p className="muted">
-            Ni KAI ni tu equipo podrán volver a escribirle: KAI se pausa en sus conversaciones y se cancelan los seguimientos y recordatorios pendientes. El
+            Ni Jarvis ni tu equipo podrán volver a escribirle: Jarvis se pausa en sus conversaciones y se cancelan los seguimientos y recordatorios pendientes. El
             lead y su historial no se borran.
           </p>
           <p className="muted small">Úsalo cuando te pida, por teléfono, email o en persona, que no le escribáis más.</p>
@@ -112,7 +112,7 @@ function OptOutDialog({ lead, open, onClose }: { lead: Lead; open: boolean; onCl
       ) : (
         <div className="col gap-12">
           <p className="muted">Hazlo solo si {lead.name || 'el lead'} te ha pedido que vuelvas a escribirle. Tu equipo podrá escribirle de nuevo desde la conversación.</p>
-          <p className="muted small">KAI seguirá en pausa en sus conversaciones hasta que pulses «Devolver a KAI» en la bandeja de entrada.</p>
+          <p className="muted small">Jarvis seguirá en pausa en sus conversaciones hasta que pulses «Devolver a Jarvis» en la bandeja de entrada.</p>
         </div>
       )}
     </Modal>
@@ -228,7 +228,7 @@ export default function LeadDetail() {
       if (v.thenWrite && conv) {
         toast('Llamada cancelada. Escríbele para avisarle.');
         navigate(`/app/inbox/${conv.id}`);
-      } else toast('Llamada cancelada. KAI no avisa al lead: si quieres, escríbele desde la conversación.');
+      } else toast('Llamada cancelada. Jarvis no avisa al lead: si quieres, escríbele desde la conversación.');
     },
     onError: (e) => toast(errorText(e), 'error'),
   });
@@ -295,7 +295,7 @@ export default function LeadDetail() {
           <Callout tone="danger" icon={Ban}>
             <div className="row-between wrap" style={{ gap: 12 }}>
               <span>
-                <strong>Este lead está dado de baja.</strong> Ni KAI ni tu equipo le escribirán: no recibe respuestas, seguimientos ni recordatorios.
+                <strong>Este lead está dado de baja.</strong> Ni Jarvis ni tu equipo le escribirán: no recibe respuestas, seguimientos ni recordatorios.
               </span>
               <Button size="sm" icon={MessageCircle} onClick={() => setOptOutOpen(true)}>
                 Volver a permitir mensajes
@@ -333,8 +333,8 @@ export default function LeadDetail() {
             </div>
           </Card>
 
-          <Card title="Memoria de KAI" icon={Brain}>
-            {data.memories.length === 0 && <p className="muted small">Aún no hay recuerdos. KAI guarda automáticamente lo relevante (eventos, horarios, lesiones, preferencias…).</p>}
+          <Card title="Memoria de Jarvis" icon={Brain}>
+            {data.memories.length === 0 && <p className="muted small">Aún no hay recuerdos. Jarvis guarda automáticamente lo relevante (eventos, horarios, lesiones, preferencias…).</p>}
             <div className="col gap-4">
               {data.memories.map((m) => (
                 <div key={m.id} className="row-between" style={{ padding: '6px 0', borderBottom: '1px dashed var(--border)' }}>
@@ -353,7 +353,7 @@ export default function LeadDetail() {
                 if (newMemory.trim().length >= 3 && !addMemory.isPending) addMemory.mutate();
               }}
             >
-              <Input value={newMemory} onChange={(e) => setNewMemory(e.target.value)} placeholder="Añadir algo que KAI deba recordar (ej. trabaja a turnos)" />
+              <Input value={newMemory} onChange={(e) => setNewMemory(e.target.value)} placeholder="Añadir algo que Jarvis deba recordar (ej. trabaja a turnos)" />
               <Button type="submit" icon={Plus} loading={addMemory.isPending}>
                 Añadir
               </Button>
@@ -434,7 +434,7 @@ export default function LeadDetail() {
                     <div className="grow">
                       <strong>{dateTime(a.startsAt, tz)}</strong>
                       <div className="subtle xs">
-                        {a.bookedBy === 'kai' ? 'Agendada por KAI' : a.bookedBy === 'lead' ? 'Reservada por el lead' : 'Agendada por el equipo'} · {a.calendarProvider === 'internal' ? 'Agenda KAI' : a.calendarProvider === 'google' ? 'Google Calendar' : 'Calendly'}
+                        {a.bookedBy === 'kai' ? 'Agendada por Jarvis' : a.bookedBy === 'lead' ? 'Reservada por el lead' : 'Agendada por el equipo'} · {a.calendarProvider === 'internal' ? 'Agenda Jarvis' : a.calendarProvider === 'google' ? 'Google Calendar' : 'Calendly'}
                       </div>
                       {a.meetingUrl && (
                         <a href={a.meetingUrl} target="_blank" rel="noreferrer" className="xs">
@@ -449,7 +449,7 @@ export default function LeadDetail() {
                       {a.status === 'scheduled' && (
                         <div className="row" style={{ gap: 4 }}>
                           {/* El resultado solo se registra cuando la llamada ya ha empezado: marcar «no se presentó» en una
-                              llamada futura haría que KAI le escribiera al lead como si hubiera faltado. */}
+                              llamada futura haría que Jarvis le escribiera al lead como si hubiera faltado. */}
                           {new Date(a.startsAt) <= new Date() && (
                             <Button size="sm" onClick={() => setOutcomeFor(a.id)}>
                               Resultado
@@ -469,7 +469,7 @@ export default function LeadDetail() {
 
           <Card title="Seguimientos" icon={Repeat}>
             {data.followUps.length === 0 ? (
-              <p className="muted small">KAI programará seguimientos si el lead deja de responder.</p>
+              <p className="muted small">Jarvis programará seguimientos si el lead deja de responder.</p>
             ) : (
               <div className="col gap-4">
                 {data.followUps.slice(0, 10).map(({ followUp: f }) => (
@@ -555,7 +555,7 @@ export default function LeadDetail() {
               </p>
             )}
             <Callout tone="warning">
-              KAI no le escribe para avisarle.{' '}
+              Jarvis no le escribe para avisarle.{' '}
               {canWriteToLead ? 'Si quieres que lo sepa, pulsa «Cancelar y escribirle» y cuéntaselo tú desde la conversación.' : 'Si quieres que lo sepa, avísale por otra vía.'}
             </Callout>
           </div>

@@ -5,7 +5,7 @@
  *
  * El entrenador puede sustituir cada texto por el suyo (Seguimientos → mensajes de la llamada) usando
  * variables que se rellenan con los datos reales de cada cita: {nombre}, {fecha}, {hora}, {llamada},
- * {entrenador} y {enlace}. Si lo deja vacío, se usa el texto por defecto de KAI.
+ * {entrenador} y {enlace}. Si lo deja vacío, se usa el texto por defecto de Jarvis.
  */
 import { DateTime } from 'luxon';
 import { formatInZone, humanSlotLabel, leadZoneNote } from '../lib/time.js';
@@ -30,7 +30,7 @@ const end = (tone: AiTone, emoji: string) => (tone.emojiUsage === 'none' ? '.' :
 /** “Laura, te confirmo…” o, sin nombre, “Te confirmo…”. */
 const withName = (name: string, rest: string) => (name ? `${name}, ${rest}` : rest.charAt(0).toUpperCase() + rest.slice(1));
 
-/** El entrenador ha elegido tratar a los leads “de usted” (Ajustes de KAI → Tono). */
+/** El entrenador ha elegido tratar a los leads “de usted” (Ajustes de Jarvis → Tono). */
 const isUsted = (tone: Pick<AiTone, 'addressing'> | null | undefined) => tone?.addressing === 'usted';
 
 /** Elige la forma de tú o de usted según el tono configurado. */
@@ -57,7 +57,7 @@ export const MESSAGE_VARIABLES = [
   { key: 'hora', label: 'Hora de la llamada', example: '18:00' },
   { key: 'llamada', label: 'Cómo llamas a la llamada', example: 'llamada de valoración' },
   { key: 'entrenador', label: 'Tu nombre', example: 'Álex' },
-  { key: 'enlace', label: 'Enlace de la videollamada (si la llamada no tiene, KAI lo quita del mensaje)', example: 'https://meet.google.com/…' },
+  { key: 'enlace', label: 'Enlace de la videollamada (si la llamada no tiene, Jarvis lo quita del mensaje)', example: 'https://meet.google.com/…' },
 ] as const;
 
 const VARIABLE_KEYS: readonly string[] = MESSAGE_VARIABLES.map((v) => v.key);

@@ -1,8 +1,8 @@
 # Integraciones: dónde se configura cada cosa
 
-KAI tiene dos tipos de configuración:
+Jarvis tiene dos tipos de configuración:
 
-- **Del servidor** (archivo `.env` o variables de entorno del hosting): las claves de *tu* plataforma KAI. Las configuras una vez, como propietario del SaaS.
+- **Del servidor** (archivo `.env` o variables de entorno del hosting): las claves de *tu* plataforma Jarvis. Las configuras una vez, como propietario del SaaS.
 - **De cada entrenador** (pantalla **Integraciones** del menú de la app, con tres pestañas: **WhatsApp, Instagram y anuncios**, **Calendario** y **Formularios y webhooks**): su número de WhatsApp, su cuenta de Instagram, su calendario… Cada negocio conecta lo suyo.
 
 Ninguna integración es obligatoria para arrancar. Si falta algo, la pantalla **Integraciones** lo indica.
@@ -24,7 +24,7 @@ Ninguna integración es obligatoria para arrancar. Si falta algo, la pantalla **
 
 ## 1. Inteligencia artificial (Claude)
 
-Sin esta clave KAI funciona en **modo simulado**: responde con reglas fijas (útil para probar, pero menos natural).
+Sin esta clave Jarvis funciona en **modo simulado**: responde con reglas fijas (útil para probar, pero menos natural).
 
 1. Entra en <https://console.anthropic.com> y crea una cuenta.
 2. Ve a **Settings → Billing** y añade un método de pago (se paga por uso).
@@ -33,7 +33,7 @@ Sin esta clave KAI funciona en **modo simulado**: responde con reglas fijas (út
    ```
    ANTHROPIC_API_KEY=sk-ant-...
    ```
-5. Reinicia. En **Integraciones**, en la tarjeta **Inteligencia artificial de KAI**, verás “IA: Claude”.
+5. Reinicia. En **Integraciones**, en la tarjeta **Inteligencia artificial de Jarvis**, verás “IA: Claude”.
 
 Ajustes opcionales (ya vienen bien configurados):
 
@@ -50,12 +50,12 @@ Ajustes opcionales (ya vienen bien configurados):
 
 ## 2. Meta: WhatsApp, Instagram y Lead Ads
 
-Las tres integraciones usan **una sola app de Meta** (la tuya, como propietario de KAI).
+Las tres integraciones usan **una sola app de Meta** (la tuya, como propietario de Jarvis).
 
 - **Lo haces tú, como propietario (una vez):** crear la app (2.1), configurar el webhook (2.2), dar acceso a cada entrenador (2.3) y pasar la revisión de Meta (2.7).
 - **Lo hace cada entrenador:** conectar su WhatsApp, su Instagram y sus anuncios (2.4 a 2.6) con tokens **de tu app**. Los entrenadores **no crean ninguna app ni configuran ningún webhook**: así se lo explican también las guías de la pantalla Integraciones.
 
-Meta firma cada aviso con el secreto de la app a la que pertenece el token. Con un token de otra app, el canal se podría conectar y enviar mensajes, pero los avisos llegarían firmados con otro secreto y KAI los rechazaría: **no entraría ningún mensaje**. Por eso KAI comprueba al conectar que el token es de tu app (`META_APP_ID`) y, si no, lo rechaza explicando por qué. Si aun así llegan avisos con una firma que no coincide, quedan en **Administración → Registros → Errores** como `webhook.meta.invalid_signature`, con la cuenta y el negocio afectados.
+Meta firma cada aviso con el secreto de la app a la que pertenece el token. Con un token de otra app, el canal se podría conectar y enviar mensajes, pero los avisos llegarían firmados con otro secreto y Jarvis los rechazaría: **no entraría ningún mensaje**. Por eso Jarvis comprueba al conectar que el token es de tu app (`META_APP_ID`) y, si no, lo rechaza explicando por qué. Si aun así llegan avisos con una firma que no coincide, quedan en **Administración → Registros → Errores** como `webhook.meta.invalid_signature`, con la cuenta y el negocio afectados.
 
 ### 2.1. Crear la app de Meta (una vez)
 
@@ -63,17 +63,17 @@ Meta firma cada aviso con el secreto de la app a la que pertenece el token. Con 
 2. Tipo de app: **Empresa** (Business). Asóciala a tu Business Manager.
 3. En el panel de la app, añade los productos **WhatsApp**, **Instagram** y **Webhooks**.
 4. En **Configuración de la app → Básica** copia:
-   - **Identificador de la app** → `META_APP_ID` (KAI lo usa para comprobar que los tokens de los entrenadores son de tu app, y la pantalla Integraciones se lo muestra para que la elijan al generarlos)
+   - **Identificador de la app** → `META_APP_ID` (Jarvis lo usa para comprobar que los tokens de los entrenadores son de tu app, y la pantalla Integraciones se lo muestra para que la elijan al generarlos)
    - **Clave secreta de la app** → `META_APP_SECRET`
 5. Inventa una palabra secreta larga (por ejemplo `kai-verifica-7f3a9c`) y ponla en `META_VERIFY_TOKEN`.
-6. Reinicia KAI.
+6. Reinicia Jarvis.
 
 ### 2.2. Configurar el webhook (una vez)
 
-Meta necesita una dirección **pública** para avisar a KAI de cada mensaje nuevo, así que primero publica KAI ([DESPLIEGUE.md](DESPLIEGUE.md)).
+Meta necesita una dirección **pública** para avisar a Jarvis de cada mensaje nuevo, así que primero publica Jarvis ([DESPLIEGUE.md](DESPLIEGUE.md)).
 
 1. En la app de Meta → **Webhooks**.
-2. **URL de devolución de llamada**: la que aparece en KAI → **Integraciones → WhatsApp, Instagram y anuncios**, recuadro **Webhook de Meta** → **URL de devolución de llamada (Callback URL)** (es `https://tu-dominio/api/webhooks/meta`).
+2. **URL de devolución de llamada**: la que aparece en Jarvis → **Integraciones → WhatsApp, Instagram y anuncios**, recuadro **Webhook de Meta** → **URL de devolución de llamada (Callback URL)** (es `https://tu-dominio/api/webhooks/meta`).
 3. **Token de verificación**: el mismo `META_VERIFY_TOKEN`.
 4. Pulsa **Verificar y guardar**.
 5. Suscríbete a estos campos:
@@ -81,9 +81,9 @@ Meta necesita una dirección **pública** para avisar a KAI de cada mensaje nuev
    - **Instagram** → `messages` (y `messaging_seen` si quieres)
    - **Page** → `leadgen` (para Lead Ads)
 
-KAI comprueba la firma de cada aviso con `META_APP_SECRET`, así que nadie puede enviar mensajes falsos.
+Jarvis comprueba la firma de cada aviso con `META_APP_SECRET`, así que nadie puede enviar mensajes falsos.
 
-Este webhook es de la app y sirve para todos los negocios. Cada cuenta (número de WhatsApp, cuenta de Instagram, página de Facebook) se suscribe a la app **sola, al conectarla en KAI**: el entrenador no tiene que tocarlo.
+Este webhook es de la app y sirve para todos los negocios. Cada cuenta (número de WhatsApp, cuenta de Instagram, página de Facebook) se suscribe a la app **sola, al conectarla en Jarvis**: el entrenador no tiene que tocarlo.
 
 ### 2.3. Dar acceso a cada entrenador (tú, como propietario)
 
@@ -96,14 +96,14 @@ Si lo prefieres, haz tú los pasos de 2.4 a 2.6 junto con el entrenador (él ten
 
 ### 2.4. Conectar WhatsApp (cada entrenador)
 
-1. En la app de Meta **de KAI** → **WhatsApp → Configuración de la API**, añade el número de teléfono del negocio (eligiendo el portfolio empresarial del entrenador) y verifícalo.
+1. En la app de Meta **de Jarvis** → **WhatsApp → Configuración de la API**, añade el número de teléfono del negocio (eligiendo el portfolio empresarial del entrenador) y verifícalo.
 2. Copia el **Identificador del número de teléfono** (Phone number ID, solo números).
-3. Crea un **token permanente**: en Business Manager → **Configuración del negocio → Usuarios del sistema** → crea un usuario del sistema (Administrador) → asígnale la **app de KAI** y la cuenta de WhatsApp en **Activos** → **Generar token** eligiendo la app de KAI, con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
-4. En KAI → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **WhatsApp Business** → **Conectar WhatsApp Business**: pega el identificador y el token. KAI lo comprueba con Meta antes de guardarlo (también que el token es de la app de KAI) y suscribe la cuenta de WhatsApp Business a la app (`POST /{waba-id}/subscribed_apps`) para recibir sus mensajes.
+3. Crea un **token permanente**: en Business Manager → **Configuración del negocio → Usuarios del sistema** → crea un usuario del sistema (Administrador) → asígnale la **app de Jarvis** y la cuenta de WhatsApp en **Activos** → **Generar token** eligiendo la app de Jarvis, con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+4. En Jarvis → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **WhatsApp Business** → **Conectar WhatsApp Business**: pega el identificador y el token. Jarvis lo comprueba con Meta antes de guardarlo (también que el token es de la app de Jarvis) y suscribe la cuenta de WhatsApp Business a la app (`POST /{waba-id}/subscribed_apps`) para recibir sus mensajes.
 
-**Plantillas (importante).** WhatsApp solo permite escribir libremente durante las 24 h siguientes al último mensaje del lead. Fuera de esa ventana hay que usar **plantillas aprobadas** por Meta. Créalas en **WhatsApp Manager → Plantillas de mensajes** (categoría *Utilidad* para recordatorios, *Marketing* para seguimientos). Después, en KAI → **Integraciones → WhatsApp, Instagram y anuncios**, en la tarjeta **WhatsApp Business** (ya conectada) busca el apartado **Plantillas para escribir fuera de las 24 horas**, escribe el nombre y el idioma de cada una y pulsa **Guardar plantillas**:
+**Plantillas (importante).** WhatsApp solo permite escribir libremente durante las 24 h siguientes al último mensaje del lead. Fuera de esa ventana hay que usar **plantillas aprobadas** por Meta. Créalas en **WhatsApp Manager → Plantillas de mensajes** (categoría *Utilidad* para recordatorios, *Marketing* para seguimientos). Después, en Jarvis → **Integraciones → WhatsApp, Instagram y anuncios**, en la tarjeta **WhatsApp Business** (ya conectada) busca el apartado **Plantillas para escribir fuera de las 24 horas**, escribe el nombre y el idioma de cada una y pulsa **Guardar plantillas**:
 
-| Plantilla en KAI | Cuándo se usa | Variables que rellena KAI |
+| Plantilla en Jarvis | Cuándo se usa | Variables que rellena Jarvis |
 |---|---|---|
 | Primer contacto | Lead de formulario o anuncio que aún no ha escrito | `{{1}}` = nombre |
 | Seguimiento | Seguimiento fuera de las 24 h | `{{1}}` = nombre |
@@ -112,32 +112,32 @@ Si lo prefieres, haz tú los pasos de 2.4 a 2.6 junto con el entrenador (él ten
 
 Ejemplo de plantilla de recordatorio: *“Hola {{1}}, te recuerdo tu llamada de valoración el {{2}}. Si necesitas cambiarla, respóndeme por aquí.”*
 
-Si KAI no sabe el nombre del lead (formularios que no lo piden, contactos de WhatsApp sin nombre de perfil), `{{1}}` recibe un 👋: el lead lee *“Hola 👋, te recuerdo…”*.
+Si Jarvis no sabe el nombre del lead (formularios que no lo piden, contactos de WhatsApp sin nombre de perfil), `{{1}}` recibe un 👋: el lead lee *“Hola 👋, te recuerdo…”*.
 
-Si falta una plantilla y la ventana está cerrada, KAI **no envía nada** y te deja un aviso. Nunca se salta las reglas de WhatsApp.
+Si falta una plantilla y la ventana está cerrada, Jarvis **no envía nada** y te deja un aviso. Nunca se salta las reglas de WhatsApp.
 
 ### 2.5. Conectar Instagram (cada entrenador)
 
-Requisitos: cuenta de Instagram **profesional** (empresa o creador) y acceso a la app de KAI (2.3).
+Requisitos: cuenta de Instagram **profesional** (empresa o creador) y acceso a la app de Jarvis (2.3).
 
-1. En la app de Meta **de KAI** → **Instagram → Configuración de la API con inicio de sesión de Instagram**.
+1. En la app de Meta **de Jarvis** → **Instagram → Configuración de la API con inicio de sesión de Instagram**.
 2. Añade la cuenta de Instagram y genera un **token de acceso** con los permisos `instagram_business_basic` e `instagram_business_manage_messages`.
 3. Copia el **ID de la cuenta de Instagram** (solo números).
 4. En la app de Instagram del entrenador: **Configuración → Mensajes y respuestas a historias → Herramientas de mensajes → Permitir acceso a los mensajes** (activado).
-5. En KAI → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **Instagram** → **Conectar Instagram**: pega el ID y el token. KAI activa la suscripción de la cuenta a los avisos de mensajes (`POST /me/subscribed_apps`).
+5. En Jarvis → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **Instagram** → **Conectar Instagram**: pega el ID y el token. Jarvis activa la suscripción de la cuenta a los avisos de mensajes (`POST /me/subscribed_apps`).
 
-Si usas la API antigua con página de Facebook, en el formulario, en «¿Cómo has creado el token? (servidor de la API)», elige **Inicio de sesión con Facebook** (`graph.facebook.com`) en lugar de **Inicio de sesión con Instagram (recomendado)**. En ese caso, los avisos de mensajes se activan en la página de Facebook vinculada (campo `messages` del objeto **Page**, `POST /{page-id}/subscribed_apps`), y el token también tiene que ser de la app de KAI.
+Si usas la API antigua con página de Facebook, en el formulario, en «¿Cómo has creado el token? (servidor de la API)», elige **Inicio de sesión con Facebook** (`graph.facebook.com`) en lugar de **Inicio de sesión con Instagram (recomendado)**. En ese caso, los avisos de mensajes se activan en la página de Facebook vinculada (campo `messages` del objeto **Page**, `POST /{page-id}/subscribed_apps`), y el token también tiene que ser de la app de Jarvis.
 
 Notas:
-- Igual que WhatsApp, Instagram solo permite responder durante 24 h desde el último mensaje del lead. Cuando el entrenador responde a mano desde KAI, se usa la etiqueta de “agente humano” (hasta 7 días).
-- Si el entrenador responde desde la app de Instagram, KAI lo detecta y se pausa en esa conversación para no pisarle.
+- Igual que WhatsApp, Instagram solo permite responder durante 24 h desde el último mensaje del lead. Cuando el entrenador responde a mano desde Jarvis, se usa la etiqueta de “agente humano” (hasta 7 días).
+- Si el entrenador responde desde la app de Instagram, Jarvis lo detecta y se pausa en esa conversación para no pisarle.
 
 ### 2.6. Conectar Meta Lead Ads (cada entrenador)
 
 1. Necesitas el **ID de la página de Facebook** asociada a los anuncios (Página → Información → ID de la página).
-2. Genera un token de página (o de usuario del sistema) **de la app de KAI** con los permisos `leads_retrieval`, `pages_manage_metadata`, `pages_show_list` y `pages_read_engagement`.
-3. En KAI → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **Meta Lead Ads** → **Conectar Meta Lead Ads**: pega el ID y el token. KAI suscribe la página automáticamente al aviso `leadgen`.
-4. En la misma tarjeta eliges qué hacer con cada lead nuevo: **Escribirle por WhatsApp (recomendado)**, que usa la plantilla de «Primer contacto» (hace falta WhatsApp conectado y que el formulario del anuncio pida el teléfono), o **Solo guardarlo en KAI**.
+2. Genera un token de página (o de usuario del sistema) **de la app de Jarvis** con los permisos `leads_retrieval`, `pages_manage_metadata`, `pages_show_list` y `pages_read_engagement`.
+3. En Jarvis → **Integraciones → WhatsApp, Instagram y anuncios**, tarjeta **Meta Lead Ads** → **Conectar Meta Lead Ads**: pega el ID y el token. Jarvis suscribe la página automáticamente al aviso `leadgen`.
+4. En la misma tarjeta eliges qué hacer con cada lead nuevo: **Escribirle por WhatsApp (recomendado)**, que usa la plantilla de «Primer contacto» (hace falta WhatsApp conectado y que el formulario del anuncio pida el teléfono), o **Solo guardarlo en Jarvis**.
 
 ### 2.7. Revisión de la app (para clientes reales)
 
@@ -147,14 +147,14 @@ Mientras la app de Meta está en **modo desarrollo** solo funciona con cuentas q
 
 ## 3. Google Calendar
 
-KAI consulta los huecos ocupados del calendario y crea el evento (con enlace de Google Meet) al reservar.
+Jarvis consulta los huecos ocupados del calendario y crea el evento (con enlace de Google Meet) al reservar.
 
 ### En el servidor (una vez)
 
-1. Entra en <https://console.cloud.google.com> y crea un proyecto (por ejemplo “KAI”).
+1. Entra en <https://console.cloud.google.com> y crea un proyecto (por ejemplo “Jarvis”).
 2. **APIs y servicios → Biblioteca** → busca **Google Calendar API** → **Habilitar**.
-3. **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo **Externo**, nombre de la app “KAI”, tu email. En *Permisos* añade `.../auth/calendar.events` y `.../auth/calendar.readonly` (o `.../auth/calendar`).
-   - **Modo prueba** (*Testing*): solo sirve para probar KAI tú mismo. Añade tu email como usuario de prueba. En este modo Google **corta la conexión a los 7 días** (con permisos de calendario) y hay que volver a conectar el calendario cada semana, así que no lo uses con entrenadores reales.
+3. **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo **Externo**, nombre de la app “Jarvis”, tu email. En *Permisos* añade `.../auth/calendar.events` y `.../auth/calendar.readonly` (o `.../auth/calendar`).
+   - **Modo prueba** (*Testing*): solo sirve para probar Jarvis tú mismo. Añade tu email como usuario de prueba. En este modo Google **corta la conexión a los 7 días** (con permisos de calendario) y hay que volver a conectar el calendario cada semana, así que no lo uses con entrenadores reales.
    - **Con entrenadores reales**: pulsa **Publicar app** (*En producción*). Como los permisos de calendario son *sensibles*, Google pide **verificar la app** (dominio propio, política de privacidad y una explicación de para qué se usan); mientras no esté verificada, los entrenadores verán el aviso «Google no ha verificado esta aplicación» y podrán continuar desde **Configuración avanzada** (Google limita a 100 usuarios las apps sin verificar).
 4. **Credenciales → Crear credenciales → ID de cliente de OAuth** → tipo **Aplicación web**.
    - **URI de redireccionamiento autorizado**: `https://tu-dominio/api/integrations/google/callback`
@@ -165,26 +165,26 @@ KAI consulta los huecos ocupados del calendario y crea el evento (con enlace de 
 
 ### Cada entrenador
 
-**Integraciones → Calendario**, tarjeta **Google Calendar** → **Conectar Google Calendar**, y aceptar los permisos. A partir de ahí, KAI cruza su disponibilidad (**Agenda → Disponibilidad**) con los eventos que ya tenga en el calendario.
+**Integraciones → Calendario**, tarjeta **Google Calendar** → **Conectar Google Calendar**, y aceptar los permisos. A partir de ahí, Jarvis cruza su disponibilidad (**Agenda → Disponibilidad**) con los eventos que ya tenga en el calendario.
 
-Si el entrenador **mueve o borra en su Google Calendar** una llamada que agendó KAI, KAI lo detecta antes de enviar la confirmación o el siguiente recordatorio al lead: si se movió, actualiza la hora en KAI y los recordatorios salen con la nueva; si se borró, cancela también la cita en KAI y no envía nada. En los dos casos deja un aviso al entrenador (KAI no le escribe al lead para contárselo).
+Si el entrenador **mueve o borra en su Google Calendar** una llamada que agendó Jarvis, Jarvis lo detecta antes de enviar la confirmación o el siguiente recordatorio al lead: si se movió, actualiza la hora en Jarvis y los recordatorios salen con la nueva; si se borró, cancela también la cita en Jarvis y no envía nada. En los dos casos deja un aviso al entrenador (Jarvis no le escribe al lead para contárselo).
 
-Si Google Calendar deja de responder (permiso retirado, conexión caducada…), KAI no puede ofrecer horarios: avisa al entrenador con «Tu calendario no responde», pasa a su bandeja las conversaciones que piden una llamada y el aviso se cierra solo cuando el calendario vuelve a funcionar.
+Si Google Calendar deja de responder (permiso retirado, conexión caducada…), Jarvis no puede ofrecer horarios: avisa al entrenador con «Tu calendario no responde», pasa a su bandeja las conversaciones que piden una llamada y el aviso se cierra solo cuando el calendario vuelve a funcionar.
 
 ---
 
 ## 4. Calendly
 
-Si el entrenador ya usa Calendly, KAI le ofrece los huecos reales de Calendly al lead y le envía el enlace de reserva; cuando el lead reserva, la cita aparece en KAI automáticamente (gracias al webhook del paso 4).
+Si el entrenador ya usa Calendly, Jarvis le ofrece los huecos reales de Calendly al lead y le envía el enlace de reserva; cuando el lead reserva, la cita aparece en Jarvis automáticamente (gracias al webhook del paso 4).
 
 1. En Calendly: **Integraciones y aplicaciones → API y webhooks → Tokens de acceso personal → Generar nuevo token**. Copia el token (Calendly solo lo enseña una vez).
-2. En KAI → **Integraciones → Calendario**, tarjeta **Calendly**: pega el token, pulsa **Conectar Calendly** y, si tienes varios tipos de evento, elige cuál debe ofrecer KAI (por ejemplo “Llamada de valoración”).
+2. En Jarvis → **Integraciones → Calendario**, tarjeta **Calendly**: pega el token, pulsa **Conectar Calendly** y, si tienes varios tipos de evento, elige cuál debe ofrecer Jarvis (por ejemplo “Llamada de valoración”).
 3. Para cambiar de cuenta o de tipo de evento, pulsa **Volver a conectar** o **Cambiar tipo de evento** y pega de nuevo el token. Si Calendly no lo acepta, no se cambia nada: sigue funcionando la conexión anterior.
-4. KAI crea automáticamente el webhook en Calendly. Necesita que KAI esté publicado (dirección pública) y un plan de Calendly que permita webhooks (Standard o superior). Si no se puede crear, la pantalla lo indica.
+4. Jarvis crea automáticamente el webhook en Calendly. Necesita que Jarvis esté publicado (dirección pública) y un plan de Calendly que permita webhooks (Standard o superior). Si no se puede crear, la pantalla lo indica.
 
-KAI **solo registra las reservas del tipo de evento elegido** en el paso 2 (o las que se hagan desde un enlace que haya enviado KAI). Las sesiones, clases u otras citas que el entrenador tenga en Calendly no crean leads ni citas en KAI. Si el entrenador cancela desde KAI una llamada de Calendly, KAI también la cancela en Calendly (y Calendly avisa al lead por email); si no puede, deja un aviso para que la cancele él desde Calendly.
+Jarvis **solo registra las reservas del tipo de evento elegido** en el paso 2 (o las que se hagan desde un enlace que haya enviado Jarvis). Las sesiones, clases u otras citas que el entrenador tenga en Calendly no crean leads ni citas en Jarvis. Si el entrenador cancela desde Jarvis una llamada de Calendly, Jarvis también la cancela en Calendly (y Calendly avisa al lead por email); si no puede, deja un aviso para que la cancele él desde Calendly.
 
-> **Sin webhook, Calendly no le sirve a KAI.** KAI seguiría enviando tu enlace de reserva, pero no sabría cuándo alguien reserva o cancela: esas llamadas no aparecerían en la Agenda (y con Calendly conectado no se pueden apuntar a mano), los leads no recibirían confirmación ni recordatorios y el panel y Analítica no las contarían. Lo único que podrías hacer es pasar tú al lead a “Llamada agendada” desde su ficha. Mientras no tengas webhooks, **usa la agenda de KAI o Google Calendar**: pulsa **Desconectar** en la tarjeta de Calendly y KAI volverá a ofrecer los huecos de su propia agenda. Cuando lo soluciones, vuelve a conectar Calendly.
+> **Sin webhook, Calendly no le sirve a Jarvis.** Jarvis seguiría enviando tu enlace de reserva, pero no sabría cuándo alguien reserva o cancela: esas llamadas no aparecerían en la Agenda (y con Calendly conectado no se pueden apuntar a mano), los leads no recibirían confirmación ni recordatorios y el panel y Analítica no las contarían. Lo único que podrías hacer es pasar tú al lead a “Llamada agendada” desde su ficha. Mientras no tengas webhooks, **usa la agenda de Jarvis o Google Calendar**: pulsa **Desconectar** en la tarjeta de Calendly y Jarvis volverá a ofrecer los huecos de su propia agenda. Cuando lo soluciones, vuelve a conectar Calendly.
 
 ---
 
@@ -199,7 +199,7 @@ Se usa para recuperar contraseñas e invitar a miembros del equipo. Con `EMAIL_P
    ```
    EMAIL_PROVIDER=resend
    RESEND_API_KEY=re_...
-   EMAIL_FROM=KAI <no-reply@tudominio.com>
+   EMAIL_FROM=Jarvis <no-reply@tudominio.com>
    ```
 
 ---
@@ -222,12 +222,12 @@ Content-Type: application/json
 ```
 
 - Campos admitidos: `name`, `phone`, `email`, `instagram`, `goal`, `message`, `source_detail` (por ejemplo, el nombre de la campaña), `contact_via_whatsapp` (`true` o `false`) y `extra` (pares clave/valor, hasta 20). Hace falta al menos `phone` o `email`.
-- `website` es la trampa anti-spam: déjalo oculto y vacío. Si llega relleno, KAI ignora el envío sin avisar.
+- `website` es la trampa anti-spam: déjalo oculto y vacío. Si llega relleno, Jarvis ignora el envío sin avisar.
 - Pide el consentimiento de privacidad en tu formulario antes de enviar los datos.
 
-Si el entrenador tiene WhatsApp conectado, el lead deja su teléfono **y** el formulario envía `"contact_via_whatsapp": true` (por ejemplo, con una casilla «Acepto que me escribáis por WhatsApp»), KAI le escribe por WhatsApp en segundos. Si no se envía, el lead se guarda igualmente pero KAI no le escribe: así nadie puede usar tu formulario para que KAI escriba a números ajenos. El formulario del generador ya lo envía cuando activas WhatsApp.
+Si el entrenador tiene WhatsApp conectado, el lead deja su teléfono **y** el formulario envía `"contact_via_whatsapp": true` (por ejemplo, con una casilla «Acepto que me escribáis por WhatsApp»), Jarvis le escribe por WhatsApp en segundos. Si no se envía, el lead se guarda igualmente pero Jarvis no le escribe: así nadie puede usar tu formulario para que Jarvis escriba a números ajenos. El formulario del generador ya lo envía cuando activas WhatsApp.
 
-Para protegerte del spam, el formulario público acepta como mucho 30 leads nuevos por hora y 200 por día en cada negocio (`PUBLIC_FORM_MAX_PER_HOUR` y `PUBLIC_FORM_MAX_PER_DAY`). Si se supera, el formulario muestra un aviso para intentarlo más tarde y KAI te avisa a ti.
+Para protegerte del spam, el formulario público acepta como mucho 30 leads nuevos por hora y 200 por día en cada negocio (`PUBLIC_FORM_MAX_PER_HOUR` y `PUBLIC_FORM_MAX_PER_DAY`). Si se supera, el formulario muestra un aviso para intentarlo más tarde y Jarvis te avisa a ti.
 
 En el webhook de servidor (6.2), que va firmado con tu secreto, `contact_via_whatsapp` sigue siendo `true` si no se envía.
 
@@ -253,7 +253,7 @@ Si crees que el secreto se ha filtrado, pulsa **Regenerar secreto** en Integraci
 
 ## 7. Cron externo (opcional)
 
-KAI procesa recordatorios y seguimientos él solo cada pocos segundos (`RUN_WORKER=true`). Si tu hosting “duerme” el servidor cuando no hay visitas, configura un cron externo (por ejemplo <https://cron-job.org>) que cada minuto haga:
+Jarvis procesa recordatorios y seguimientos él solo cada pocos segundos (`RUN_WORKER=true`). Si tu hosting “duerme” el servidor cuando no hay visitas, configura un cron externo (por ejemplo <https://cron-job.org>) que cada minuto haga:
 
 ```
 POST https://TU_DOMINIO/api/internal/cron

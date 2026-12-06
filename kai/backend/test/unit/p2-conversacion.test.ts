@@ -32,7 +32,7 @@ function withBooking(text: string, state: SetterState = {}, history = [outbound(
   return { analysis, directive };
 }
 
-describe('Con la llamada agendada, KAI no da por hecho un «sí»', () => {
+describe('Con la llamada agendada, Jarvis no da por hecho un «sí»', () => {
   it.each(['Me lo he pensado y prefiero no hacer la llamada', 'No me interesa la llamada', 'No necesito la llamada, gracias'])(
     '«%s» → pregunta si la cancela o la mueve (sin cancelarla todavía)',
     (text) => {
@@ -199,7 +199,7 @@ describe('Motor de reglas: textos que el control de calidad acepta', () => {
   it('con 5 seguimientos, la despedida solo va en el último y ninguno se repite', async () => {
     const texts: string[] = [];
     for (let step = 1; step <= 5; step++) {
-      const history = [outbound('¡Hola Laura! Soy KAI.'), inbound('Quiero perder 10 kilos'), ...texts.map((t) => outbound(t))];
+      const history = [outbound('¡Hola Laura! Soy Jarvis.'), inbound('Quiero perder 10 kilos'), ...texts.map((t) => outbound(t))];
       const out = await new RuleBasedSetterAgent().respond(
         agentInput({
           mode: 'follow_up',

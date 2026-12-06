@@ -79,7 +79,7 @@ export default function AdminBusinesses() {
 
   return (
     <div className="page">
-      <PageHeader title="Negocios" description="Cada negocio es la cuenta de un entrenador (o estudio) en KAI, con sus propios leads, equipo y configuración. Pulsa en uno para ver su ficha." />
+      <PageHeader title="Negocios" description="Cada negocio es la cuenta de un entrenador (o estudio) en Jarvis, con sus propios leads, equipo y configuración. Pulsa en uno para ver su ficha." />
       <Card flush>
         <div className="adm-toolbar">
           <div className="input-group">
@@ -104,7 +104,7 @@ export default function AdminBusinesses() {
           <EmptyState
             icon={Building2}
             title={all.length === 0 && !debounced ? 'Todavía no hay negocios' : 'No hay negocios que coincidan'}
-            description={all.length === 0 && !debounced ? 'Cuando un entrenador se registre en KAI, su negocio aparecerá aquí.' : 'Prueba con otro nombre o cambia el filtro.'}
+            description={all.length === 0 && !debounced ? 'Cuando un entrenador se registre en Jarvis, su negocio aparecerá aquí.' : 'Prueba con otro nombre o cambia el filtro.'}
           />
         ) : (
           <div className="table-wrap">
@@ -158,7 +158,7 @@ export default function AdminBusinesses() {
                           <span className="subtle">Leads:</span> <span className="tnum">{usageText(b.usage.leads ?? 0, limits ? limits.maxLeadsPerMonth : undefined)}</span>
                         </div>
                         <div>
-                          <span className="subtle">KAI:</span> <span className="tnum">{usageText(b.usage.ai_messages ?? 0, limits ? limits.maxAiMessagesPerMonth : undefined)}</span>
+                          <span className="subtle">Jarvis:</span> <span className="tnum">{usageText(b.usage.ai_messages ?? 0, limits ? limits.maxAiMessagesPerMonth : undefined)}</span>
                         </div>
                       </td>
                       <td className="subtle" style={{ whiteSpace: 'nowrap' }}>
@@ -173,7 +173,7 @@ export default function AdminBusinesses() {
         )}
         {!q.isPending && !q.isError && (
           <p className="subtle xs adm-note">
-            «Uso del mes» muestra los leads nuevos y los mensajes enviados por KAI este mes frente al límite de su plan (∞ = sin límite). «Última actividad» es la última interacción con alguno de sus leads.
+            «Uso del mes» muestra los leads nuevos y los mensajes enviados por Jarvis este mes frente al límite de su plan (∞ = sin límite). «Última actividad» es la última interacción con alguno de sus leads.
             {all.length >= LIMIT && ` Se muestran los ${LIMIT} negocios más recientes: usa la búsqueda para encontrar otros.`}
           </p>
         )}

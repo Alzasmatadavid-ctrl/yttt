@@ -53,7 +53,7 @@ export default function Reset() {
 
   if (reset.isSuccess) {
     return (
-      <AuthShell docTitle="Contraseña actualizada" title="Contraseña actualizada" subtitle="Ya puedes entrar en KAI con tu nueva contraseña.">
+      <AuthShell docTitle="Contraseña actualizada" title="Contraseña actualizada" subtitle="Ya puedes entrar en Jarvis con tu nueva contraseña.">
         <div className="kai-form">
           <div role="status">
             <Callout tone="accent" icon={CircleCheck}>

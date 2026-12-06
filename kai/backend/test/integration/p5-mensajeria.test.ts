@@ -151,7 +151,7 @@ describe('Lead dado de baja: un «Gracias» a la despedida no es «volver a escr
     // Sin nada nuevo, no hay nada que marcar.
     expect((await T.client.post(`/api/conversations/${conversation.id}/handoff-attended`)).json().changed).toBe(false);
 
-    // KAI no le contesta en ningún momento.
+    // Jarvis no le contesta en ningún momento.
     expect(await pendingJobs(`reply:${conversation.id}`)).toHaveLength(0);
   });
 });
@@ -166,8 +166,8 @@ describe('WhatsApp: una reacción (👍) no es un mensaje del lead', () => {
     await waInbound(PN, '34600705201', { id: 'wamid.p5.in1', type: 'text', text: { body: 'Hola, quiero perder 10 kilos' } });
     const [lead] = await getDb().select().from(leads).where(and(eq(leads.businessId, T.businessId), eq(leads.whatsappId, '34600705201')));
     const [conv] = await getDb().select().from(conversations).where(eq(conversations.leadId, lead.id));
-    // KAI ya ha contestado (su mensaje tiene id de WhatsApp) y no queda ninguna respuesta pendiente.
-    await insertMessage({ businessId: T.businessId, conversationId: conv.id, leadId: lead.id, direction: 'outbound', senderType: 'kai', content: '¡Hola! Soy KAI…', externalId: 'wamid.p5.out1' });
+    // Jarvis ya ha contestado (su mensaje tiene id de WhatsApp) y no queda ninguna respuesta pendiente.
+    await insertMessage({ businessId: T.businessId, conversationId: conv.id, leadId: lead.id, direction: 'outbound', senderType: 'kai', content: '¡Hola! Soy Jarvis…', externalId: 'wamid.p5.out1' });
     await getDb().update(scheduledJobs).set({ status: 'cancelled' }).where(eq(scheduledJobs.dedupeKey, `reply:${conv.id}`));
     const before = await conversationMessages(conv.id);
     const [convBefore] = await getDb().select().from(conversations).where(eq(conversations.id, conv.id));
@@ -230,7 +230,7 @@ describe('Plantillas de WhatsApp: lead sin nombre', () => {
       const { lead } = await createLead(T.businessId, { name, whatsappId: wa, phone: `+${wa}`, source: 'landing' }, { type: 'integration' });
       const conv = await getOrCreateConversation(T.businessId, lead.id, 'whatsapp', connId);
       const bodies = mockWhatsAppSend(wamid);
-      const res = await sendMessage({ businessId: T.businessId, conversationId: conv.id, text: 'Hola, soy KAI…', sender: { type: 'kai' }, purpose: 'first_contact' });
+      const res = await sendMessage({ businessId: T.businessId, conversationId: conv.id, text: 'Hola, soy Jarvis…', sender: { type: 'kai' }, purpose: 'first_contact' });
       vi.restoreAllMocks();
       expect(res.delivered).toBe(true);
       const params = (bodies[0].template as { components: { parameters: { text: string }[] }[] }).components[0].parameters;
@@ -245,7 +245,7 @@ describe('Plantillas de WhatsApp: lead sin nombre', () => {
 
 // ───────────── 5) Respuesta del entrenador desde la app de Instagram ─────────────
 
-describe('Instagram: contestar desde la app cierra los avisos como contestar desde KAI', () => {
+describe('Instagram: contestar desde la app cierra los avisos como contestar desde Jarvis', () => {
   async function igLead(T: Trainer, igAccount: string, igsid: string) {
     const conn = await T.client.post('/api/integrations/channels', {
       channel: 'instagram',
@@ -277,7 +277,7 @@ describe('Instagram: contestar desde la app cierra los avisos como contestar des
     const T = await registerTrainer(app);
     const { conversationId, leadId } = await igLead(T, '178414000000501', '9005001');
     expect(await scheduleNoReplyFollowUp(T.businessId, leadId, conversationId)).toBeTruthy();
-    // Un eco de hace un par de minutos: no hay que esperar a ver si era de KAI.
+    // Un eco de hace un par de minutos: no hay que esperar a ver si era de Jarvis.
     await echo('178414000000501', '9005001', 'mid.p5.echo.human', Date.now() - 120_000);
     const [row] = await getDb().select().from(messages).where(eq(messages.externalId, 'mid.p5.echo.human'));
     expect(row.senderType).toBe('human');
@@ -290,13 +290,13 @@ describe('Instagram: contestar desde la app cierra los avisos como contestar des
     expect(fu).toHaveLength(0);
   });
 
-  it('si el «eco» era un envío de KAI que tardó en confirmarse, los avisos se vuelven a abrir', async () => {
+  it('si el «eco» era un envío de Jarvis que tardó en confirmarse, los avisos se vuelven a abrir', async () => {
     const T = await registerTrainer(app);
     const { conversationId, leadId } = await igLead(T, '178414000000502', '9005002');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: string | URL | Request) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       if (url.hostname !== 'graph.instagram.com') throw new Error(`Red no permitida en tests: ${url}`);
-      // Meta avisa del eco mientras KAI aún espera la respuesta del envío.
+      // Meta avisa del eco mientras Jarvis aún espera la respuesta del envío.
       await echo('178414000000502', '9005002', 'mid.p5.echo.kai', Date.now(), 'Íñigo, mañana es la llamada.');
       return new Response(JSON.stringify({ recipient_id: '9005002', message_id: 'mid.p5.echo.kai' }), { status: 200, headers: { 'content-type': 'application/json' } });
     });

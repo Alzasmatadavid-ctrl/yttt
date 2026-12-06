@@ -1,4 +1,4 @@
-/* Onboarding del entrenador: 14 pasos para que KAI conozca el negocio y empiece a trabajar. */
+/* Onboarding del entrenador: 14 pasos para que Jarvis conozca el negocio y empiece a trabajar. */
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -130,83 +130,83 @@ const STEPS: StepDef[] = [
     title: 'Tu negocio',
     icon: Building2,
     heading: '¿Cómo se llama tu negocio?',
-    description: 'Empezamos por lo básico. En unos minutos KAI sabrá lo que necesita para atender a tus leads como lo harías tú. Podrás cambiarlo todo más adelante.',
+    description: 'Empezamos por lo básico. En unos minutos Jarvis sabrá lo que necesita para atender a tus leads como lo harías tú. Podrás cambiarlo todo más adelante.',
   },
   {
     key: 'trainer',
     title: 'Tu nombre',
     icon: UserRound,
     heading: '¿Cómo te llamas?',
-    description: 'KAI trabaja como parte de tu equipo y se referirá a ti por este nombre, por ejemplo: «Laura revisará tu caso en la llamada».',
+    description: 'Jarvis trabaja como parte de tu equipo y se referirá a ti por este nombre, por ejemplo: «Laura revisará tu caso en la llamada».',
   },
   {
     key: 'specialty',
     title: 'Especialidad',
     icon: Dumbbell,
     heading: '¿Cuál es tu especialidad?',
-    description: 'Resume en pocas palabras en qué ayudas a tus clientes. KAI lo usará para explicar a qué te dedicas.',
+    description: 'Resume en pocas palabras en qué ayudas a tus clientes. Jarvis lo usará para explicar a qué te dedicas.',
   },
   {
     key: 'ideal',
     title: 'Cliente ideal',
     icon: UsersRound,
     heading: '¿Quién es tu cliente ideal?',
-    description: 'Describe a la persona a la que mejor ayudas: su edad, su situación y lo que le preocupa. KAI lo usará para valorar si un lead encaja contigo.',
+    description: 'Describe a la persona a la que mejor ayudas: su edad, su situación y lo que le preocupa. Jarvis lo usará para valorar si un lead encaja contigo.',
   },
   {
     key: 'transformation',
     title: 'Resultado y método',
     icon: Target,
     heading: '¿Qué consiguen tus clientes contigo?',
-    description: 'Cuéntale a KAI qué cambio buscas en tus clientes y cómo trabajas. KAI nunca prometerá resultados concretos ni plazos garantizados.',
+    description: 'Cuéntale a Jarvis qué cambio buscas en tus clientes y cómo trabajas. Jarvis nunca prometerá resultados concretos ni plazos garantizados.',
   },
   {
     key: 'service',
     title: 'Servicio',
     icon: Package,
     heading: '¿Qué servicio ofreces?',
-    description: 'Es el programa que vendes. KAI lo explicará cuando un lead pregunte qué incluye. Más adelante podrás añadir otros servicios desde Setter IA → Servicio y precio.',
+    description: 'Es el programa que vendes. Jarvis lo explicará cuando un lead pregunte qué incluye. Más adelante podrás añadir otros servicios desde Setter IA → Servicio y precio.',
   },
   {
     key: 'price',
     title: 'Precio',
     icon: Banknote,
     heading: '¿Cuánto cuesta tu servicio?',
-    description: 'KAI usará siempre este precio exacto. Nunca inventará descuentos ni ofertas.',
+    description: 'Jarvis usará siempre este precio exacto. Nunca inventará descuentos ni ofertas.',
   },
   {
     key: 'modality',
     title: 'Modalidad',
     icon: MonitorSmartphone,
     heading: '¿Cómo entrenas a tus clientes?',
-    description: 'Así KAI sabrá qué responder cuando alguien pregunte si el servicio es online o presencial.',
+    description: 'Así Jarvis sabrá qué responder cuando alguien pregunte si el servicio es online o presencial.',
   },
   {
     key: 'availability',
     title: 'Disponibilidad',
     icon: CalendarClock,
     heading: '¿Cuándo puedes atender llamadas?',
-    description: 'Indica las franjas en las que te viene bien hablar con leads interesados. KAI solo propondrá horarios dentro de ellas y nunca encima de otra cita.',
+    description: 'Indica las franjas en las que te viene bien hablar con leads interesados. Jarvis solo propondrá horarios dentro de ellas y nunca encima de otra cita.',
   },
   {
     key: 'qualification',
     title: 'Preguntas de cualificación',
     icon: ListChecks,
-    heading: '¿Qué debe averiguar KAI antes de proponer una llamada?',
-    description: 'Cualificar es comprobar si un lead encaja contigo antes de ofrecerle una llamada. KAI hace estas preguntas de forma natural durante la conversación, no como un formulario.',
+    heading: '¿Qué debe averiguar Jarvis antes de proponer una llamada?',
+    description: 'Cualificar es comprobar si un lead encaja contigo antes de ofrecerle una llamada. Jarvis hace estas preguntas de forma natural durante la conversación, no como un formulario.',
   },
   {
     key: 'objections',
     title: 'Objeciones frecuentes',
     icon: MessageCircleQuestion,
     heading: '¿Qué dudas suelen ponerte antes de apuntarse?',
-    description: 'Las objeciones son las dudas o frenos típicos («es caro», «me lo tengo que pensar»…). Activa las que sueles escuchar y escribe cómo responderías tú: KAI lo tomará como referencia de tu estilo.',
+    description: 'Las objeciones son las dudas o frenos típicos («es caro», «me lo tengo que pensar»…). Activa las que sueles escuchar y escribe cómo responderías tú: Jarvis lo tomará como referencia de tu estilo.',
   },
   {
     key: 'tone',
     title: 'Tono de comunicación',
     icon: MessageSquareText,
-    heading: '¿Cómo quieres que hable KAI?',
+    heading: '¿Cómo quieres que hable Jarvis?',
     description: 'Ajusta el estilo para que los mensajes suenen como tú. Al final de la página puedes ver un ejemplo antes de continuar.',
   },
   {
@@ -214,14 +214,14 @@ const STEPS: StepDef[] = [
     title: 'Conectar canales',
     icon: Plug,
     heading: 'Conecta tus canales',
-    description: 'Los canales son los sitios por donde te escriben tus leads. Cuando los conectes, KAI podrá leer y responder esos mensajes por ti.',
+    description: 'Los canales son los sitios por donde te escriben tus leads. Cuando los conectes, Jarvis podrá leer y responder esos mensajes por ti.',
   },
   {
     key: 'calendar',
     title: 'Conectar calendario',
     icon: CalendarDays,
     heading: 'Conecta tu calendario',
-    description: 'KAI necesita saber cuándo estás libre para agendar llamadas. Puedes conectar tu calendario o usar la agenda que ya incluye KAI.',
+    description: 'Jarvis necesita saber cuándo estás libre para agendar llamadas. Puedes conectar tu calendario o usar la agenda que ya incluye Jarvis.',
   },
 ];
 const TOTAL = STEPS.length;
@@ -232,7 +232,7 @@ const HM = /^([01]\d|2[0-3]):[0-5]\d$|^24:00$/;
 const MAX_WORD = 40;
 
 /**
- * Error de una palabra o expresión demasiado larga. Dice cuál es (puede haberla añadido KAI Copilot),
+ * Error de una palabra o expresión demasiado larga. Dice cuál es (puede haberla añadido Jarvis),
  * para que el entrenador sepa qué etiqueta quitar en vez de buscarla a ciegas.
  */
 function longWordError(word: string): string {
@@ -297,7 +297,7 @@ function centsToText(cents: number): string {
  */
 const onboardingService = (services: Service[]) => services.find((x) => x.isPrimary) ?? services.find((x) => x.isActive) ?? services[0] ?? null;
 
-/** Moneda del negocio (la que hereda un negocio creado con «Añadir negocio»). Es la de los precios que KAI da a los leads. */
+/** Moneda del negocio (la que hereda un negocio creado con «Añadir negocio»). Es la de los precios que Jarvis da a los leads. */
 const businessCurrency = (s: SettingsResponse) => s.business.currency || 'EUR';
 
 /** Cómo se muestra la moneda junto a un importe: «€» para el euro y el código para el resto («MXN»), igual que en Setter IA. */
@@ -377,7 +377,7 @@ function buildDraft(s: SettingsResponse): Draft {
     examplesWhatsapp: ai?.examplesWhatsapp ?? '',
     examplesInstagram: ai?.examplesInstagram ?? '',
     examplesOther: ai?.examplesOther ?? '',
-    assistantName: ai?.assistantName || 'KAI',
+    assistantName: ai?.assistantName || 'Jarvis',
   };
 }
 
@@ -452,7 +452,7 @@ function validateStep(key: StepKey, d: Draft): Errors {
         const err = rangeErrors(d.weekly[day], d.callDurationMinutes);
         if (err) e[`weekly.${day}`] = err;
       }
-      if (!DAYS.some((day) => d.weekly[day].length > 0)) e.weekly = 'Añade al menos una franja para que KAI pueda proponer llamadas.';
+      if (!DAYS.some((day) => d.weekly[day].length > 0)) e.weekly = 'Añade al menos una franja para que Jarvis pueda proponer llamadas.';
       break;
     }
     case 'qualification':
@@ -460,14 +460,14 @@ function validateStep(key: StepKey, d: Draft): Errors {
         if (len(r.label) < 2) e[`rules.${i}.label`] = 'Ponle un nombre (mínimo 2 caracteres).';
         else if (len(r.label) > 60) e[`rules.${i}.label`] = 'Máximo 60 caracteres.';
         if (len(r.question) > 300) e[`rules.${i}.question`] = 'Máximo 300 caracteres.';
-        // Misma regla que el servidor: más de un «?» son varias preguntas, y KAI hace solo una por mensaje.
+        // Misma regla que el servidor: más de un «?» son varias preguntas, y Jarvis hace solo una por mensaje.
         else if (hasSeveralQuestions(r.question)) {
           e[`rules.${i}.question`] = ONE_QUESTION_MESSAGE;
           // Si la pregunta está desactivada, su campo no se ve: se avisa arriba para que se pueda corregir.
           if (!r.enabled) e.rules = `«${r.label.trim() || r.key}»: ${ONE_QUESTION_MESSAGE} Actívala para corregirla.`;
         }
       });
-      if (!d.rules.some((r) => r.enabled && r.weight > 0)) e.rules = 'Activa al menos una pregunta para que KAI pueda valorar a tus leads.';
+      if (!d.rules.some((r) => r.enabled && r.weight > 0)) e.rules = 'Activa al menos una pregunta para que Jarvis pueda valorar a tus leads.';
       break;
     case 'objections':
       d.objections.forEach((o, i) => {
@@ -475,7 +475,7 @@ function validateStep(key: StepKey, d: Draft): Errors {
       });
       break;
     case 'tone':
-      if (len(d.assistantName) < 1) e.assistantName = 'Ponle un nombre a tu asistente (por ejemplo, KAI).';
+      if (len(d.assistantName) < 1) e.assistantName = 'Ponle un nombre a tu asistente (por ejemplo, Jarvis).';
       else if (len(d.assistantName) > 40) e.assistantName = 'Máximo 40 caracteres.';
       {
         const longUse = d.wordsToUse.find((w) => w.length > MAX_WORD);
@@ -619,7 +619,7 @@ function IncludesEditor({ items, onChange, errors }: { items: string[]; onChange
           Añadir otro elemento
         </Button>
       </div>
-      {errors.includes ? <span className="error-text">{errors.includes}</span> : <span className="hint">Lo que recibe el cliente: entrenamientos, nutrición, seguimiento… KAI solo mencionará lo que pongas aquí.</span>}
+      {errors.includes ? <span className="error-text">{errors.includes}</span> : <span className="hint">Lo que recibe el cliente: entrenamientos, nutrición, seguimiento… Jarvis solo mencionará lo que pongas aquí.</span>}
     </div>
   );
 }
@@ -733,14 +733,14 @@ function Celebration({ integrations }: { integrations: IntegrationsResponse | un
         <div className="onb-done-icon" aria-hidden>
           <PartyPopper />
         </div>
-        <h1>KAI ya está listo para trabajar.</h1>
+        <h1>Jarvis ya está listo para trabajar.</h1>
         <p className="muted" style={{ fontSize: 15 }}>
           Has terminado la configuración inicial. Puedes cambiar cualquier ajuste cuando quieras desde <strong>Setter IA</strong> y <strong>Ajustes</strong>.
         </p>
         {noChannels && (
           <div style={{ textAlign: 'left', width: '100%' }}>
             <Callout tone="info" icon={Plug}>
-              Aún no has conectado ningún canal. KAI empezará a responder a tus leads reales cuando conectes WhatsApp o Instagram en <strong>Integraciones</strong>. Mientras tanto, puedes probarlo en el simulador.
+              Aún no has conectado ningún canal. Jarvis empezará a responder a tus leads reales cuando conectes WhatsApp o Instagram en <strong>Integraciones</strong>. Mientras tanto, puedes probarlo en el simulador.
             </Callout>
           </div>
         )}
@@ -749,7 +749,7 @@ function Celebration({ integrations }: { integrations: IntegrationsResponse | un
             Ir a mi panel
           </Button>
           <Button size="lg" icon={FlaskConical} onClick={() => navigate('/app/simulador')}>
-            Probar KAI en el simulador
+            Probar Jarvis en el simulador
           </Button>
         </div>
       </div>
@@ -1033,7 +1033,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
             <Field label="Nombre del negocio" htmlFor="onb-business" error={errors.businessName} hint="Si trabajas con tu propio nombre, también puedes usarlo aquí.">
               <Input id="onb-business" value={draft.businessName} maxLength={120} placeholder="Ej.: Quema Grasa con Laura" aria-invalid={Boolean(errors.businessName)} onChange={(e) => edit('business', { businessName: e.target.value })} />
             </Field>
-            <Field label="Zona horaria" htmlFor="onb-tz" error={errors.timezone} hint="KAI la usa para proponer las llamadas a tu hora.">
+            <Field label="Zona horaria" htmlFor="onb-tz" error={errors.timezone} hint="Jarvis la usa para proponer las llamadas a tu hora.">
               <Select id="onb-tz" value={draft.timezone} options={tzOptions} onChange={(e) => edit('business', { timezone: e.target.value })} />
             </Field>
           </>
@@ -1084,7 +1084,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                 })}
               </div>
             </div>
-            <Field label="Tu formación y experiencia (opcional)" htmlFor="onb-credentials" error={errors.credentials} hint="KAI solo mencionará lo que pongas aquí. Nunca se inventará títulos ni años de experiencia.">
+            <Field label="Tu formación y experiencia (opcional)" htmlFor="onb-credentials" error={errors.credentials} hint="Jarvis solo mencionará lo que pongas aquí. Nunca se inventará títulos ni años de experiencia.">
               <Textarea
                 id="onb-credentials"
                 rows={3}
@@ -1100,7 +1100,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
       }
       case 'ideal':
         return (
-          <Field label="Tu cliente ideal" htmlFor="onb-ideal" error={errors.idealClient} hint="Cuanto más concreto, mejor sabrá KAI con quién merece la pena proponer una llamada.">
+          <Field label="Tu cliente ideal" htmlFor="onb-ideal" error={errors.idealClient} hint="Cuanto más concreto, mejor sabrá Jarvis con quién merece la pena proponer una llamada.">
             <Textarea
               id="onb-ideal"
               rows={5}
@@ -1217,16 +1217,16 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
             )}
             <div className="field">
               <span className="label" id="onb-price-policy">
-                ¿Cuándo debe KAI decir el precio?
+                ¿Cuándo debe Jarvis decir el precio?
               </span>
               <div className="option-grid" role="group" aria-labelledby="onb-price-policy">
                 <button type="button" className="option" aria-pressed={draft.pricePolicy === 'contextualize_first'} onClick={() => edit('price', { pricePolicy: 'contextualize_first' })}>
                   <span className="onb-option-title">Primero entender su caso (recomendado)</span>
-                  <span className="small muted">Si lo preguntan nada más empezar, KAI hace antes alguna pregunta para entender su situación. Si insisten, siempre lo da.</span>
+                  <span className="small muted">Si lo preguntan nada más empezar, Jarvis hace antes alguna pregunta para entender su situación. Si insisten, siempre lo da.</span>
                 </button>
                 <button type="button" className="option" aria-pressed={draft.pricePolicy === 'share_directly'} onClick={() => edit('price', { pricePolicy: 'share_directly' })}>
                   <span className="onb-option-title">Decirlo directamente</span>
-                  <span className="small muted">En cuanto un lead pregunte el precio, KAI se lo dice.</span>
+                  <span className="small muted">En cuanto un lead pregunte el precio, Jarvis se lo dice.</span>
                 </button>
               </div>
             </div>
@@ -1275,7 +1275,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                     <div className="row wrap">
                       <span className="onb-item-title">{r.label.trim() || 'Sin nombre'}</span>
                       {r.required && (
-                        <span className="badge badge-accent" title="KAI no considerará cualificado a un lead hasta tener clara esta información.">
+                        <span className="badge badge-accent" title="Jarvis no considerará cualificado a un lead hasta tener clara esta información.">
                           Imprescindible
                         </span>
                       )}
@@ -1288,7 +1288,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                       <Field label="Nombre" htmlFor={`onb-rule-label-${i}`} error={errors[`rules.${i}.label`]}>
                         <Input id={`onb-rule-label-${i}`} value={r.label} maxLength={60} aria-invalid={Boolean(errors[`rules.${i}.label`])} onChange={(e) => setRule(i, { label: e.target.value })} />
                       </Field>
-                      <Field label="Cómo lo preguntarías tú" htmlFor={`onb-rule-q-${i}`} error={errors[`rules.${i}.question`]} hint="Una sola pregunta. Déjalo vacío si prefieres que KAI lo deduzca de la conversación.">
+                      <Field label="Cómo lo preguntarías tú" htmlFor={`onb-rule-q-${i}`} error={errors[`rules.${i}.question`]} hint="Una sola pregunta. Déjalo vacío si prefieres que Jarvis lo deduzca de la conversación.">
                         <Input
                           id={`onb-rule-q-${i}`}
                           value={r.question}
@@ -1310,7 +1310,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
         const setObj = (i: number, patch: Partial<ObjectionDraft>) => edit('objections', { objections: draft.objections.map((o, idx) => (idx === i ? { ...o, ...patch } : o)) });
         return (
           <>
-            <Callout tone="info">KAI nunca presionará al lead ni rebajará el precio por su cuenta. Tu respuesta le sirve de guía para sonar como tú.</Callout>
+            <Callout tone="info">Jarvis nunca presionará al lead ni rebajará el precio por su cuenta. Tu respuesta le sirve de guía para sonar como tú.</Callout>
             {draft.objections.length === 0 && <Callout tone="info">Todavía no hay objeciones configuradas. Podrás añadirlas más adelante en Setter IA.</Callout>}
             <div className="col gap-12">
               {draft.objections.map((o, i) => {
@@ -1323,7 +1323,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                     </div>
                     {o.triggers.length > 0 && (
                       <p className="subtle small mt-4">
-                        KAI la reconoce en frases como: {o.triggers.slice(0, 4).map((t) => `«${t}»`).join(', ')}
+                        Jarvis la reconoce en frases como: {o.triggers.slice(0, 4).map((t) => `«${t}»`).join(', ')}
                         {o.triggers.length > 4 ? '…' : ''}
                       </p>
                     )}
@@ -1387,7 +1387,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                 />
                 <ChoiceGroup
                   label="Trato"
-                  hint="Cómo se dirige KAI al lead."
+                  hint="Cómo se dirige Jarvis al lead."
                   value={draft.tone.addressing}
                   onChange={(addressing) => setTone({ addressing })}
                   options={[
@@ -1411,13 +1411,13 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                     Palabras que nunca usarías
                   </span>
                   <TagInput value={draft.wordsToAvoid} onChange={(wordsToAvoid) => edit('tone', { wordsToAvoid })} placeholder="Ej.: dieta milagro" />
-                  {errors.wordsToAvoid ? <span className="error-text">{errors.wordsToAvoid}</span> : <span className="hint">KAI las evitará siempre.</span>}
+                  {errors.wordsToAvoid ? <span className="error-text">{errors.wordsToAvoid}</span> : <span className="hint">Jarvis las evitará siempre.</span>}
                 </div>
               </div>
             </Card>
             <Card title="Ejemplos de cómo escribes" icon={MessageSquareText}>
               <p className="muted small" style={{ marginBottom: 12 }}>
-                Pega algunos mensajes reales que hayas enviado tú a posibles clientes. KAI los usa para imitar tu forma de escribir (no los copia tal cual). Quita los datos personales de otras personas antes de pegarlos.
+                Pega algunos mensajes reales que hayas enviado tú a posibles clientes. Jarvis los usa para imitar tu forma de escribir (no los copia tal cual). Quita los datos personales de otras personas antes de pegarlos.
               </p>
               <div className="col gap-16">
                 <div className="grid-2">
@@ -1480,14 +1480,14 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                 label="Nombre del asistente"
                 htmlFor="onb-assistant"
                 error={errors.assistantName}
-                hint="Si un lead pregunta, KAI siempre reconocerá que es un asistente automatizado de tu equipo."
+                hint="Si un lead pregunta, Jarvis siempre reconocerá que es un asistente automatizado de tu equipo."
               >
-                <Input id="onb-assistant" value={draft.assistantName} maxLength={40} placeholder="Ej.: KAI" aria-invalid={Boolean(errors.assistantName)} onChange={(e) => edit('tone', { assistantName: e.target.value })} />
+                <Input id="onb-assistant" value={draft.assistantName} maxLength={40} placeholder="Ej.: Jarvis" aria-invalid={Boolean(errors.assistantName)} onChange={(e) => edit('tone', { assistantName: e.target.value })} />
               </Field>
             </div>
-            <Card title="Así sonaría KAI" icon={Sparkles}>
+            <Card title="Así sonaría Jarvis" icon={Sparkles}>
               <p className="muted small" style={{ marginBottom: 12 }}>
-                Escribe un mensaje como si fueras un lead y mira cómo respondería KAI. Para generar el ejemplo guardamos antes tu configuración de tono. No se envía nada a nadie.
+                Escribe un mensaje como si fueras un lead y mira cómo respondería Jarvis. Para generar el ejemplo guardamos antes tu configuración de tono. No se envía nada a nadie.
               </p>
               <div className="onb-preview-input">
                 <Field label="Mensaje del lead" htmlFor="onb-preview-msg">
@@ -1511,12 +1511,12 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
               <div className="mt-16" aria-live="polite">
                 {preview.isPending && (
                   <div className="row muted small">
-                    <Spinner size={16} /> KAI está escribiendo…
+                    <Spinner size={16} /> Jarvis está escribiendo…
                   </div>
                 )}
                 {!preview.isPending && previewLimit && (
                   <Callout tone="warning">
-                    {previewLimit} El ejemplo es opcional: puedes seguir configurando KAI sin él.
+                    {previewLimit} El ejemplo es opcional: puedes seguir configurando Jarvis sin él.
                   </Callout>
                 )}
                 {!preview.isPending && result && (
@@ -1528,7 +1528,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                       {result.reply ? (
                         <div className="msg-row out kai">
                           <div className="bubble">{result.reply}</div>
-                          <div className="msg-meta">{draft.assistantName.trim() || 'KAI'}</div>
+                          <div className="msg-meta">{draft.assistantName.trim() || 'Jarvis'}</div>
                         </div>
                       ) : (
                         <p className="subtle small" style={{ alignSelf: 'center' }}>
@@ -1538,7 +1538,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
                     </div>
                     {!result.reply && (
                       <Callout tone="warning">
-                        KAI no ha podido generar una respuesta segura con esta configuración. En una conversación real te pasaría la conversación a ti.
+                        Jarvis no ha podido generar una respuesta segura con esta configuración. En una conversación real te pasaría la conversación a ti.
                         {result.issues.length > 0 && (
                           <ul className="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                             {result.issues.map((issue, idx) => (
@@ -1575,19 +1575,19 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
               </Callout>
             )}
             {data && !metaReady && (
-              <Callout tone="warning">La conexión con Meta (la empresa de WhatsApp, Instagram y Facebook) todavía no está activada en esta instalación de KAI. Puedes seguir y conectarlo más adelante.</Callout>
+              <Callout tone="warning">La conexión con Meta (la empresa de WhatsApp, Instagram y Facebook) todavía no está activada en esta instalación de Jarvis. Puedes seguir y conectarlo más adelante.</Callout>
             )}
             <ConnectCard icon={<WhatsAppIcon size={20} />} title="WhatsApp" state={<ConnBadge state={channelState(list.filter((c) => c.channel === 'whatsapp'))} />}>
-              KAI responde a los mensajes que recibes en tu número de WhatsApp Business (la versión de WhatsApp para empresas). En Integraciones verás qué datos necesitas para conectarlo.
+              Jarvis responde a los mensajes que recibes en tu número de WhatsApp Business (la versión de WhatsApp para empresas). En Integraciones verás qué datos necesitas para conectarlo.
             </ConnectCard>
             <ConnectCard icon={<InstagramIcon size={20} />} title="Instagram" state={<ConnBadge state={channelState(list.filter((c) => c.channel === 'instagram'))} />}>
-              KAI contesta los mensajes directos (DM) que llegan a tu cuenta de Instagram. Tu cuenta debe ser profesional (de empresa o de creador).
+              Jarvis contesta los mensajes directos (DM) que llegan a tu cuenta de Instagram. Tu cuenta debe ser profesional (de empresa o de creador).
             </ConnectCard>
             <ConnectCard icon={<Megaphone />} title="Anuncios de Meta (Lead Ads)" state={<ConnBadge state={channelState(list.filter((c) => c.channel === 'meta_lead_ads'))} />}>
-              Si haces anuncios con formulario en Facebook o Instagram (en los que la persona deja sus datos sin salir de la app), esos contactos entran solos en KAI y KAI puede escribirles por WhatsApp.
+              Si haces anuncios con formulario en Facebook o Instagram (en los que la persona deja sus datos sin salir de la app), esos contactos entran solos en Jarvis puede escribirles por WhatsApp.
             </ConnectCard>
             <ConnectCard icon={<ClipboardList />} title="Formularios de tu web" state={<ConnBadge state="available" />}>
-              Si tienes una web o página de captación con formulario, los contactos pueden llegar directamente a KAI. Es un ajuste de una sola vez: en Integraciones encontrarás la dirección que hay que pegar en tu formulario (o que puedes pasar a quien te lleve la web).
+              Si tienes una web o página de captación con formulario, los contactos pueden llegar directamente a Jarvis. Es un ajuste de una sola vez: en Integraciones encontrarás la dirección que hay que pegar en tu formulario (o que puedes pasar a quien te lleve la web).
             </ConnectCard>
             <div className="row wrap">
               <a className="btn btn-primary" href="/app/integraciones" target="_blank" rel="noopener noreferrer">
@@ -1600,7 +1600,7 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
               </Button>
             </div>
             <Callout tone="accent" icon={FlaskConical}>
-              No hace falta conectar nada para probar a KAI: al terminar podrás hablar con él en el simulador como si fueras un lead.
+              No hace falta conectar nada para probar a Jarvis: al terminar podrás hablar con él en el simulador como si fueras un lead.
             </Callout>
           </>
         );
@@ -1625,17 +1625,17 @@ function Wizard({ settings }: { settings: SettingsResponse }) {
               title="Google Calendar"
               state={<ConnBadge state={googleState === 'none' && data && !data.server.google ? 'unavailable' : googleState} />}
             >
-              KAI consulta las horas que tienes ocupadas en tu Google Calendar para no proponer llamadas encima de otros compromisos, y apunta allí las llamadas que agenda.
+              Jarvis consulta las horas que tienes ocupadas en tu Google Calendar para no proponer llamadas encima de otros compromisos, y apunta allí las llamadas que agenda.
             </ConnectCard>
             <ConnectCard icon={<CalendarCheck />} title="Calendly" state={<ConnBadge state={channelState(calendly)} />}>
-              Si ya usas Calendly, KAI ofrecerá los huecos libres de tu Calendly y enviará al lead el enlace para confirmar la reserva. En ese caso se usarán los horarios de Calendly en lugar de los del paso «Disponibilidad».
+              Si ya usas Calendly, Jarvis ofrecerá los huecos libres de tu Calendly y enviará al lead el enlace para confirmar la reserva. En ese caso se usarán los horarios de Calendly en lugar de los del paso «Disponibilidad».
             </ConnectCard>
             <ConnectCard
               icon={<CalendarClock />}
-              title="Agenda de KAI"
+              title="Agenda de Jarvis"
               state={external ? <span className="badge badge-dot">Incluida</span> : <span className="badge badge-accent badge-dot">En uso</span>}
             >
-              No necesitas conectar nada: KAI usa la disponibilidad que has indicado y guarda las llamadas en su propia agenda. Puedes empezar así y conectar tu calendario más adelante.
+              No necesitas conectar nada: Jarvis usa la disponibilidad que has indicado y guarda las llamadas en su propia agenda. Puedes empezar así y conectar tu calendario más adelante.
             </ConnectCard>
             <div className="row wrap">
               <a className="btn btn-primary" href="/app/integraciones" target="_blank" rel="noopener noreferrer">

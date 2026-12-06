@@ -72,7 +72,7 @@ export default function Register() {
     <AuthShell
       docTitle="Crear cuenta"
       title="Crea tu cuenta"
-      subtitle={`Después te guiaremos paso a paso para configurar a KAI. Empiezas con ${trialDays ? `${trialDays} días de prueba` : 'un periodo de prueba'}.`}
+      subtitle={`Después te guiaremos paso a paso para configurar a Jarvis. Empiezas con ${trialDays ? `${trialDays} días de prueba` : 'un periodo de prueba'}.`}
       footer={
         <>
           ¿Ya tienes cuenta? <Link to="/login">Entrar</Link>
@@ -121,7 +121,7 @@ export default function Register() {
           label="Nombre de tu negocio"
           htmlFor="reg-business"
           error={errors.businessName}
-          hint="El nombre de tu marca o servicio de entrenamiento. KAI lo usará al hablar con tus leads y podrás cambiarlo más adelante."
+          hint="El nombre de tu marca o servicio de entrenamiento. Jarvis lo usará al hablar con tus leads y podrás cambiarlo más adelante."
         >
           <Input
             id="reg-business"
@@ -153,7 +153,7 @@ export default function Register() {
           <Link to="/privacidad" target="_blank" rel="noopener">
             política de privacidad
           </Link>{' '}
-          de KAI. Tú decides qué canales conectas y puedes desconectarlos cuando quieras.
+          de Jarvis. Tú decides qué canales conectas y puedes desconectarlos cuando quieras.
         </p>
       </form>
     </AuthShell>

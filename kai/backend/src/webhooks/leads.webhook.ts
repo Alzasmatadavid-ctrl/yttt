@@ -27,7 +27,7 @@ export const ExternalLeadSchema = z.object({
   source: z.enum(['landing', 'webhook']).optional(),
   source_detail: z.string().trim().max(120).optional(),
   contact_via_whatsapp: z.boolean().optional(),
-  // Datos adicionales: como mucho 20 campos (todo acaba en las notas del lead y en el contexto de KAI).
+  // Datos adicionales: como mucho 20 campos (todo acaba en las notas del lead y en el contexto de Jarvis).
   extra: z
     .record(z.string().trim().min(1).max(60), z.string().max(500))
     .refine((o) => Object.keys(o).length <= 20, 'admite como máximo 20 campos')
@@ -55,7 +55,7 @@ export function verifyLeadWebhookAuth(business: typeof businesses.$inferSelect, 
 /**
  * Freno anti-abuso del formulario público (no lleva secreto: la clave pública está en la web).
  * Limita los leads NUEVOS por negocio y hora/día, aunque lleguen desde muchas IPs distintas, para que
- * nadie pueda agotar el cupo de leads del plan ni usar KAI para escribir por WhatsApp a números ajenos.
+ * nadie pueda agotar el cupo de leads del plan ni usar Jarvis para escribir por WhatsApp a números ajenos.
  */
 export async function publicFormQuotaExceeded(businessId: string): Promise<boolean> {
   const now = Date.now();
@@ -75,7 +75,7 @@ export async function publicFormQuotaExceeded(businessId: string): Promise<boole
       title: 'Tu formulario web está recibiendo demasiados envíos',
       body:
         `Han llegado más de ${env.PUBLIC_FORM_MAX_PER_HOUR} leads nuevos en una hora (o ${env.PUBLIC_FORM_MAX_PER_DAY} en un día) desde el formulario de tu web. ` +
-        'Para protegerte del spam y de agotar el cupo de leads de tu plan, KAI ha dejado de aceptar envíos del formulario durante un rato. ' +
+        'Para protegerte del spam y de agotar el cupo de leads de tu plan, Jarvis ha dejado de aceptar envíos del formulario durante un rato. ' +
         'Si es tráfico real de una campaña, contacta con soporte para ampliar el límite.',
       dedupeByTitle: true,
     });
@@ -86,7 +86,7 @@ export async function publicFormQuotaExceeded(businessId: string): Promise<boole
 export async function ingestFromForm(business: typeof businesses.$inferSelect, data: z.infer<typeof ExternalLeadSchema>, defaultSource: 'landing' | 'webhook') {
   const whatsapp = await getActiveConnection(business.id, 'whatsapp');
   const waId = data.phone ? toWhatsAppId(data.phone, business.timezone) : null;
-  // Formulario público: KAI solo escribe por WhatsApp si el formulario lo pide expresamente
+  // Formulario público: Jarvis solo escribe por WhatsApp si el formulario lo pide expresamente
   // (casilla de consentimiento). El webhook de servidor (con secreto) mantiene el comportamiento por defecto.
   const wantsWhatsApp = data.contact_via_whatsapp ?? defaultSource === 'webhook';
   const viaWhatsApp = wantsWhatsApp && Boolean(whatsapp) && Boolean(waId);

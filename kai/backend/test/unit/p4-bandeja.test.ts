@@ -1,8 +1,8 @@
 /*
  * Bandeja y piezas comunes de la web (revisión p4, grupo r2-bandeja). La lógica vive en frontend/src/lib; aquí se
  * prueba con datos sueltos y, cuando importa lo que manda el servidor, con la API real.
- *  - nextActionFor: con KAI en pausa, «responde tú» solo si hay un mensaje del lead esperando.
- *  - unsentReply: la respuesta al lead no se pudo enviar → se explica el motivo (no «llegó con KAI en pausa»).
+ *  - nextActionFor: con Jarvis en pausa, «responde tú» solo si hay un mensaje del lead esperando.
+ *  - unsentReply: la respuesta al lead no se pudo enviar → se explica el motivo (no «llegó con Jarvis en pausa»).
  *  - attentionItems: «Mensaje no enviado» y «X espera tu respuesta» de la misma conversación son un solo asunto.
  *  - sessionState / sessionRetry: un fallo de /auth/me no es «sin sesión» (no se manda al login).
  *  - focusTrapTarget: Tab no sale de un modal abierto.
@@ -69,10 +69,10 @@ describe('nextActionFor con el piloto automático en pausa', () => {
   const paused = (lead: { status: string; nextAction?: string | null }, conv: Conv) => nextActionFor(lead, conv, null, 'Europe/Madrid', false);
   const kaiConv = { handoffActive: false, aiEnabled: true, needsHumanReply: false };
 
-  it('«KAI en pausa: responde tú» solo cuando el último mensaje del lead está sin contestar (como en «Pendientes»)', () => {
-    expect(paused({ status: 'conversing' }, { ...kaiConv, needsHumanReply: true })).toBe('KAI en pausa: responde tú');
-    // Antes de los textos de la etapa o de la próxima acción: es lo más urgente (igual que con KAI activo).
-    expect(paused({ status: 'call_booked', nextAction: 'Mandar el plan' }, { ...kaiConv, needsHumanReply: true })).toBe('KAI en pausa: responde tú');
+  it('«Jarvis en pausa: responde tú» solo cuando el último mensaje del lead está sin contestar (como en «Pendientes»)', () => {
+    expect(paused({ status: 'conversing' }, { ...kaiConv, needsHumanReply: true })).toBe('Jarvis en pausa: responde tú');
+    // Antes de los textos de la etapa o de la próxima acción: es lo más urgente (igual que con Jarvis activo).
+    expect(paused({ status: 'call_booked', nextAction: 'Mandar el plan' }, { ...kaiConv, needsHumanReply: true })).toBe('Jarvis en pausa: responde tú');
   });
 
   it('sin nada que contestar se mantiene la etapa: llamada agendada, horario propuesto…', () => {
@@ -84,34 +84,34 @@ describe('nextActionFor con el piloto automático en pausa', () => {
     expect(paused({ status: 'lost' }, kaiConv)).toBe('Perdido');
   });
 
-  it('el último mensaje es de KAI (esperando al lead): no dice «responde tú» ni que KAI vaya a escribir', () => {
+  it('el último mensaje es de Jarvis (esperando al lead): no dice «responde tú» ni que Jarvis vaya a escribir', () => {
     for (const status of ['contacted', 'conversing', 'interested', 'qualified', 'follow_up']) {
       const text = paused({ status }, kaiConv);
-      expect(text).toBe('Esperando respuesta del lead (KAI en pausa)');
+      expect(text).toBe('Esperando respuesta del lead (Jarvis en pausa)');
     }
-    // Un lead nuevo al que nadie ha escrito: con KAI en pausa le tiene que escribir el entrenador.
-    expect(paused({ status: 'new' }, kaiConv)).toBe('KAI en pausa: escríbele tú');
+    // Un lead nuevo al que nadie ha escrito: con Jarvis en pausa le tiene que escribir el entrenador.
+    expect(paused({ status: 'new' }, kaiConv)).toBe('Jarvis en pausa: escríbele tú');
   });
 
-  it('con KAI activo no cambia nada', () => {
+  it('con Jarvis activo no cambia nada', () => {
     const on = (lead: { status: string }, conv: Conv) => nextActionFor(lead, conv, null, 'Europe/Madrid', true);
-    expect(on({ status: 'conversing' }, kaiConv)).toBe('KAI está cualificando');
-    expect(on({ status: 'new' }, kaiConv)).toBe('KAI responderá en breve');
+    expect(on({ status: 'conversing' }, kaiConv)).toBe('Jarvis está cualificando');
+    expect(on({ status: 'new' }, kaiConv)).toBe('Jarvis responderá en breve');
     expect(on({ status: 'follow_up' }, kaiConv)).toBe('Seguimiento automático en curso');
-    expect(on({ status: 'conversing' }, { ...kaiConv, needsHumanReply: true })).toBe('Mensaje sin contestar: respóndele tú o deja que lo haga KAI');
+    expect(on({ status: 'conversing' }, { ...kaiConv, needsHumanReply: true })).toBe('Mensaje sin contestar: respóndele tú o deja que lo haga Jarvis');
     expect(on({ status: 'conversing' }, { ...kaiConv, aiEnabled: false })).toBe('Conversación en tus manos');
   });
 });
 
 describe('nextActionFor con la respuesta no enviada', () => {
-  it('dice que la respuesta no llegó (con KAI activo, en pausa o con la conversación en tus manos)', () => {
+  it('dice que la respuesta no llegó (con Jarvis activo, en pausa o con la conversación en tus manos)', () => {
     const conv = { handoffActive: false, aiEnabled: true, needsHumanReply: true, replyUnsent: true };
     const text = 'Respuesta no enviada: revisa el motivo en la conversación';
     expect(nextActionFor({ status: 'qualified' }, conv, null, 'Europe/Madrid', true)).toBe(text);
     expect(nextActionFor({ status: 'qualified' }, conv, null, 'Europe/Madrid', false)).toBe(text);
     expect(nextActionFor({ status: 'conversing' }, { ...conv, aiEnabled: false }, null, 'Europe/Madrid', true)).toBe(text);
     // Si ya no espera respuesta (alguien le contestó después), no se dice.
-    expect(nextActionFor({ status: 'qualified' }, { ...conv, needsHumanReply: false }, null, 'Europe/Madrid', true)).toBe('KAI propondrá la llamada');
+    expect(nextActionFor({ status: 'qualified' }, { ...conv, needsHumanReply: false }, null, 'Europe/Madrid', true)).toBe('Jarvis propondrá la llamada');
   });
 });
 
@@ -119,7 +119,7 @@ describe('unsentReply (datos sueltos)', () => {
   const inbound: Msg = { direction: 'inbound', senderType: 'lead', status: 'received', error: null, metadata: {} };
   const out = (status: string, extra: Partial<Msg> = {}): Msg => ({ direction: 'outbound', senderType: 'kai', status, error: status === 'sent' ? null : 'No hay ninguna cuenta de Instagram conectada.', metadata: { purpose: 'reply' }, ...extra });
 
-  it('la respuesta de KAI quedó «no enviada» → devuelve el motivo', () => {
+  it('la respuesta de Jarvis quedó «no enviada» → devuelve el motivo', () => {
     expect(unsentReply([out('sent'), inbound, out('skipped')])).toEqual({ reason: 'No hay ninguna cuenta de Instagram conectada.' });
     // También un mensaje del entrenador que no salió.
     expect(unsentReply([inbound, out('failed', { senderType: 'human', error: 'Instagram ha rechazado el mensaje.' })])).toEqual({ reason: 'Instagram ha rechazado el mensaje.' });
@@ -169,7 +169,7 @@ describe('attentionItems: «Mensaje no enviado» y «espera tu respuesta» de la
   });
 });
 
-describe('Respuesta de KAI que no se puede entregar (API real)', () => {
+describe('Respuesta de Jarvis que no se puede entregar (API real)', () => {
   it('la conversación sigue en «Pendientes», la web sabe el motivo y «Hoy» la cuenta una vez', async () => {
     const T = await registerTrainer(app);
     const { lead } = await createLead(T.businessId, { name: 'Sergio Navarro', source: 'manual', phone: '+34600111222' }, { type: 'user', userId: T.userId });
@@ -180,10 +180,10 @@ describe('Respuesta de KAI que no se puede entregar (API real)', () => {
     const res = await T.client.get(`/api/conversations/${conv.id}`);
     expect(res.statusCode).toBe(200);
     const detail = res.json() as { needsHumanReply: boolean; messages: Msg[] };
-    // KAI contestó, pero no hay WhatsApp conectado: el lead sigue esperando…
+    // Jarvis contestó, pero no hay WhatsApp conectado: el lead sigue esperando…
     expect(detail.messages.some((m) => m.direction === 'outbound' && m.senderType === 'kai' && m.status === 'skipped')).toBe(true);
     expect(detail.needsHumanReply).toBe(true);
-    // …y la web lo explica con el motivo real en vez de «llegó mientras KAI estaba en pausa».
+    // …y la web lo explica con el motivo real en vez de «llegó mientras Jarvis estaba en pausa».
     expect(unsentReply(detail.messages)?.reason).toMatch(/WhatsApp/);
 
     const d = await getDashboard(T.businessId);

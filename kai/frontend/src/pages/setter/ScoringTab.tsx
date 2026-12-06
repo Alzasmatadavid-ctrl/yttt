@@ -116,7 +116,7 @@ export default function ScoringTab({ settings, canEdit, onDirtyChange }: TabProp
   return (
     <>
       <p className="setter-lead">
-        KAI puntúa a cada lead de 0 a 100 según lo que va sabiendo de él (con las variables y pesos de la pestaña «Cualificación»). Según la puntuación, el lead recibe una temperatura: de «Frío» a «Muy cualificado».
+        Jarvis puntúa a cada lead de 0 a 100 según lo que va sabiendo de él (con las variables y pesos de la pestaña «Cualificación»). Según la puntuación, el lead recibe una temperatura: de «Frío» a «Muy cualificado».
       </p>
       <Callout tone="accent" icon={Lock}>
         La puntuación es interna: solo la ves tú y tu equipo. El lead nunca la ve ni sabe que existe.
@@ -221,9 +221,9 @@ export default function ScoringTab({ settings, canEdit, onDirtyChange }: TabProp
         )}
       </Card>
 
-      <Card title="¿Cuándo propone KAI la llamada?" icon={PhoneCall}>
+      <Card title="¿Cuándo propone Jarvis la llamada?" icon={PhoneCall}>
         <p className="muted small" style={{ marginBottom: 14 }}>
-          KAI propone la llamada por su cuenta cuando la puntuación del lead llega a este valor y ya conoce la información marcada como obligatoria en «Cualificación». Si el lead pide la llamada antes, KAI se la ofrece igualmente.
+          Jarvis propone la llamada por su cuenta cuando la puntuación del lead llega a este valor y ya conoce la información marcada como obligatoria en «Cualificación». Si el lead pide la llamada antes, Jarvis se la ofrece igualmente.
         </p>
         <Field label="Puntuación mínima para proponer la llamada" htmlFor={thresholdId} error={thresholdErr}>
           <div className="row wrap" style={{ gap: 12 }}>
@@ -246,7 +246,7 @@ export default function ScoringTab({ settings, canEdit, onDirtyChange }: TabProp
             Equivale a leads desde la banda <TemperatureBadge temperature={thresholdBand.key} />
           </p>
         )}
-        <p className="subtle xs mt-8">Valor por defecto: 60. Si lo subes, KAI propondrá menos llamadas pero con leads más preparados; si lo bajas, propondrá la llamada antes.</p>
+        <p className="subtle xs mt-8">Valor por defecto: 60. Si lo subes, Jarvis propondrá menos llamadas pero con leads más preparados; si lo bajas, propondrá la llamada antes.</p>
       </Card>
 
       <SaveBar dirty={dirty} saving={save.isPending} canEdit={canEdit} error={error} onDiscard={reset} onSave={() => save.mutate()} saveLabel="Guardar puntuación" />

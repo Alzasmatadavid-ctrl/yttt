@@ -8,40 +8,40 @@ import { dateTime } from './format';
 export function nextActionFor(
   lead: { status: LeadStatus; nextAction?: string | null; optedOut?: boolean },
   /**
-   * needsHumanReply: el último mensaje del lead está sin contestar y KAI no lo va a contestar (como en «Pendientes»).
-   * replyUnsent: se intentó contestarle (KAI o el equipo) y la respuesta no se pudo enviar (ver unsentReply).
+   * needsHumanReply: el último mensaje del lead está sin contestar y Jarvis no lo va a contestar (como en «Pendientes»).
+   * replyUnsent: se intentó contestarle (Jarvis o el equipo) y la respuesta no se pudo enviar (ver unsentReply).
    */
   conv?: { handoffActive?: boolean; aiEnabled?: boolean; needsHumanReply?: boolean; replyUnsent?: boolean } | null,
   upcoming?: { startsAt: string } | null,
   timeZone?: string,
-  /** false = el piloto automático de KAI está en pausa: no va a contestar a nadie. */
+  /** false = el piloto automático de Jarvis está en pausa: no va a contestar a nadie. */
   autopilotOn = true,
 ): string {
   if (lead.optedOut) return 'No contactar (pidió la baja)';
-  if (conv?.handoffActive) return 'Responder tú (KAI te lo ha pasado)';
-  // La respuesta no le llegó (canal sin conectar, ventana de 24 h cerrada…): volver a pedírsela a KAI no basta.
+  if (conv?.handoffActive) return 'Responder tú (Jarvis te lo ha pasado)';
+  // La respuesta no le llegó (canal sin conectar, ventana de 24 h cerrada…): volver a pedírsela a Jarvis no basta.
   if (conv?.needsHumanReply && conv.replyUnsent) return 'Respuesta no enviada: revisa el motivo en la conversación';
-  // El último mensaje del lead espera respuesta y KAI no lo va a contestar (lo mismo que «Pendientes»):
+  // El último mensaje del lead espera respuesta y Jarvis no lo va a contestar (lo mismo que «Pendientes»):
   // con el piloto automático en pausa no contesta a nadie; si está activo, no tiene ninguna respuesta en marcha
-  // para ese mensaje (p. ej. llegó con KAI en pausa), así que no se puede decir que «KAI responderá en breve».
+  // para ese mensaje (p. ej. llegó con Jarvis en pausa), así que no se puede decir que «Jarvis responderá en breve».
   if (conv?.needsHumanReply && conv.aiEnabled !== false && lead.status !== 'client')
-    return autopilotOn ? 'Mensaje sin contestar: respóndele tú o deja que lo haga KAI' : 'KAI en pausa: responde tú';
+    return autopilotOn ? 'Mensaje sin contestar: respóndele tú o deja que lo haga Jarvis' : 'Jarvis en pausa: responde tú';
   if (lead.nextAction) return lead.nextAction;
   if (upcoming) return `Llamada ${dateTime(upcoming.startsAt, timeZone)}`;
   if (conv && !conv.aiEnabled) return 'Conversación en tus manos';
-  // Con KAI en pausa y nada que contestar (el último mensaje es nuestro, o hay una llamada en marcha), se dice en qué
-  // punto está el lead; nunca que KAI va a escribir, ni «responde tú» si no hay ningún mensaje esperando.
+  // Con Jarvis en pausa y nada que contestar (el último mensaje es nuestro, o hay una llamada en marcha), se dice en qué
+  // punto está el lead; nunca que Jarvis va a escribir, ni «responde tú» si no hay ningún mensaje esperando.
   const paused = !autopilotOn;
   switch (lead.status) {
     case 'new':
-      return paused ? 'KAI en pausa: escríbele tú' : 'KAI responderá en breve';
+      return paused ? 'Jarvis en pausa: escríbele tú' : 'Jarvis responderá en breve';
     case 'contacted':
     case 'conversing':
-      return paused ? 'Esperando respuesta del lead (KAI en pausa)' : 'KAI está cualificando';
+      return paused ? 'Esperando respuesta del lead (Jarvis en pausa)' : 'Jarvis está cualificando';
     case 'interested':
-      return paused ? 'Esperando respuesta del lead (KAI en pausa)' : 'KAI sigue cualificando';
+      return paused ? 'Esperando respuesta del lead (Jarvis en pausa)' : 'Jarvis sigue cualificando';
     case 'qualified':
-      return paused ? 'Esperando respuesta del lead (KAI en pausa)' : 'KAI propondrá la llamada';
+      return paused ? 'Esperando respuesta del lead (Jarvis en pausa)' : 'Jarvis propondrá la llamada';
     case 'call_proposed':
       return 'Esperando que elija horario';
     case 'call_booked':
@@ -50,7 +50,7 @@ export function nextActionFor(
     case 'no_show':
       return 'Reagendar la llamada';
     case 'follow_up':
-      return paused ? 'Esperando respuesta del lead (KAI en pausa)' : 'Seguimiento automático en curso';
+      return paused ? 'Esperando respuesta del lead (Jarvis en pausa)' : 'Seguimiento automático en curso';
     case 'client':
       return 'Cliente';
     case 'lost':

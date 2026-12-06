@@ -54,7 +54,7 @@ export function requireUser(request: FastifyRequest): AuthUser {
 
 export function requireAdmin(request: FastifyRequest): AuthUser {
   const user = requireUser(request);
-  if (user.platformRole !== 'admin') throw forbidden('Solo el administrador de KAI puede acceder.');
+  if (user.platformRole !== 'admin') throw forbidden('Solo el administrador de Jarvis puede acceder.');
   return user;
 }
 

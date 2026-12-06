@@ -12,7 +12,7 @@ export function useBusinessSettings() {
 
 /**
  * Zona horaria del negocio. Las horas de llamadas y seguimientos se muestran siempre en ella
- * (igual que en Agenda y en Hoy), aunque el entrenador abra KAI desde otra zona.
+ * (igual que en Agenda y en Hoy), aunque el entrenador abra Jarvis desde otra zona.
  * Mientras no se conoce, devuelve undefined y se usa la zona del navegador.
  */
 export function useBusinessTimezone(): string | undefined {

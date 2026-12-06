@@ -74,7 +74,7 @@ export async function upsertConnection(
     .where(and(eq(channelConnections.channel, input.channel), eq(channelConnections.externalAccountId, input.externalAccountId)))
     .limit(1);
   if (taken && taken.businessId !== businessId && taken.status !== 'disconnected')
-    throw badRequest('Esta cuenta ya está conectada a otro negocio de KAI.');
+    throw badRequest('Esta cuenta ya está conectada a otro negocio de Jarvis.');
 
   let replaced: ChannelConnection | null = null;
   if (input.replacesConnectionId && input.replacesConnectionId !== taken?.id) {

@@ -1,6 +1,6 @@
 /**
  * p6-respuestas, de extremo a extremo con el simulador (motor de reglas, sin IA):
- *  - «Hola, ¿con quién hablo?» como primer mensaje: KAI se presenta una vez, sin «eso te lo concreta Álex»;
+ *  - «Hola, ¿con quién hablo?» como primer mensaje: Jarvis se presenta una vez, sin «eso te lo concreta Álex»;
  *  - la misma objeción por tercera vez: tras «no quiero insistir», el estado lo recuerda, no se programa seguimiento
  *    y el siguiente «Vale» no vuelve a vender la llamada.
  */

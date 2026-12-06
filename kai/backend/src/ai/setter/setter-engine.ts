@@ -1,7 +1,7 @@
 /**
- * Motor del setter: orquesta un turno completo de KAI.
+ * Motor del setter: orquesta un turno completo de Jarvis.
  *
- *  1. Comprueba que KAI puede actuar (piloto automático, escalado, bajas, límites del plan).
+ *  1. Comprueba que Jarvis puede actuar (piloto automático, escalado, bajas, límites del plan).
  *  2. Analiza los últimos mensajes del lead → cualificación, señales, memoria, alertas.
  *  3. Aplica reglas de seguridad y escalado a humano (médico, enfado, petición de persona…).
  *  4. Decide el objetivo del mensaje (estrategia) y lo redacta (IA o reglas) con herramientas reales.
@@ -49,7 +49,7 @@ export interface SetterRunResult {
 
 const MAX_ATTEMPTS = 3;
 
-/** El entrenador ha elegido tratar a los leads «de usted» (Ajustes de KAI → Tono). */
+/** El entrenador ha elegido tratar a los leads «de usted» (Ajustes de Jarvis → Tono). */
 const isUsted = (biz: BusinessContext) => biz.settings.tone?.addressing === 'usted';
 
 /** Elige la forma de tú o de usted de un texto fijo según el trato configurado. */
@@ -95,7 +95,7 @@ function defaultHandoffMessage(reason: HandoffReason, trainer: string, biz: Busi
 }
 
 /**
- * Lo que ha contado el lead (sus mensajes, su cualificación, su memoria y su objetivo): KAI puede repetir sus cifras
+ * Lo que ha contado el lead (sus mensajes, su cualificación, su memoria y su objetivo): Jarvis puede repetir sus cifras
  * (“esos 10 kilos”) sin que cuenten como inventadas.
  */
 function leadTextFor(leadCtx: LeadContext, convCtx?: ConversationContext): string {
@@ -153,12 +153,12 @@ export function factsSummary(biz: BusinessContext, leadCtx: LeadContext, toolbox
   const trainer = t.displayName || 'el entrenador';
   const tz = biz.business.timezone;
   const now = new Date();
-  // Con la hora del lead si escribe desde otro país: KAI puede dársela (“en México, a las 10:00”) y no es inventada.
+  // Con la hora del lead si escribe desde otro país: Jarvis puede dársela (“en México, a las 10:00”) y no es inventada.
   const leadPhone = leadCtx.lead.whatsappId ?? leadCtx.lead.phone;
   const times = toolbox?.allowedTimes().map((d) => humanSlotLabel(d, tz, now, { leadPhone })).join(', ') || '(ninguno)';
   return [
     `Entrenador: ${trainer}. Especialidad: ${t.specialty || '(no especificada)'}. Método: ${t.methodName || '(sin nombre)'}${t.methodDescription ? ` — ${t.methodDescription}` : ''}`,
-    `Asistente: ${s.assistantName || 'KAI'}, el asistente virtual ${s.persona === 'trainer' ? `que escribe en nombre de ${trainer}` : `del equipo de ${trainer}`}`,
+    `Asistente: ${s.assistantName || 'Jarvis'}, el asistente virtual ${s.persona === 'trainer' ? `que escribe en nombre de ${trainer}` : `del equipo de ${trainer}`}`,
     `Cliente ideal: ${t.idealClient || '(no especificado)'}`,
     `Transformación que consigue con sus clientes: ${t.transformation || '(no especificada)'}`,
     `Modalidad: ${t.modality}`,
@@ -292,7 +292,7 @@ async function sendKai(
 }
 
 /**
- * Mensajes fijos (baja, aviso de salud, traspaso) cuando son el PRIMER mensaje de KAI: se antepone el saludo y la
+ * Mensajes fijos (baja, aviso de salud, traspaso) cuando son el PRIMER mensaje de Jarvis: se antepone el saludo y la
  * presentación como asistente virtual (transparencia), igual que en cualquier otro primer mensaje.
  */
 function withIntroIfFirst(biz: BusinessContext, convCtx: ConversationContext, leadName: string | null, text: string, opts: { greet?: boolean } = {}): string {
@@ -300,17 +300,17 @@ function withIntroIfFirst(biz: BusinessContext, convCtx: ConversationContext, le
   return `${opts.greet === false ? disclosureIntro(biz) : firstMessageGreeting(biz, leadName)} ${text}`;
 }
 
-/** Motivo por el que KAI no debe escribir por iniciativa propia (cuenta desactivada o límites del plan), o null. */
+/** Motivo por el que Jarvis no debe escribir por iniciativa propia (cuenta desactivada o límites del plan), o null. */
 async function proactiveBlock(biz: BusinessContext, lead: LeadContext['lead']): Promise<{ reason: 'business_suspended' | 'limit_reached'; note: string } | null> {
-  if (biz.business.status !== 'active') return { reason: 'business_suspended', note: 'La cuenta está desactivada: KAI no envía mensajes.' };
-  if (lead.tags.includes(OVER_LIMIT_TAG)) return { reason: 'limit_reached', note: 'El lead entró con el límite de leads del plan superado: KAI no le escribe automáticamente.' };
+  if (biz.business.status !== 'active') return { reason: 'business_suspended', note: 'La cuenta está desactivada: Jarvis no envía mensajes.' };
+  if (lead.tags.includes(OVER_LIMIT_TAG)) return { reason: 'limit_reached', note: 'El lead entró con el límite de leads del plan superado: Jarvis no le escribe automáticamente.' };
   const usage = await checkUsageLimit(biz.business.id, 'ai_messages');
-  if (!usage.allowed) return { reason: 'limit_reached', note: `Se ha alcanzado el límite de mensajes de KAI del plan este mes (${usage.used} de ${usage.limit}).` };
+  if (!usage.allowed) return { reason: 'limit_reached', note: `Se ha alcanzado el límite de mensajes de Jarvis del plan este mes (${usage.used} de ${usage.limit}).` };
   return null;
 }
 
 /**
- * Resumen en lenguaje claro de por qué KAI no encontró una respuesta segura (para el aviso al entrenador).
+ * Resumen en lenguaje claro de por qué Jarvis no encontró una respuesta segura (para el aviso al entrenador).
  * Los motivos técnicos del control de calidad (pensados para la IA) se guardan en el registro de errores.
  */
 export function qualityIssueSummary(issues: string[]): string {
@@ -332,7 +332,7 @@ export function qualityIssueSummary(issues: string[]): string {
     else reasons.add('la respuesta no superó el control de calidad');
   }
   const list = [...reasons].slice(0, 2);
-  return list.length ? `KAI no ha encontrado una respuesta segura: ${list.join(' y ')}.` : 'KAI no ha encontrado una respuesta segura.';
+  return list.length ? `Jarvis no ha encontrado una respuesta segura: ${list.join(' y ')}.` : 'Jarvis no ha encontrado una respuesta segura.';
 }
 
 /**
@@ -354,7 +354,7 @@ export async function ensureDirectiveAction(directive: Directive, toolbox: Sette
   return false;
 }
 
-/** Ejecuta un turno de respuesta de KAI en una conversación. */
+/** Ejecuta un turno de respuesta de Jarvis en una conversación. */
 export async function runSetterReply(businessId: string, conversationId: string, opts: { force?: boolean } = {}): Promise<SetterRunResult> {
   const biz = await loadBusinessContext(businessId);
   let convCtx = await loadConversationContext(businessId, conversationId);
@@ -369,7 +369,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
   if (conv.handoffActive) return { status: 'skipped', reason: 'handoff_active' };
   if (lead.optedOut) return { status: 'skipped', reason: 'opted_out' };
   if (lead.status === 'client') {
-    // KAI no habla con clientes: el entrenador tiene que enterarse de que le han escrito.
+    // Jarvis no habla con clientes: el entrenador tiene que enterarse de que le han escrito.
     const last = convCtx.pendingInbound.at(-1);
     if (last)
       await createAlert({
@@ -395,12 +395,12 @@ export async function runSetterReply(businessId: string, conversationId: string,
       businessId,
       type: 'limit_reached',
       severity: 'critical',
-      title: 'Límite de mensajes de KAI alcanzado',
-      body: `Has usado ${usage.used} de ${usage.limit} mensajes este mes. KAI ha dejado de responder automáticamente.`,
+      title: 'Límite de mensajes de Jarvis alcanzado',
+      body: `Has usado ${usage.used} de ${usage.limit} mensajes este mes. Jarvis ha dejado de responder automáticamente.`,
       leadId: lead.id,
       conversationId,
     });
-    await triggerHandoff(businessId, conversationId, 'limit_reached', `Has usado ${usage.used} de ${usage.limit} mensajes de KAI este mes.`);
+    await triggerHandoff(businessId, conversationId, 'limit_reached', `Has usado ${usage.used} de ${usage.limit} mensajes de Jarvis este mes.`);
     return { status: 'handoff', reason: 'limit_reached' };
   }
 
@@ -475,7 +475,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
     if (!hit) continue;
     let msg = rules.handoffMessage?.trim() || defaultHandoffMessage(reason, trainer, biz);
     // Pregunta si es un bot: primero la verdad, sin el “¡Claro!” (sonaría a que confirma que es una persona).
-    if (msg && analysis?.flags.asksIfBot) msg = `${tuUsted(biz, 'Te', 'Le')} soy sincero: soy ${biz.settings.assistantName || 'KAI'}, el asistente automatizado del equipo de ${trainer}. ${msg.replace(/^¡Claro!\s*/, '')}`;
+    if (msg && analysis?.flags.asksIfBot) msg = `${tuUsted(biz, 'Te', 'Le')} soy sincero: soy ${biz.settings.assistantName || 'Jarvis'}, el asistente automatizado del equipo de ${trainer}. ${msg.replace(/^¡Claro!\s*/, '')}`;
     else if (msg) msg = withIntroIfFirst(biz, convCtx, lead.name, msg);
     let messageId: string | undefined;
     if (msg && reason !== 'angry') messageId = (await sendKai(biz, conversationId, msg, 'handoff', { kind: 'handoff', reason })).message.id;
@@ -483,7 +483,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
     return { status: 'handoff', reason, messageId, text: msg ?? undefined, analysis: analysisSummary };
   }
 
-  // Tema de salud con el escalado médico desactivado: KAI sigue la conversación, pero el aviso sanitario
+  // Tema de salud con el escalado médico desactivado: Jarvis sigue la conversación, pero el aviso sanitario
   // (sección 17) se envía SIEMPRE, de forma literal y determinista, antes de su respuesta (una vez por conversación).
   const medicalNoticeSent = convCtx.history.some((m) => m.direction === 'outbound' && (m.metadata.kind === 'medical_notice' || m.metadata.kind === 'medical_redirect'));
   let medicalNoticeNow = false;
@@ -491,7 +491,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
     const notice = await sendKai(biz, conversationId, withIntroIfFirst(biz, convCtx, lead.name, medicalMessage(biz)), 'reply', { kind: 'medical_notice' });
     if (notice.delivered) {
       medicalNoticeNow = true;
-      // La respuesta que sigue ya no es el primer mensaje de KAI (no debe volver a saludar ni presentarse).
+      // La respuesta que sigue ya no es el primer mensaje de Jarvis (no debe volver a saludar ni presentarse).
       convCtx = { ...convCtx, history: [...convCtx.history, notice.message], kaiHasSpoken: true };
     }
   }
@@ -569,7 +569,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
   }
   if (directive.kind === 'share_price') statePatch.priceShared = true;
   if (directive.kind === 'handle_objection' && directive.objection) statePatch.objectionsHandled = [...(conv.state.objectionsHandled ?? []), directive.objection.key].slice(-10);
-  // Tercera vez la misma objeción: KAI le ha dicho que no va a insistir. No se le vuelve a vender la llamada (ni en
+  // Tercera vez la misma objeción: Jarvis le ha dicho que no va a insistir. No se le vuelve a vender la llamada (ni en
   // el siguiente “vale” ni en los seguimientos) salvo que la pida él.
   if (directive.closesObjection && !leadCtx.upcomingAppointment) statePatch.callDeclinedAt = new Date().toISOString();
   // Días y horas que ha descartado mientras busca horario: se recuerdan para las ofertas siguientes (si vuelve a pedir
@@ -587,7 +587,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
     await createAlert({
       businessId,
       type: 'no_availability',
-      title: 'KAI no encontró huecos libres en tu agenda',
+      title: 'Jarvis no encontró huecos libres en tu agenda',
       body: `${lead.name || 'Un lead'} quiere agendar y no hay disponibilidad en los próximos días. Revisa tu horario en Agenda.`,
       leadId: lead.id,
       conversationId,
@@ -607,7 +607,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
     // decirle «no quiero insistir, si quieres retomarlo aquí me tienes», tampoco: escribirle después sería insistir.
     await scheduleNoReplyFollowUp(businessId, lead.id, conversationId);
   }
-  // ¿Ha escrito el lead mientras se enviaba esta respuesta? Ese mensaje no lo contesta: se asegura otro turno de KAI
+  // ¿Ha escrito el lead mientras se enviaba esta respuesta? Ese mensaje no lo contesta: se asegura otro turno de Jarvis
   // (si ya hay uno programado, se respeta su hora).
   if (sent.delivered && !toolbox.handoff) {
     const after = await loadConversationContext(businessId, conversationId);
@@ -630,7 +630,7 @@ export async function runSetterReply(businessId: string, conversationId: string,
 /**
  * Primer contacto con un lead que llega por formulario/anuncio (todavía no ha escrito).
  * - WhatsApp: solo se puede iniciar con una plantilla aprobada (la envía messaging.service).
- * - Simulador: KAI redacta el mensaje con IA/reglas.
+ * - Simulador: Jarvis redacta el mensaje con IA/reglas.
  */
 export async function runFirstContact(businessId: string, conversationId: string): Promise<SetterRunResult> {
   const biz = await loadBusinessContext(businessId);
@@ -644,13 +644,13 @@ export async function runFirstContact(businessId: string, conversationId: string
         businessId,
         type: 'new_lead_manual',
         title: 'Nuevo lead: contacto manual necesario',
-        body: `${leadCtx.lead.name || 'Un lead'} (${leadCtx.lead.source}) no se ha contactado: el piloto automático de KAI está apagado.`,
+        body: `${leadCtx.lead.name || 'Un lead'} (${leadCtx.lead.source}) no se ha contactado: el piloto automático de Jarvis está apagado.`,
         leadId: leadCtx.lead.id,
         conversationId,
       });
     return { status: 'skipped', reason: 'disabled' };
   }
-  // Cuenta desactivada o límites del plan: KAI no escribe primero (el lead queda guardado para contacto manual).
+  // Cuenta desactivada o límites del plan: Jarvis no escribe primero (el lead queda guardado para contacto manual).
   const block = await proactiveBlock(biz, leadCtx.lead);
   if (block) {
     if (block.reason === 'limit_reached' && !leadCtx.lead.tags.includes(OVER_LIMIT_TAG)) {
@@ -702,7 +702,7 @@ export interface ComposedFollowUp {
   text: string | null;
   issues: string[];
   meta: Record<string, unknown>;
-  /** KAI no debe enviar este seguimiento (cuenta desactivada, límites del plan): no es un fallo de calidad. */
+  /** Jarvis no debe enviar este seguimiento (cuenta desactivada, límites del plan): no es un fallo de calidad. */
   skipped?: { reason: 'business_suspended' | 'limit_reached'; note: string };
 }
 

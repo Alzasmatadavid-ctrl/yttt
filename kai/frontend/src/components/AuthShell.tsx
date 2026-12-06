@@ -15,7 +15,7 @@ import '../styles/auth.css';
 export function useDocumentTitle(title: string) {
   useEffect(() => {
     const previous = document.title;
-    document.title = `${title} · KAI`;
+    document.title = `${title} · Jarvis`;
     return () => {
       document.title = previous;
     };
@@ -125,7 +125,7 @@ export default function AuthShell({
   const year = new Date().getFullYear();
   return (
     <div className="auth-wrap kai-auth">
-      <aside className="auth-side" aria-label="Qué es KAI">
+      <aside className="auth-side" aria-label="Qué es Jarvis">
         <Logo />
         <div className="kai-auth-pitch">
           <p className="kai-auth-kicker">Setter IA para entrenadores personales</p>
@@ -149,7 +149,7 @@ export default function AuthShell({
             <div className="kai-auth-bubble is-kai">Sí: Álex tiene libre el jueves a las 10:30 o el viernes a las 17:00. ¿Cuál te viene mejor?</div>
           </div>
         </div>
-        <p className="kai-auth-legal">© {year} KAI</p>
+        <p className="kai-auth-legal">© {year} Jarvis</p>
       </aside>
       <main className="auth-form">
         <div className="auth-card">

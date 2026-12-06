@@ -3,7 +3,7 @@
  * webhook de leads con clave/firma y formulario público con campo trampa anti-bots.
  *
  * Ninguna petición sale a la red: el canal de WhatsApp se conecta con `skipVerification`
- * y solo se comprueba que la respuesta de KAI queda programada (no se ejecuta).
+ * y solo se comprueba que la respuesta de Jarvis queda programada (no se ejecuta).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -134,7 +134,7 @@ describe('WhatsApp: mensajes entrantes', () => {
     expect(list.channels.map((c: { id: string }) => c.id)).toContain(connectionId);
   });
 
-  it('un mensaje nuevo crea lead + conversación + mensaje y programa la respuesta de KAI', async () => {
+  it('un mensaje nuevo crea lead + conversación + mensaje y programa la respuesta de Jarvis', async () => {
     const res = await postMeta(waPayload({ wamid: 'wamid.HBgLMzQ2MDAxMTEyMjIVAgASGBQzQUY', from: '34600111222', text: 'Hola, quiero información para ponerme en forma' }));
     expect(res.statusCode).toBe(200);
 
@@ -331,7 +331,7 @@ describe('formulario público', () => {
   });
 
   it('con WhatsApp conectado, teléfono y consentimiento para WhatsApp, programa el primer contacto por WhatsApp', async () => {
-    // El formulario público solo escribe por WhatsApp si lo pide expresamente (como hace el generador de KAI).
+    // El formulario público solo escribe por WhatsApp si lo pide expresamente (como hace el generador de Jarvis).
     const res = await postForm({ name: 'Jorge Teléfono', phone: '600 555 444', contact_via_whatsapp: true });
     expect(res.statusCode).toBe(200);
     const [lead] = await getDb().select().from(leads).where(and(eq(leads.businessId, T.businessId), eq(leads.name, 'Jorge Teléfono')));

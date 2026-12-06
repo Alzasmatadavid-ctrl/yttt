@@ -5,6 +5,8 @@ import { ArrowUp, Check, Sparkles, X } from 'lucide-react';
 import { api, errorText } from '../lib/api';
 import { dateTime, timeAgo } from '../lib/format';
 import { useBusinessTimezone } from '../lib/business';
+import { useAuth } from '../lib/auth';
+import { hourIn, jarvisGreeting } from '../lib/greeting';
 import { Button, Spinner, useToast } from './ui';
 import { LeadAvatar, ScoreBadge, StatusBadge, TemperatureBadge } from './lead-bits';
 import type { LeadStatus, LeadTemperature, LeadSource } from '@shared';
@@ -30,7 +32,7 @@ const SUGGESTIONS = [
   '¿Quién lleva más de 24 horas sin responder?',
   'Muéstrame las llamadas de mañana',
   '¿Cuántos leads de Instagram tengo esta semana?',
-  'Cambia el tono de KAI para que sea más directo',
+  'Cambia el tono de Jarvis para que sea más directo',
   '¿Qué puedo mejorar según mis datos?',
 ];
 
@@ -172,6 +174,8 @@ export default function CopilotPanel({ compact }: { compact?: boolean }) {
     onError: (e) => toast(errorText(e), 'error'),
   });
   const messages = history.data?.messages ?? [];
+  const { me } = useAuth();
+  const greeting = jarvisGreeting(me?.user?.name, hourIn(useBusinessTimezone() ?? 'Europe/Madrid'));
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, ask.isPending]);
@@ -193,8 +197,8 @@ export default function CopilotPanel({ compact }: { compact?: boolean }) {
                 <Sparkles />
               </span>
               <div>
-                <strong>KAI Copilot</strong>
-                <div className="muted small">Pregúntame por tus leads, tu agenda o tus métricas. Para cualquier cambio, te pediré confirmación.</div>
+                <strong>{greeting} ¿En qué te ayudo?</strong>
+                <div className="muted small">Soy Jarvis. Pregúntame por tus leads, tu agenda o tus métricas. Para cualquier cambio, te pediré confirmación.</div>
               </div>
             </div>
           </div>
@@ -251,7 +255,7 @@ export default function CopilotPanel({ compact }: { compact?: boolean }) {
           send(text);
         }}
       >
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pregunta o pide algo a KAI…" aria-label="Mensaje para KAI Copilot" />
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pregunta o pide algo a Jarvis…" aria-label="Mensaje para Jarvis" />
         <Button type="submit" variant="primary" iconOnly icon={ArrowUp} disabled={!text.trim()} loading={ask.isPending}>
           Enviar
         </Button>

@@ -1,5 +1,5 @@
 /**
- * “Lo que KAI ha aprendido”: recomendaciones calculadas SOLO con datos reales del negocio.
+ * “Lo que Jarvis ha aprendido”: recomendaciones calculadas SOLO con datos reales del negocio.
  *
  * Cada regla exige un mínimo de datos para no sacar conclusiones de 2 leads. Si no hay datos
  * suficientes, no se muestra nada (nunca se rellenan huecos con frases genéricas).
@@ -123,7 +123,7 @@ export async function getInsights(businessId: string, range: { from: Date; to: D
         key: 'slow_response',
         tone: 'warning',
         title: `Tiempo medio de primera respuesta: ${humanDuration(funnel.avgFirstResponseSeconds)}`,
-        detail: 'Cuanto antes se responde, más leads contestan. Comprueba que KAI está activo y que los canales están conectados.',
+        detail: 'Cuanto antes se responde, más leads contestan. Comprueba que Jarvis está activo y que los canales están conectados.',
         action: { label: 'Ver integraciones', to: '/app/integraciones' },
       });
     } else if (funnel.avgFirstResponseSeconds <= 180) {
@@ -162,7 +162,7 @@ export async function getInsights(businessId: string, range: { from: Date; to: D
       key: 'top_objection',
       tone: 'info',
       title: `La objeción más frecuente: “${labelOf(top.key)}”`,
-      detail: `Ha aparecido ${top.count} ${top.count === 1 ? 'vez' : 'veces'}${rest.length ? `; le siguen ${rest.join(' y ')}` : ''}. Revisa cómo responde KAI y si tu web o tus anuncios pueden resolverla antes.`,
+      detail: `Ha aparecido ${top.count} ${top.count === 1 ? 'vez' : 'veces'}${rest.length ? `; le siguen ${rest.join(' y ')}` : ''}. Revisa cómo responde Jarvis y si tu web o tus anuncios pueden resolverla antes.`,
       action: { label: 'Editar objeciones', to: '/app/setter?tab=objeciones' },
     });
   }

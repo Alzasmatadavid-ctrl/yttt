@@ -99,7 +99,7 @@ describe('Un lead dado de baja que vuelve a escribir no se pierde', () => {
     expect(open).toHaveLength(1);
     expect(open[0].body).toContain('me lo he pensado');
     expect(open[0].body).toMatch(/Volver a permitir mensajes/);
-    // KAI no le contesta (sigue dado de baja hasta que el entrenador lo permita).
+    // Jarvis no le contesta (sigue dado de baja hasta que el entrenador lo permita).
     const replies = await getDb()
       .select()
       .from(scheduledJobs)
@@ -143,7 +143,7 @@ describe('Un recordatorio o una confirmación no contestan al lead', () => {
 
 // ───────────── 3) Piloto automático en pausa ─────────────
 
-describe('Con el piloto automático en pausa, KAI no envía seguimientos', () => {
+describe('Con el piloto automático en pausa, Jarvis no envía seguimientos', () => {
   it('el seguimiento programado se omite y no se encadena el siguiente', async () => {
     const T = await registerTrainer(app);
     await getDb()
@@ -244,7 +244,7 @@ describe('Panel de administración: reactivar una cuenta', () => {
 
 // ───────────── 5) Eco de Instagram ─────────────
 
-describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conversación', () => {
+describe('Instagram: el eco de un envío de Jarvis no cambia quién lleva la conversación', () => {
   async function igLead(igAccount: string, igsid: string) {
     const T = await registerTrainer(app);
     const conn = await T.client.post('/api/integrations/channels', {
@@ -265,7 +265,7 @@ describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conver
     if (r.duplicate) throw new Error('inesperado');
     return { T, conversationId: r.conversation.id, leadId: r.lead.id };
   }
-  /** Meta avisa del eco mientras KAI aún espera la respuesta del envío. */
+  /** Meta avisa del eco mientras Jarvis aún espera la respuesta del envío. */
   function echoBeforeGraphAnswers(igAccount: string, igsid: string, mid: string) {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: string | URL | Request) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
@@ -278,7 +278,7 @@ describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conver
     });
   }
 
-  it('con el entrenador al mando, un recordatorio de KAI no reactiva a KAI', async () => {
+  it('con el entrenador al mando, un recordatorio de Jarvis no reactiva a Jarvis', async () => {
     const { T, conversationId } = await igLead('178414000000401', '9002001');
     expect((await T.client.post(`/api/conversations/${conversationId}/take-over`)).statusCode).toBe(200);
     echoBeforeGraphAnswers('178414000000401', '9002001', 'mid.echo.p3.takeover');
@@ -291,7 +291,7 @@ describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conver
     expect(conv.aiEnabled).toBe(false);
   }, 15_000);
 
-  it('con un escalado abierto, el eco de un recordatorio de KAI no lo da por atendido', async () => {
+  it('con un escalado abierto, el eco de un recordatorio de Jarvis no lo da por atendido', async () => {
     const { T, conversationId, leadId } = await igLead('178414000000402', '9002002');
     await triggerHandoff(T.businessId, conversationId, 'human_request');
     echoBeforeGraphAnswers('178414000000402', '9002002', 'mid.echo.p3.handoff');
@@ -302,7 +302,7 @@ describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conver
     expect((await openAlerts(T.businessId, leadId)).map((a) => a.type)).toContain('handoff');
   }, 15_000);
 
-  it('con KAI activo, el eco de su propio envío no lo pausa', async () => {
+  it('con Jarvis activo, el eco de su propio envío no lo pausa', async () => {
     const { T, conversationId } = await igLead('178414000000403', '9002003');
     echoBeforeGraphAnswers('178414000000403', '9002003', 'mid.echo.p3.active');
     const res = await sendMessage({ businessId: T.businessId, conversationId, text: '¡Hola! Soy el asistente virtual.', sender: { type: 'kai' }, purpose: 'reply' });
@@ -312,10 +312,10 @@ describe('Instagram: el eco de un envío de KAI no cambia quién lleva la conver
   }, 15_000);
 });
 
-// ───────────── 6) Mensajes recibidos con KAI en pausa ─────────────
+// ───────────── 6) Mensajes recibidos con Jarvis en pausa ─────────────
 
-describe('Al reactivar a KAI, los mensajes recibidos en pausa no desaparecen de «Pendientes»', () => {
-  it('piloto automático: siguen pendientes hasta que alguien responda (o KAI tenga una respuesta en marcha)', async () => {
+describe('Al reactivar a Jarvis, los mensajes recibidos en pausa no desaparecen de «Pendientes»', () => {
+  it('piloto automático: siguen pendientes hasta que alguien responda (o Jarvis tenga una respuesta en marcha)', async () => {
     const T = await registerTrainer(app);
     expect((await T.client.put('/api/settings/ai', { autopilotEnabled: false })).statusCode).toBe(200);
     const l = await webLead(T, 'Tomás Pausa');
@@ -326,7 +326,7 @@ describe('Al reactivar a KAI, los mensajes recibidos en pausa no desaparecen de 
     expect((await inboxPending(T)).ids).toContain(l.conversationId);
     expect(await needsHumanReply(T, l.conversationId)).toBe(true);
 
-    // Con una respuesta de KAI programada (o en marcha), KAI se encarga: deja de estar pendiente.
+    // Con una respuesta de Jarvis programada (o en marcha), Jarvis se encarga: deja de estar pendiente.
     const job = await scheduleJob({ businessId: T.businessId, type: 'kai_reply', runAt: new Date(Date.now() + 60_000), payload: { conversationId: l.conversationId }, dedupeKey: `reply:${l.conversationId}` });
     expect((await inboxPending(T)).ids).not.toContain(l.conversationId);
     await getDb().update(scheduledJobs).set({ status: 'running' }).where(eq(scheduledJobs.id, job.id));
@@ -335,7 +335,7 @@ describe('Al reactivar a KAI, los mensajes recibidos en pausa no desaparecen de 
     expect((await inboxPending(T)).ids).toContain(l.conversationId);
   });
 
-  it('«Devolver a KAI» sin pedirle que responda: el mensaje sigue pendiente; «Que KAI responda ahora» lo deja en sus manos', async () => {
+  it('«Devolver a Jarvis» sin pedirle que responda: el mensaje sigue pendiente; «Que Jarvis responda ahora» lo deja en sus manos', async () => {
     const T = await registerTrainer(app);
     const l = await webLead(T, 'Ulises Devuelto');
     expect((await T.client.post(`/api/conversations/${l.conversationId}/take-over`)).statusCode).toBe(200);
@@ -350,7 +350,7 @@ describe('Al reactivar a KAI, los mensajes recibidos en pausa no desaparecen de 
     expect((await inboxPending(T)).ids).not.toContain(l.conversationId);
   });
 
-  it('con KAI activo, un mensaje que acaba de llegar no sale en «Pendientes» (KAI lo va a contestar)', async () => {
+  it('con Jarvis activo, un mensaje que acaba de llegar no sale en «Pendientes» (Jarvis lo va a contestar)', async () => {
     const T = await registerTrainer(app);
     const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', text: 'Hola, vi tu anuncio', profile: { whatsappId: '34600700802', phone: '+34600700802', name: 'Vicente Activo' } });
     if (r.duplicate) throw new Error('inesperado');

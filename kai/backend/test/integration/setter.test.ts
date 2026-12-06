@@ -18,7 +18,7 @@ import { openAgenda, questionCount, registerTrainer, setupTestApp, teardownTestA
 const TZ = 'Europe/Madrid';
 const SERVICE = { name: 'Plan Transformación 12 semanas', priceCents: 14900, billingPeriod: 'monthly', includes: ['Plan de entrenamiento', 'Pautas de nutrición'] };
 
-/** Respuestas del lead según la variable que KAI le acaba de preguntar. */
+/** Respuestas del lead según la variable que Jarvis le acaba de preguntar. */
 const ANSWERS: Record<string, string> = {
   goal: 'Quiero perder 10 kilos para mi boda en junio',
   current_situation: 'Ahora mismo no entreno nada, trabajo en una oficina y ceno mal',
@@ -101,7 +101,7 @@ class SimConversation {
     return (await this.detail()).messages.filter((m) => m.direction === 'outbound');
   }
 
-  /** Responde a las preguntas de cualificación hasta que KAI propone la llamada. */
+  /** Responde a las preguntas de cualificación hasta que Jarvis propone la llamada. */
   async qualifyUntilCallProposed(maxTurns = 12): Promise<{ results: SetterResult[]; proposal: SetterResult }> {
     const results: SetterResult[] = [];
     let r = await this.say('Hola! Vi tu anuncio');
@@ -111,7 +111,7 @@ class SimConversation {
       r = await this.say((key && ANSWERS[key]) || 'Vale, te cuento lo que necesites');
       results.push(r);
     }
-    expect(r.directive, `KAI no llegó a proponer la llamada: ${JSON.stringify(results.map((x) => x.directive))}`).toBe('propose_call');
+    expect(r.directive, `Jarvis no llegó a proponer la llamada: ${JSON.stringify(results.map((x) => x.directive))}`).toBe('propose_call');
     return { results, proposal: r };
   }
 }
@@ -123,7 +123,7 @@ async function jobsForBusiness() {
 }
 
 describe('flujo completo: saludo → cualificación → llamada → cita', () => {
-  it('KAI se presenta, cualifica con una pregunta por mensaje, ofrece horarios reales y reserva “la primera”', async () => {
+  it('Jarvis se presenta, cualifica con una pregunta por mensaje, ofrece horarios reales y reserva “la primera”', async () => {
     const conv = await SimConversation.start('Marta');
 
     const { results, proposal } = await conv.qualifyUntilCallProposed();
@@ -133,7 +133,7 @@ describe('flujo completo: saludo → cualificación → llamada → cita', () =>
     expect(greeting.status).toBe('sent');
     expect(greeting.directive).toBe('greet_and_ask');
     expect(greeting.text).toMatch(/asistente virtual/i);
-    expect(greeting.text).toContain('KAI');
+    expect(greeting.text).toContain('Jarvis');
     expect(greeting.text).toContain('Marta');
 
     // 2) Cualificación: siempre una sola pregunta por mensaje, y sin repetirse.
@@ -158,7 +158,7 @@ describe('flujo completo: saludo → cualificación → llamada → cita', () =>
     expect(detail.conversation.state.callProposedAt).toBeTruthy();
     expect(detail.lead.score).toBeGreaterThan(0);
 
-    // 4) Acepta y pide una franja: KAI ofrece horarios REALES de la agenda.
+    // 4) Acepta y pide una franja: Jarvis ofrece horarios REALES de la agenda.
     const offer = await conv.say('Sí, me encaja. Mejor mañana por la tarde');
     expect(offer.status).toBe('sent');
     expect(offer.directive).toBe('offer_slots');
@@ -213,7 +213,7 @@ describe('flujo completo: saludo → cualificación → llamada → cita', () =>
     expect(reminder.type).toBe('appointment_reminder');
     expect(reminder.runAt.getTime()).toBe(new Date(appt.startsAt).getTime() - 3600_000);
     expect(pending.find((j) => j.dedupeKey === `appt:${appt.id}:post`)!.type).toBe('post_call');
-    // KAI ya confirmó la cita en su mensaje: no se manda otra confirmación.
+    // Jarvis ya confirmó la cita en su mensaje: no se manda otra confirmación.
     expect(jobs.some((j) => j.type === 'appointment_confirmation')).toBe(false);
 
     expect(detail.pendingFollowUps).toHaveLength(0);
@@ -221,7 +221,7 @@ describe('flujo completo: saludo → cualificación → llamada → cita', () =>
     expect(leadFollowUpJobs.length).toBeGreaterThan(0);
     expect(leadFollowUpJobs.every((j) => j.status !== 'pending')).toBe(true);
 
-    // Ningún mensaje de KAI en toda la conversación hace más de una pregunta.
+    // Ningún mensaje de Jarvis en toda la conversación hace más de una pregunta.
     for (const m of await conv.outbound()) expect(questionCount(m.content), m.content).toBeLessThanOrEqual(1);
   });
 
@@ -240,7 +240,7 @@ describe('flujo completo: saludo → cualificación → llamada → cita', () =>
 describe('naturalidad', () => {
   /**
    * BUG (src/ai/setter/agents.ts → RuleBasedSetterAgent.respond, cálculo de `eventAck`):
-   * cada mensaje del lead que menciona “boda” (o vacaciones/hijos) hace que KAI empiece su respuesta
+   * cada mensaje del lead que menciona “boda” (o vacaciones/hijos) hace que Jarvis empiece su respuesta
    * con la misma felicitación, sin mirar si ya la dio. Entrada: el lead menciona su boda en tres
    * mensajes seguidos. Resultado: “¡Enhorabuena por la boda! 🎉” tres veces seguidas.
    * Esperado: felicitar una sola vez y, después, usar otro reconocimiento (“Entiendo”, “Vale”…).
@@ -291,7 +291,7 @@ describe('precio', () => {
 });
 
 describe('seguridad y escalado', () => {
-  it('petición de hablar con una persona → mensaje de traspaso y KAI deja de responder', async () => {
+  it('petición de hablar con una persona → mensaje de traspaso y Jarvis deja de responder', async () => {
     const conv = await SimConversation.start('Luis');
     await conv.say('Hola');
     const r = await conv.say('Quiero hablar con una persona real');
@@ -386,7 +386,7 @@ describe('objeciones', () => {
 });
 
 describe('lead de formulario y seguimientos', () => {
-  it('KAI escribe primero al lead del formulario y el seguimiento forzado usa su contexto', async () => {
+  it('Jarvis escribe primero al lead del formulario y el seguimiento forzado usa su contexto', async () => {
     const res = await T.client.post('/api/simulator/form-lead', { name: 'Carlos Pérez', goal: 'ganar músculo' });
     expect(res.statusCode).toBe(200);
     const { conversationId, leadId, result } = res.json() as { conversationId: string; leadId: string; result: SetterResult };

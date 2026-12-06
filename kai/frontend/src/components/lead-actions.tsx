@@ -105,12 +105,12 @@ export function BookCallModal({
   const settings = useBusinessSettings();
   const [selected, setSelected] = useState<string | null>(null);
   const slots = useQuery({ queryKey: ['slots'], queryFn: () => api.get<SlotsResponse>('/agenda/slots'), enabled: open });
-  // Sin conversación con KAI (lead creado a mano) o dado de baja, KAI no puede enviarle la confirmación ni los recordatorios.
+  // Sin conversación con Jarvis (lead creado a mano) o dado de baja, Jarvis no puede enviarle la confirmación ni los recordatorios.
   const noNotify = cannotNotifyReason({ hasConversation: Boolean(conversationId), optedOut });
   const book = useMutation({
     mutationFn: (start: string) => api.post<{ willNotify?: boolean }>('/agenda/appointments', { leadId, start, conversationId: conversationId ?? null }),
     onSuccess: (res, start) => {
-      // El aviso dice lo que KAI va a enviar de verdad (no promete recordatorios que no saldrán).
+      // El aviso dice lo que Jarvis va a enviar de verdad (no promete recordatorios que no saldrán).
       const notice = bookedCallNotice({ start, hasConversation: Boolean(conversationId), optedOut, automations: settings.data?.automations, willNotify: res?.willNotify });
       toast(notice.text, notice.tone);
       void qc.invalidateQueries();
@@ -146,7 +146,7 @@ export function BookCallModal({
       )}
       {slots.isLoading && <Spinner />}
       {slots.error && <p className="error-text">{errorText(slots.error)}</p>}
-      {slots.data?.provider === 'calendly' && <p className="muted small">Con Calendly conectado, la reserva la confirma el lead desde el enlace que le envía KAI.</p>}
+      {slots.data?.provider === 'calendly' && <p className="muted small">Con Calendly conectado, la reserva la confirma el lead desde el enlace que le envía Jarvis.</p>}
       {slots.data && slots.data.slots.length === 0 && (
         <p className="muted">
           No hay huecos libres. Revisa tu horario en <Link to="/app/agenda?tab=disponibilidad">Agenda → Disponibilidad</Link>.
@@ -235,7 +235,7 @@ export function OutcomeModal({ appointmentId, open, onClose }: { appointmentId: 
         dealValueCents: attended === 'yes' && outcome === 'won' && dealValueCents !== null ? dealValueCents : undefined,
       }),
     onSuccess: () => {
-      toast(attended === 'no' ? 'Registrado como no presentado. KAI le escribirá para reagendar.' : 'Resultado registrado');
+      toast(attended === 'no' ? 'Registrado como no presentado. Jarvis le escribirá para reagendar.' : 'Resultado registrado');
       void qc.invalidateQueries();
       onClose();
     },
@@ -290,7 +290,7 @@ export function OutcomeModal({ appointmentId, open, onClose }: { appointmentId: 
             </div>
           </Field>
         ) : (
-          <p className="muted small">KAI le enviará un mensaje natural para buscar otro hueco (si la automatización de no presentados está activa).</p>
+          <p className="muted small">Jarvis le enviará un mensaje natural para buscar otro hueco (si la automatización de no presentados está activa).</p>
         )}
         {attended === 'yes' && outcome === 'won' && (
           <Field label="Importe de la venta (opcional)" hint="Si lo dejas vacío se usa el precio de tu servicio principal." error={dealError}>

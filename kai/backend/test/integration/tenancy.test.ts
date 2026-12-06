@@ -61,13 +61,13 @@ beforeAll(async () => {
   const appt = await A.client.post('/api/agenda/appointments', { leadId: a.leadId, start: futureLocal(3, 11).toISOString() });
   expect(appt.statusCode).toBe(200);
   a.appointmentId = appt.json().appointment.id;
-  const alert = await createAlert({ businessId: A.businessId, type: 'handoff', title: 'KAI necesita tu intervención', body: 'Aviso privado de A', leadId: a.leadId, conversationId: a.conversationId });
+  const alert = await createAlert({ businessId: A.businessId, type: 'handoff', title: 'Jarvis necesita tu intervención', body: 'Aviso privado de A', leadId: a.leadId, conversationId: a.conversationId });
   a.alertId = alert!.id;
   const svc = await A.client.put('/api/settings/primary-service', { name: 'Plan Privado A', priceCents: 9900, billingPeriod: 'monthly' });
   a.serviceId = svc.json().service.id;
 
-  // Acción pendiente de Copilot creada por A.
-  const ask = await A.client.post('/api/copilot/ask', { question: 'Cambia el tono de KAI para que sea más directo' });
+  // Acción pendiente de Jarvis creada por A.
+  const ask = await A.client.post('/api/copilot/ask', { question: 'Cambia el tono de Jarvis para que sea más directo' });
   a.actionId = ask.json().data.actions[0].id;
 
   // Conversación del simulador de A.
@@ -142,7 +142,7 @@ describe('aislamiento entre negocios', () => {
     expect(row.businessId).toBe(A.businessId);
   });
 
-  it('B no puede ver, confirmar ni cancelar acciones de Copilot de A', async () => {
+  it('B no puede ver, confirmar ni cancelar acciones de Jarvis de A', async () => {
     expect((await B.client.post(`/api/copilot/actions/${a.actionId}/confirm`)).statusCode).toBe(404);
     expect((await B.client.post(`/api/copilot/actions/${a.actionId}/cancel`)).statusCode).toBe(404);
     const list = (await B.client.get('/api/copilot/actions')).json().actions as { id: string }[];
@@ -179,7 +179,7 @@ describe('aislamiento entre negocios', () => {
     expect(dash.upcoming).toHaveLength(0);
     expect(JSON.stringify(dash)).not.toContain('Lucía Secreta');
 
-    // Copilot de B tampoco ve los leads de A.
+    // Jarvis de B tampoco ve los leads de A.
     const ask = (await c.post('/api/copilot/ask', { question: '¿A quién debería responder ahora?' })).json();
     expect(JSON.stringify(ask)).not.toContain('Lucía');
   });
@@ -226,7 +226,7 @@ describe('permisos del miembro del equipo', () => {
     expect((await member.post('/api/leads', { name: 'Lead creado por el miembro' })).statusCode).toBe(200);
   });
 
-  it('no puede cambiar ajustes, agenda, automatizaciones ni el plan de KAI (403)', async () => {
+  it('no puede cambiar ajustes, agenda, automatizaciones ni el plan de Jarvis (403)', async () => {
     expect((await member.put('/api/settings/ai', { tone: { formality: 5, energy: 1, directness: 1, emojiUsage: 'none', messageLength: 'long', addressing: 'usted' } })).statusCode).toBe(403);
     expect((await member.put('/api/settings/business', { name: 'Cambiado', timezone: 'Europe/Madrid', currency: 'EUR', monthlyAdSpendCents: 0 })).statusCode).toBe(403);
     expect((await member.put('/api/settings/trainer', { displayName: 'Otro' })).statusCode).toBe(403);
@@ -251,13 +251,13 @@ describe('permisos del miembro del equipo', () => {
     expect((await owner.client.get(`/api/leads/${leadId}`)).statusCode).toBe(200);
   });
 
-  it('no puede confirmar acciones de Copilot que requieren permisos de entrenador', async () => {
-    const ask = await member.post('/api/copilot/ask', { question: 'Cambia el tono de KAI para que sea más directo' });
+  it('no puede confirmar acciones de Jarvis que requieren permisos de entrenador', async () => {
+    const ask = await member.post('/api/copilot/ask', { question: 'Cambia el tono de Jarvis para que sea más directo' });
     expect(ask.statusCode).toBe(200);
-    // Copilot no deja preparada una acción que el miembro no puede ejecutar.
+    // Jarvis no deja preparada una acción que el miembro no puede ejecutar.
     expect(ask.json().data?.actions ?? []).toHaveLength(0);
     // Y una acción del entrenador tampoco la puede confirmar el miembro.
-    const ownerAsk = (await owner.client.post('/api/copilot/ask', { question: 'Cambia el tono de KAI para que sea más formal' })).json();
+    const ownerAsk = (await owner.client.post('/api/copilot/ask', { question: 'Cambia el tono de Jarvis para que sea más formal' })).json();
     const actionId = ownerAsk.data.actions[0].id as string;
     const confirm = await member.post(`/api/copilot/actions/${actionId}/confirm`);
     expect([403, 404]).toContain(confirm.statusCode);
@@ -267,15 +267,15 @@ describe('permisos del miembro del equipo', () => {
 
   /**
    * BUG (src/ai/copilot/copilot.service.ts → askCopilot / answerWithRules):
-   * cuando un miembro del equipo pide a Copilot “Cambia el tono de KAI…”, createPendingAction lanza
+   * cuando un miembro del equipo pide a Jarvis “Cambia el tono de Jarvis…”, createPendingAction lanza
    * forbidden(); askCopilot lo trata como un fallo inesperado: lo registra en error_logs con nivel
    * “error” (ensucia el panel de errores del admin) y responde “Ahora mismo no puedo responder.
    * Inténtalo de nuevo en un momento.”, que hace pensar en una avería pasajera.
-   * Esperado: una respuesta clara del tipo “No tienes permiso para cambiar el tono de KAI; pídeselo
+   * Esperado: una respuesta clara del tipo “No tienes permiso para cambiar el tono de Jarvis; pídeselo
    * al entrenador del negocio” y sin registrar un error interno.
    */
-  it('Copilot explica al miembro del equipo que no tiene permiso (y no registra un error interno)', async () => {
-    const ask = await member.post('/api/copilot/ask', { question: 'Cambia el tono de KAI para que sea más directo' });
+  it('Jarvis explica al miembro del equipo que no tiene permiso (y no registra un error interno)', async () => {
+    const ask = await member.post('/api/copilot/ask', { question: 'Cambia el tono de Jarvis para que sea más directo' });
     expect(ask.statusCode).toBe(200);
     expect(ask.json().text).toMatch(/permiso/i);
     const errors = await getDb().select().from(errorLogs).where(and(eq(errorLogs.source, 'ai.copilot'), eq(errorLogs.businessId, owner.businessId)));
@@ -294,7 +294,7 @@ describe('panel de administración de la plataforma', () => {
   });
 
   it('un administrador accede y ver una conversación queda registrado en la auditoría', async () => {
-    const admin = await registerTrainer(app, { name: 'Admin Plataforma', businessName: 'KAI HQ' });
+    const admin = await registerTrainer(app, { name: 'Admin Plataforma', businessName: 'Jarvis HQ' });
     await makePlatformAdmin(admin.userId);
     expect((await admin.client.get('/api/auth/me')).json().user.platformRole).toBe('admin');
 

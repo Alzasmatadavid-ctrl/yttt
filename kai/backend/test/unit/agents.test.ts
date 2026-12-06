@@ -34,8 +34,8 @@ describe('joinLabels', () => {
 });
 
 describe('cleanReply', () => {
-  it('quita espacios y prefijos tipo “KAI:”', () => {
-    expect(cleanReply('  KAI: Hola Laura, ¿qué tal?  ')).toBe('Hola Laura, ¿qué tal?');
+  it('quita espacios y prefijos tipo “Jarvis:”', () => {
+    expect(cleanReply('  Jarvis: Hola Laura, ¿qué tal?  ')).toBe('Hola Laura, ¿qué tal?');
     expect(cleanReply('Respuesta: Perfecto')).toBe('Perfecto');
     expect(cleanReply('asistente : vale')).toBe('vale');
     expect(cleanReply('Mensaje: ok')).toBe('ok');
@@ -49,7 +49,7 @@ describe('cleanReply', () => {
   });
 
   it('quita prefijo y comillas juntos', () => {
-    expect(cleanReply('KAI: "Hola Laura"')).toBe('Hola Laura');
+    expect(cleanReply('Jarvis: "Hola Laura"')).toBe('Hola Laura');
   });
 
   it('no toca comillas internas ni textos normales', () => {

@@ -82,7 +82,7 @@ describe('textos editables de la llamada', () => {
     );
   });
 
-  it('sin texto personalizado (o vacío) se usa el texto por defecto de KAI, adaptado al tono', () => {
+  it('sin texto personalizado (o vacío) se usa el texto por defecto de Jarvis, adaptado al tono', () => {
     expect(confirmationText(base, '')).toBe(confirmationText(base));
     expect(confirmationText(base, undefined)).toBe('Laura, te confirmo la llamada de valoración con Álex el martes 6 de octubre a las 18:00 ✅ Si necesitas cambiarla, dímelo por aquí.');
     expect(noShowText(base, '   ')).toMatch(/^Ey Laura, veo que finalmente/);

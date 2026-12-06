@@ -1,10 +1,10 @@
 /**
  * Revisión nº3 — integración final (con base de datos PGlite y la app real):
  * - La conversación abierta en la Bandeja dice si el último mensaje del lead está sin contestar (para ofrecer
- *   «Que KAI responda ahora» también fuera de un escalado).
+ *   «Que Jarvis responda ahora» también fuera de un escalado).
  * - «Hoy» no repite como «a punto de perderse» a quien ya espera respuesta de una persona (escalado o mensaje
- *   sin contestar), así Copilot y la pantalla cuentan lo mismo.
- * - Copilot «¿A quién debería responder ahora?» distingue a dos leads con el mismo nombre.
+ *   sin contestar), así Jarvis y la pantalla cuentan lo mismo.
+ * - Jarvis «¿A quién debería responder ahora?» distingue a dos leads con el mismo nombre.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -44,21 +44,21 @@ async function makeItOld(l: { leadId: string; conversationId: string }, messageI
 const detail = async (T: Trainer, conversationId: string) => json<{ needsHumanReply: boolean }>(await T.client.get(`/api/conversations/${conversationId}`));
 
 describe('La conversación abierta dice si el mensaje del lead sigue sin contestar', () => {
-  it('KAI en pausa → sí; con «Que KAI responda ahora» → no; con KAI activo y un mensaje recién llegado → no', async () => {
+  it('Jarvis en pausa → sí; con «Que Jarvis responda ahora» → no; con Jarvis activo y un mensaje recién llegado → no', async () => {
     const T = await registerTrainer(app);
     const l = await webLead(T, 'Óliver Pausa');
     expect((await T.client.post(`/api/conversations/${l.conversationId}/take-over`)).statusCode).toBe(200);
     await receiveInboundForConversation(T.businessId, l.conversationId, '¿Y cuánto dura el programa?');
     expect((await detail(T, l.conversationId)).needsHumanReply).toBe(true);
 
-    // «Devolver a KAI» sin pedirle que responda: KAI contestará a lo nuevo, pero este mensaje sigue esperando.
+    // «Devolver a Jarvis» sin pedirle que responda: Jarvis contestará a lo nuevo, pero este mensaje sigue esperando.
     expect((await T.client.post(`/api/conversations/${l.conversationId}/release`, { replyNow: false })).statusCode).toBe(200);
     expect((await detail(T, l.conversationId)).needsHumanReply).toBe(true);
 
     expect((await T.client.post(`/api/conversations/${l.conversationId}/release`, { replyNow: true })).statusCode).toBe(200);
     expect((await detail(T, l.conversationId)).needsHumanReply).toBe(false);
 
-    // Mensaje real (programa la respuesta de KAI): KAI se encarga, no hace falta ofrecer nada.
+    // Mensaje real (programa la respuesta de Jarvis): Jarvis se encarga, no hace falta ofrecer nada.
     const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', text: 'Hola, vi tu anuncio', profile: { whatsappId: '34600700901', phone: '+34600700901', name: 'Pilar Activa' } });
     if (r.duplicate) throw new Error('inesperado');
     expect((await detail(T, r.conversation.id)).needsHumanReply).toBe(false);
@@ -92,7 +92,7 @@ describe('«Hoy»: quien ya espera a una persona no sale además como «a punto 
   });
 });
 
-describe('Copilot «¿A quién debería responder ahora?» con dos leads que se llaman igual', () => {
+describe('Jarvis «¿A quién debería responder ahora?» con dos leads que se llaman igual', () => {
   it('nombra a los dos: el del aviso y el que espera respuesta', async () => {
     const T = await registerTrainer(app);
     expect((await T.client.put('/api/settings/ai', { autopilotEnabled: false })).statusCode).toBe(200);
@@ -104,7 +104,7 @@ describe('Copilot «¿A quién debería responder ahora?» con dos leads que se 
     const res = await T.client.post('/api/copilot/ask', { question: '¿A quién debería responder ahora?' });
     expect(res.statusCode, res.body).toBe(200);
     const text = res.json().text as string;
-    expect(text).toContain('Te necesitan: Ana López (KAI necesita tu intervención)');
+    expect(text).toContain('Te necesitan: Ana López (Jarvis necesita tu intervención)');
     // Antes se comparaba por nombre y la segunda Ana desaparecía de la respuesta.
     expect(text).toContain('También esperan tu respuesta: Ana López');
   });

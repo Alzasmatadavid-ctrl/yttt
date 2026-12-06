@@ -1,4 +1,4 @@
-/* Pestaña «Llamada»: cómo se llama, cuánto dura y para qué sirve la llamada que KAI agenda. */
+/* Pestaña «Llamada»: cómo se llama, cuánto dura y para qué sirve la llamada que Jarvis agenda. */
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -68,7 +68,7 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
   return (
     <>
       <p className="setter-lead">
-        El objetivo de KAI es que los leads que encajan contigo agenden una llamada. Aquí defines cómo se llama esa llamada, cuánto dura y para qué sirve, para que KAI la presente con tus palabras.
+        El objetivo de Jarvis es que los leads que encajan contigo agenden una llamada. Aquí defines cómo se llama esa llamada, cuánto dura y para qué sirve, para que Jarvis la presente con tus palabras.
       </p>
 
       <div className="grid-split">
@@ -78,7 +78,7 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
               label="Nombre de la llamada"
               htmlFor={ids.label}
               error={errors.callLabel}
-              hint="Es como KAI la menciona en sus mensajes, en minúscula y detrás de «una» o «la» (por ejemplo, «¿Te viene bien una llamada de valoración?»)."
+              hint="Es como Jarvis la menciona en sus mensajes, en minúscula y detrás de «una» o «la» (por ejemplo, «¿Te viene bien una llamada de valoración?»)."
             >
               <Input id={ids.label} value={draft.callLabel} maxLength={LABEL_MAX} placeholder="Ej.: llamada de valoración" aria-invalid={Boolean(errors.callLabel) || undefined} onChange={(e) => set('callLabel', e.target.value)} />
             </Field>
@@ -94,7 +94,7 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
               label="Duración"
               htmlFor={ids.duration}
               error={errors.callDurationMinutes}
-              hint="KAI la menciona al proponer la llamada y la usa para ofrecer huecos libres en tu agenda y reservar el tiempo en tu calendario."
+              hint="Jarvis la menciona al proponer la llamada y la usa para ofrecer huecos libres en tu agenda y reservar el tiempo en tu calendario."
             >
               <div className="row wrap" style={{ gap: 12 }}>
                 <NumInput
@@ -121,7 +121,7 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
               label="Para qué sirve la llamada (opcional)"
               htmlFor={ids.description}
               error={errors.callDescription}
-              hint="Una o dos frases. KAI lo usa para explicar la llamada cuando la propone o si el lead pregunta qué es. Evita prometer resultados."
+              hint="Una o dos frases. Jarvis lo usa para explicar la llamada cuando la propone o si el lead pregunta qué es. Evita prometer resultados."
             >
               <Textarea
                 id={ids.description}
@@ -137,7 +137,7 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
         </Card>
 
         <div className="col gap-16">
-          <Card title="Así la presentará KAI" icon={Eye}>
+          <Card title="Así la presentará Jarvis" icon={Eye}>
             <div className="phone">
               <div className="msg-row out kai">
                 <div className="bubble">
@@ -151,16 +151,16 @@ export default function CallTab({ settings, canEdit, onDirtyChange }: TabProps) 
                 <div className="msg-meta">Confirmación al agendar</div>
               </div>
             </div>
-            <p className="subtle xs mt-12">Ejemplos orientativos con un día y una hora inventados. Con inteligencia artificial, KAI adapta la frase a cada conversación y a tu tono.</p>
+            <p className="subtle xs mt-12">Ejemplos orientativos con un día y una hora inventados. Con inteligencia artificial, Jarvis adapta la frase a cada conversación y a tu tono.</p>
           </Card>
 
           <Card title="Horarios disponibles" icon={CalendarClock}>
             <p className="muted small">
-              KAI solo ofrece huecos dentro de tu disponibilidad y nunca se inventa horarios. Los días y horas en los que puede agendar se configuran en la <Link to="/app/agenda">Agenda</Link>.
+              Jarvis solo ofrece huecos dentro de tu disponibilidad y nunca se inventa horarios. Los días y horas en los que puede agendar se configuran en la <Link to="/app/agenda">Agenda</Link>.
             </p>
             {dirty && !errors.callDurationMinutes && draft.callDurationMinutes !== ai.callDurationMinutes && (
               <div className="mt-12">
-                <Callout tone="info">Al guardar la nueva duración, los huecos que ofrece KAI se recalcularán. Las llamadas ya agendadas no cambian.</Callout>
+                <Callout tone="info">Al guardar la nueva duración, los huecos que ofrece Jarvis se recalcularán. Las llamadas ya agendadas no cambian.</Callout>
               </div>
             )}
           </Card>

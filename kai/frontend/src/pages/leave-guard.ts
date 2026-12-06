@@ -10,7 +10,7 @@ export function leavesPage(to: string | Partial<Path>, currentPathname: string):
 
 /**
  * ¿Hay que preguntar antes de esta navegación? Con cambios sin guardar, cualquiera que salga de la pantalla: enlaces y
- * menú lateral, las que se hacen desde código (avisos de la campana, tarjetas de Copilot, botones) y también
+ * menú lateral, las que se hacen desde código (avisos de la campana, tarjetas de Jarvis, botones) y también
  * Atrás/Adelante del navegador. Cambiar de pestaña (?tab=) no pregunta.
  */
 export function shouldHoldNavigation(dirty: boolean, nav: { currentLocation: Pick<Path, 'pathname'>; nextLocation: Partial<Path> }): boolean {

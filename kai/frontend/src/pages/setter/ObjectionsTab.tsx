@@ -1,4 +1,4 @@
-/* Pestaña «Objeciones»: biblioteca de objeciones y cómo las trata KAI. */
+/* Pestaña «Objeciones»: biblioteca de objeciones y cómo las trata Jarvis. */
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, ChevronDown, ChevronUp, HeartHandshake, Plus, Trash2 } from 'lucide-react';
@@ -96,14 +96,14 @@ function ObjectionItem({
             {errors.triggers ? (
               <span className="error-text">{errors.triggers}</span>
             ) : (
-              <span className="hint">Expresiones típicas que usan tus leads. Son orientativas: KAI también reconoce la objeción si la dicen con otras palabras.</span>
+              <span className="hint">Expresiones típicas que usan tus leads. Son orientativas: Jarvis también reconoce la objeción si la dicen con otras palabras.</span>
             )}
           </div>
           <Field label="Cómo quieres que la trate" htmlFor={ids.strategy} error={errors.strategy} hint="Explica tu enfoque con tus palabras: qué preguntar, qué recordar y qué no hacer nunca.">
             <Textarea id={ids.strategy} rows={4} value={item.strategy} maxLength={1500} onChange={(e) => onChange({ strategy: e.target.value })} />
             <CharCount value={item.strategy} max={1500} />
           </Field>
-          <Field label="Respuesta de ejemplo (opcional)" htmlFor={ids.example} error={errors.exampleResponse} hint="Cómo lo dirías tú. KAI se inspira en ella pero no la copia literal.">
+          <Field label="Respuesta de ejemplo (opcional)" htmlFor={ids.example} error={errors.exampleResponse} hint="Cómo lo dirías tú. Jarvis se inspira en ella pero no la copia literal.">
             <Textarea id={ids.example} rows={3} value={item.exampleResponse} maxLength={700} onChange={(e) => onChange({ exampleResponse: e.target.value })} />
             <CharCount value={item.exampleResponse} max={700} />
           </Field>
@@ -175,10 +175,10 @@ export default function ObjectionsTab({ settings, canEdit, onDirtyChange }: TabP
   return (
     <>
       <p className="setter-lead">
-        Una objeción es una duda o freno que pone el lead antes de dar el paso («es caro», «me lo tengo que pensar»…). Aquí decides cómo quieres que KAI responda a cada una.
+        Una objeción es una duda o freno que pone el lead antes de dar el paso («es caro», «me lo tengo que pensar»…). Aquí decides cómo quieres que Jarvis responda a cada una.
       </p>
 
-      <Card title="Cómo trata KAI una objeción" icon={HeartHandshake}>
+      <Card title="Cómo trata Jarvis una objeción" icon={HeartHandshake}>
         <div className="grid-5">
           {STEPS.map((s, i) => (
             <div key={s.title} className="setter-step">
@@ -190,7 +190,7 @@ export default function ObjectionsTab({ settings, canEdit, onDirtyChange }: TabP
             </div>
           ))}
         </div>
-        <p className="subtle xs mt-12">KAI nunca presiona, no da ultimátums y no rebaja el precio por su cuenta. Tu estrategia de cada objeción se aplica dentro de estos cinco pasos.</p>
+        <p className="subtle xs mt-12">Jarvis nunca presiona, no da ultimátums y no rebaja el precio por su cuenta. Tu estrategia de cada objeción se aplica dentro de estos cinco pasos.</p>
       </Card>
 
       <Card
@@ -206,7 +206,7 @@ export default function ObjectionsTab({ settings, canEdit, onDirtyChange }: TabP
           <EmptyState
             icon={BookOpen}
             title="No hay objeciones configuradas"
-            description="Sin biblioteca, KAI tratará las dudas de forma general siguiendo los cinco pasos. Añade las objeciones que más escuchas para que responda a tu manera."
+            description="Sin biblioteca, Jarvis tratará las dudas de forma general siguiendo los cinco pasos. Añade las objeciones que más escuchas para que responda a tu manera."
             action={
               <Button variant="primary" icon={Plus} onClick={add}>
                 Añadir objeción

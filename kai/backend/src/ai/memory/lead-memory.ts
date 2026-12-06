@@ -1,6 +1,6 @@
 /**
  * Memoria a largo plazo de cada lead.
- * Guarda hechos relevantes (“tiene una boda en septiembre”, “trabaja a turnos”) para que KAI
+ * Guarda hechos relevantes (“tiene una boda en septiembre”, “trabaja a turnos”) para que Jarvis
  * pueda usarlos días después: “Teniendo en cuenta que me comentaste que tienes la boda en septiembre…”.
  * La memoria está SIEMPRE asociada a un lead y a un negocio.
  */

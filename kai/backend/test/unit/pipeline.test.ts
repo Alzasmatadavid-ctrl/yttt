@@ -136,7 +136,7 @@ describe('nextStatus', () => {
   });
 
   // Regresión: un lead marcado como perdido (estado cerrado) volvía a “seguimiento” si se cancelaba una cita
-  // de forma automática (p. ej. webhook de Calendly), y KAI podía volver a escribirle.
+  // de forma automática (p. ej. webhook de Calendly), y Jarvis podía volver a escribirle.
   it('una cancelación automática no debería reabrir un lead perdido', () => {
     expect(nextStatus('lost', 'appointment_cancelled')).toBeNull();
   });

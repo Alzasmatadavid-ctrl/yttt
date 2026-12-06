@@ -58,7 +58,7 @@ export interface LeadAnalysis {
   rejectsOffer?: boolean;
   /** Desiste de mover la llamada que ya tiene (“mejor la dejamos como estaba”, “déjala como está”). */
   keepsAppointment?: boolean;
-  /** El mensaje habla de horarios (elige, duda, da un día u hora, pide otro) o responde a la oferta que KAI acaba de hacer. */
+  /** El mensaje habla de horarios (elige, duda, da un día u hora, pide otro) o responde a la oferta que Jarvis acaba de hacer. */
   aboutSchedule?: boolean;
   /**
    * Horas que dice que no puede (“a las 10 no puedo”), como “HH:mm” (cualquier día) o “YYYY-MM-DD HH:mm” (ese día):
@@ -193,7 +193,7 @@ export async function analyzeWithLLM(provider: LLMProvider, input: AnalysisInput
     engine: 'llm',
   };
   // Red de seguridad: estas señales nunca deben perderse aunque el modelo las pase por alto. Solo se suman
-  // patrones de alta precisión: una baja es irreversible y un escalado detiene a KAI.
+  // patrones de alta precisión: una baja es irreversible y un escalado detiene a Jarvis.
   // El horario elegido NO se completa con la heurística: reservar sin un “sí” claro es peor que volver a preguntar.
   const safety = analyzeHeuristically(input);
   const n = normalize(input.pending.map((m) => m.content).join('\n'));
@@ -203,7 +203,7 @@ export async function analyzeWithLLM(provider: LLMProvider, input: AnalysisInput
   // Ya es cliente (escribe desde otro número o canal): es para el entrenador, no para el embudo de venta.
   analysis.flags.outOfScope ||= isExistingClient(n, input.biz.trainer.displayName);
   // Horarios: un día que dice que no puede nunca es su preferencia, y rechazar la oferta o desistir de mover la
-  // llamada son frases muy concretas. Sin esto, KAI repetiría los mismos horarios en bucle.
+  // llamada son frases muy concretas. Sin esto, Jarvis repetiría los mismos horarios en bucle.
   // Si la IA toma ese día como su preferencia y no ve ningún rechazo (ni pide moverla, ni quiere otro horario, ni
   // rechaza la oferta), manda la IA: “¿la llamada es mañana, no?” confirma la cita, no dice que mañana no pueda.
   const llmPrefersExcluded = Boolean(analysis.preferredDate) && analysis.preferredDate === safety.excludedDate;
@@ -344,7 +344,7 @@ const RX_NOT_ABOUT_CALL = /\b(?:entrenar|entreno|entrenamientos?|comer|cenar|des
 /** “Sí”, “vale, por favor”: respuesta afirmativa sin nada más. */
 const RX_YES_ONLY = /^\s*(?:si|sip|vale|ok|okey|venga|claro|de acuerdo)\b(?:[\s,.!]*(?:si|por favor|porfa|gracias|claro|venga|vale))*[\s.!]*$/;
 
-/** Directivas en las que el mensaje de KAI trata de la llamada: solo tras ellas un “sí” o un “vale” la aceptan. */
+/** Directivas en las que el mensaje de Jarvis trata de la llamada: solo tras ellas un “sí” o un “vale” la aceptan. */
 const CALL_DIRECTIVES = new Set(['propose_call', 'reassure_call', 'offer_slots', 'clarify_slot']);
 /** Un “no” corto, sin más (“No”, “No, gracias”, “Que no”, “Paso”, “Mejor no”, “De momento no”). */
 const RX_SHORT_NO =
@@ -634,13 +634,13 @@ export function matchOfferedSlot(
   tz: string,
   now: Date = new Date(),
   lastOfferIds: string[] = [],
-  /** El último mensaje de KAI fue la oferta de horarios: solo entonces un número suelto (“18”) puede ser una elección. */
+  /** El último mensaje de Jarvis fue la oferta de horarios: solo entonces un número suelto (“18”) puede ser una elección. */
   opts: { offerIsLastMessage?: boolean } = {},
 ): string | null {
   if (!allOffered.length) return null;
   // Elegir un horario reserva la cita: ante un rechazo (“el jueves no puedo”, “otro día”), una duda u obstáculo
   // (“a las 18:00 no sé si llego”, “mañana tengo dentista”) o una pregunta sobre el horario (“¿las 18:00 es hora
-  // de Madrid?”) no se elige nada: ante la duda, KAI pregunta cuál le viene mejor.
+  // de Madrid?”) no se elige nada: ante la duda, Jarvis pregunta cuál le viene mejor.
   if (RX_SLOT_REJECTION.test(n) || RX_SLOT_HESITATION.test(n)) return null;
   if (n.includes('?') && !RX_CHOICE_QUESTION.test(n)) return null;
   // Las referencias ordinales (“la primera”) apuntan a la ÚLTIMA oferta; las horas, preferentemente también.
@@ -682,7 +682,7 @@ export function matchOfferedSlot(
     if (sameDay.length === 1 && (RX.affirm.test(n) || /\b(me viene|me va|me encaja|me cuadra|prefiero|mejor|esa|ese)\b/.test(n))) return sameDay[0].id;
   }
   // Un “vale” elige el único horario solo si responde a la oferta: tras “mejor la dejamos como estaba” y la respuesta
-  // de KAI, un “vale, gracias” no mueve la llamada.
+  // de Jarvis, un “vale, gracias” no mueve la llamada.
   if (offered.length === 1 && RX.affirm.test(n) && opts.offerIsLastMessage !== false) return offered[0].id;
   return null;
 }
@@ -721,7 +721,7 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   const wordCount = n.split(' ').filter(Boolean).length;
   const lastAsked = input.state.lastAskedKey;
 
-  // 1) La respuesta directa a la última pregunta de KAI es la fuente más fiable… si de verdad la responde:
+  // 1) La respuesta directa a la última pregunta de Jarvis es la fuente más fiable… si de verdad la responde:
   // un mensaje que solo pregunta (“¿estoy hablando con un bot?”) no es una respuesta, y si habla claramente
   // de otra variable (“trabajo muchas horas y como fatal” cuando se le preguntó el objetivo) se guarda en esa.
   const sentences = raw.split(/(?<=[.!?\n])\s+/).map((t) => t.trim()).filter(Boolean);
@@ -889,7 +889,7 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   const askedCancelOrMove = lastOutbound?.metadata?.directive === 'confirm_cancel';
   const confirmsCancel = askedCancelOrMove && !wantsReschedule && (RX_YES_ONLY.test(n) || declinesCallText);
   const wantsCancel = RX.cancel.test(n) || confirmsCancel;
-  // ¿El último mensaje de KAI trataba de la llamada (la propuesta, sus dudas, los horarios)? Solo entonces un “sí” o
+  // ¿El último mensaje de Jarvis trataba de la llamada (la propuesta, sus dudas, los horarios)? Solo entonces un “sí” o
   // un “vale” la aceptan: un “vale” a otra pregunta (compromiso, una objeción, “seguimos en contacto”) no es aceptarla.
   // Si el mensaje no lleva directiva (lo escribió el entrenador, un seguimiento…), basta con que se propusiera.
   const lastDirective = typeof lastOutbound?.metadata?.directive === 'string' ? lastOutbound.metadata.directive : '';
@@ -1065,7 +1065,7 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
       wantsCall,
       declinesCall,
       complexNegotiation: RX.negotiation.test(n),
-      // Un cliente que escribe desde otro número o canal: se le pasa al entrenador (fuera del alcance de KAI).
+      // Un cliente que escribe desde otro número o canal: se le pasa al entrenador (fuera del alcance de Jarvis).
       outOfScope: RX.outOfScope.test(n) || existingClient,
       technicalIssue: RX.technical.test(n),
       wantsReschedule,

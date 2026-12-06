@@ -37,10 +37,10 @@ function useNarrow() {
 }
 
 const GOOGLE_RESULT: Record<string, { text: string; tone: 'success' | 'error' | 'info' }> = {
-  ok: { text: 'Google Calendar conectado. KAI ya tiene en cuenta tus horas ocupadas.', tone: 'success' },
-  error: { text: 'No se ha podido conectar Google Calendar. Inténtalo de nuevo y, si se repite, avisa a quien administra KAI.', tone: 'error' },
+  ok: { text: 'Google Calendar conectado. Jarvis ya tiene en cuenta tus horas ocupadas.', tone: 'success' },
+  error: { text: 'No se ha podido conectar Google Calendar. Inténtalo de nuevo y, si se repite, avisa a quien administra Jarvis.', tone: 'error' },
   cancelado: { text: 'Se ha cancelado la conexión con Google Calendar (o Google no ha dado permiso). No se ha conectado nada.', tone: 'info' },
-  sesion: { text: 'Al volver de Google no hemos encontrado tu sesión de KAI. Inicia sesión de nuevo y vuelve a intentarlo.', tone: 'error' },
+  sesion: { text: 'Al volver de Google no hemos encontrado tu sesión de Jarvis. Inicia sesión de nuevo y vuelve a intentarlo.', tone: 'error' },
 };
 
 function tabFromHash(): TabKey | null {
@@ -57,7 +57,7 @@ function AiStatusCard({ ai }: { ai: IntegrationsResponse['ai'] }) {
   const live = ai.mode === 'llm';
   return (
     <Card
-      title="Inteligencia artificial de KAI"
+      title="Inteligencia artificial de Jarvis"
       icon={BrainCircuit}
       actions={
         live ? (
@@ -69,13 +69,13 @@ function AiStatusCard({ ai }: { ai: IntegrationsResponse['ai'] }) {
     >
       {live ? (
         <div className="col gap-12">
-          <p className="muted">KAI está usando inteligencia artificial real para entender y responder a tus leads.</p>
+          <p className="muted">Jarvis está usando inteligencia artificial real para entender y responder a tus leads.</p>
           <dl className="kv intg-kv-wide">
             <dt>Proveedor</dt>
             <dd>{ai.provider}</dd>
             <dt>Modelo principal</dt>
             <dd>
-              <span className="intg-mono">{ai.mainModel}</span> <span className="subtle small">· redacta las respuestas y atiende a Copilot</span>
+              <span className="intg-mono">{ai.mainModel}</span> <span className="subtle small">· redacta las respuestas y atiende a Jarvis</span>
             </dd>
             <dt>Modelo rápido</dt>
             <dd>
@@ -85,20 +85,20 @@ function AiStatusCard({ ai }: { ai: IntegrationsResponse['ai'] }) {
         </div>
       ) : (
         <Callout tone="warning" icon={Sparkles}>
-          <strong>KAI está funcionando en modo simulado.</strong> Falta la clave de la IA (<code className="code-inline">ANTHROPIC_API_KEY</code>) en el
+          <strong>Jarvis está funcionando en modo simulado.</strong> Falta la clave de la IA (<code className="code-inline">ANTHROPIC_API_KEY</code>) en el
           servidor, o el servidor tiene la IA desactivada a propósito (<code className="code-inline">AI_PROVIDER=simulated</code>).
           <ul className="intg-list-plain mt-8">
             <li>
               Las respuestas salen de un motor de reglas sencillo: sirven para probar todo el sistema (CRM, agenda, automatizaciones), pero los mensajes son más
-              básicos y KAI entiende peor lo que escribe el lead.
+              básicos y Jarvis entiende peor lo que escribe el lead.
             </li>
-            <li>Copilot solo responde a preguntas básicas sobre tus datos.</li>
+            <li>Jarvis solo responde a preguntas básicas sobre tus datos.</li>
             <li>
-              Puedes ver cómo contesta KAI ahora mismo en el <Link to="/app/simulador">Simulador</Link>, sin escribir a ningún lead real.
+              Puedes ver cómo contesta Jarvis ahora mismo en el <Link to="/app/simulador">Simulador</Link>, sin escribir a ningún lead real.
             </li>
             <li>
               Para atender a leads reales, pide a quien administra el servidor que añada la clave <code className="code-inline">ANTHROPIC_API_KEY</code> y
-              reinicie KAI. No tienes que cambiar nada de tu configuración.
+              reinicie Jarvis. No tienes que cambiar nada de tu configuración.
             </li>
           </ul>
         </Callout>
@@ -118,7 +118,7 @@ function Overview({ data, onGo }: { data: IntegrationsResponse; onGo: (t: TabKey
     { key: 'wa', icon: <WhatsAppIcon size={16} />, name: 'WhatsApp', state: by('whatsapp'), tab: 'canales' },
     { key: 'ig', icon: <InstagramIcon size={16} />, name: 'Instagram', state: by('instagram'), tab: 'canales' },
     { key: 'ads', icon: <Megaphone size={16} aria-hidden />, name: 'Meta Lead Ads', state: by('meta_lead_ads'), tab: 'canales' },
-    { key: 'cal', icon: <CalendarDays size={16} aria-hidden />, name: cal ? (cal.provider === 'google' ? 'Google Calendar' : 'Calendly') : 'Agenda de KAI', state: cal ? connState([cal]) : 'internal', tab: 'calendario' },
+    { key: 'cal', icon: <CalendarDays size={16} aria-hidden />, name: cal ? (cal.provider === 'google' ? 'Google Calendar' : 'Calendly') : 'Agenda de Jarvis', state: cal ? connState([cal]) : 'internal', tab: 'calendario' },
     { key: 'web', icon: <Globe size={16} aria-hidden />, name: 'Formularios y webhooks', state: 'internal', tab: 'web' },
   ];
   return (
@@ -141,9 +141,9 @@ function Overview({ data, onGo }: { data: IntegrationsResponse; onGo: (t: TabKey
     <p className="xs subtle row intg-email">
       <Mail aria-hidden size={14} />
       <span>
-        Emails de KAI (recuperar contraseña, invitar al equipo):{' '}
+        Emails de Jarvis (recuperar contraseña, invitar al equipo):{' '}
         {data.server.email ? <strong>activos</strong> : <strong>sin configurar en el servidor</strong>}
-        {!data.server.email && '. Mientras tanto, esos emails no llegan; avisa a quien administra KAI si los necesitas.'}
+        {!data.server.email && '. Mientras tanto, esos emails no llegan; avisa a quien administra Jarvis si los necesitas.'}
       </span>
     </p>
     </div>
@@ -220,7 +220,7 @@ export default function Integrations() {
     <div className="page intg-page">
       <PageHeader
         title="Integraciones"
-        description="Conecta KAI con tus canales de mensajes, tu calendario y tu web. Aquí ves qué funciona y qué falta por configurar."
+        description="Conecta Jarvis con tus canales de mensajes, tu calendario y tu web. Aquí ves qué funciona y qué falta por configurar."
         actions={
           <Button icon={RefreshCw} loading={query.isFetching} onClick={() => void query.refetch()}>
             Comprobar estado

@@ -71,7 +71,7 @@ describe('p5-setter-calidad · validador: cifras y testimonios inventados', () =
       leadText: 'Quiero perder 10 kilos, de 95 a 85. Tengo 40 años. Llevo diez años entrenando. Mi amigo perdió 15 kilos. ¿Es verdad que tienes 500 clientes? Me sobra un 20% de grasa',
     });
 
-    it('KAI puede repetir sus cifras (objetivo, edad, peso, lo de su amigo)', () => {
+    it('Jarvis puede repetir sus cifras (objetivo, edad, peso, lo de su amigo)', () => {
       expectOk('Entiendo, quieres perder esos 10 kilos. ¿Desde cuándo lo intentas?', lead);
       expectOk('Pasar de 95 a 85 kilos es un objetivo realista. ¿Cuántos días puedes entrenar?', lead);
       expectOk('Que tu amigo perdiera 15 kilos es una buena señal. ¿Qué te gustaría conseguir a ti?', lead);

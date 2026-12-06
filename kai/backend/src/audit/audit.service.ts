@@ -17,7 +17,7 @@ export interface AuditEntry {
 }
 
 /**
- * Registro de auditoría: quién hizo qué y cuándo (persona, KAI, sistema o integración).
+ * Registro de auditoría: quién hizo qué y cuándo (persona, Jarvis, sistema o integración).
  * Nunca lanza excepción: un fallo de auditoría no debe romper la operación principal.
  */
 export async function audit(entry: AuditEntry): Promise<void> {

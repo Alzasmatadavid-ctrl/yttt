@@ -1,4 +1,4 @@
-/* Calendario: Google Calendar (OAuth), Calendly (token personal) y la agenda interna de KAI. Solo un calendario externo activo a la vez. */
+/* Calendario: Google Calendar (OAuth), Calendly (token personal) y la agenda interna de Jarvis. Solo un calendario externo activo a la vez. */
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -70,7 +70,7 @@ function GoogleCard({ data, google, calendly, canManage }: { data: IntegrationsR
   const disconnect = useMutation({
     mutationFn: () => api.del('/integrations/calendar/google'),
     onSuccess: () => {
-      toast('Google Calendar desconectado. KAI usará su propia agenda.');
+      toast('Google Calendar desconectado. Jarvis usará su propia agenda.');
       setConfirmOff(false);
       invalidate();
     },
@@ -88,7 +88,7 @@ function GoogleCard({ data, google, calendly, canManage }: { data: IntegrationsR
         status={google ? <ConnBadge state={connState([google])} /> : available ? <ConnBadge state="none" /> : <span className="badge badge-warning badge-dot">No disponible</span>}
       />
       <p className="intg-desc">
-        KAI consulta las horas que tienes ocupadas en tu Google Calendar para no proponer llamadas encima de otros compromisos, y apunta allí las llamadas que
+        Jarvis consulta las horas que tienes ocupadas en tu Google Calendar para no proponer llamadas encima de otros compromisos, y apunta allí las llamadas que
         agenda.
       </p>
       {google ? (
@@ -125,9 +125,9 @@ function GoogleCard({ data, google, calendly, canManage }: { data: IntegrationsR
         <div className="col gap-12 mt-16">
           {!available && (
             <Callout tone="warning">
-              Google Calendar no está activado en este servidor de KAI: faltan las claves <code className="code-inline">GOOGLE_CLIENT_ID</code> y{' '}
+              Google Calendar no está activado en este servidor de Jarvis: faltan las claves <code className="code-inline">GOOGLE_CLIENT_ID</code> y{' '}
               <code className="code-inline">GOOGLE_CLIENT_SECRET</code>. Si no administras el servidor, pide a quien lo haga que las configure. Mientras tanto,
-              KAI usa su propia agenda.
+              Jarvis usa su propia agenda.
             </Callout>
           )}
           <div className="row wrap">
@@ -138,7 +138,7 @@ function GoogleCard({ data, google, calendly, canManage }: { data: IntegrationsR
           {available && (
             <p className="xs subtle">
               Te llevaremos a Google para que elijas tu cuenta y aceptes los permisos. Después volverás aquí automáticamente. Si Google te dice que no
-              tienes acceso o que la aplicación no está verificada, avisa a quien administra KAI: tiene que publicarla y verificarla en Google.
+              tienes acceso o que la aplicación no está verificada, avisa a quien administra Jarvis: tiene que publicarla y verificarla en Google.
             </p>
           )}
         </div>
@@ -155,7 +155,7 @@ function GoogleCard({ data, google, calendly, canManage }: { data: IntegrationsR
       <ConfirmDialog
         open={confirmOff}
         title="¿Desconectar Google Calendar?"
-        message="KAI dejará de mirar tus horas ocupadas en Google y de apuntar allí las llamadas. Seguirá agendando con su propia agenda y tu disponibilidad. Las llamadas ya agendadas no se borran."
+        message="Jarvis dejará de mirar tus horas ocupadas en Google y de apuntar allí las llamadas. Seguirá agendando con su propia agenda y tu disponibilidad. Las llamadas ya agendadas no se borran."
         confirmLabel="Desconectar"
         danger
         loading={disconnect.isPending}
@@ -211,7 +211,7 @@ function CalendlyCard({
       setFormOpen(false);
       setConfirmConnect(false);
       if (r.webhookError) toast('Calendly conectado, pero sin aviso automático de reservas. Revisa el mensaje de la tarjeta.', 'info');
-      else if (!r.selected && r.eventTypes.length > 1) toast('Calendly conectado. Ahora elige qué tipo de evento debe ofrecer KAI.', 'info');
+      else if (!r.selected && r.eventTypes.length > 1) toast('Calendly conectado. Ahora elige qué tipo de evento debe ofrecer Jarvis.', 'info');
       else toast('Calendly conectado');
       invalidate();
     },
@@ -234,7 +234,7 @@ function CalendlyCard({
   const disconnect = useMutation({
     mutationFn: () => api.del('/integrations/calendar/calendly'),
     onSuccess: () => {
-      toast('Calendly desconectado. KAI usará su propia agenda.');
+      toast('Calendly desconectado. Jarvis usará su propia agenda.');
       setConfirmOff(false);
       setEventTypes(null);
       setLastWebhookError(null);
@@ -259,8 +259,8 @@ function CalendlyCard({
     <section className="card" aria-labelledby="intg-calendly">
       <IntegrationHead logo={<CalendarCheck />} title={<span id="intg-calendly">Calendly</span>} subtitle="Tu página de reservas de Calendly" status={<ConnBadge state={calendly ? connState([calendly]) : 'none'} />} />
       <p className="intg-desc">
-        Si ya usas Calendly, KAI ofrece al lead los huecos libres de tu Calendly y le envía el enlace para confirmar la reserva. En ese caso se usan los
-        horarios de Calendly en lugar de la disponibilidad de la Agenda de KAI.
+        Si ya usas Calendly, Jarvis ofrece al lead los huecos libres de tu Calendly y le envía el enlace para confirmar la reserva. En ese caso se usan los
+        horarios de Calendly en lugar de la disponibilidad de la Agenda de Jarvis.
       </p>
 
       {calendly && (
@@ -294,19 +294,19 @@ function CalendlyCard({
           <CalendarErrorBox row={calendly} />
           {webhookError && (
             <Callout tone="warning">
-              {/* Sin webhook, KAI no puede saber nada de las reservas de Calendly, y la Agenda tampoco deja apuntarlas a mano
+              {/* Sin webhook, Jarvis no puede saber nada de las reservas de Calendly, y la Agenda tampoco deja apuntarlas a mano
                   (con Calendly la reserva solo la registra el aviso de Calendly). Por eso se explica qué se pierde y se recomienda otra agenda. */}
               <p>
                 <strong>Calendly no ha permitido crear el aviso automático de reservas (webhook).</strong> Suele pasar por dos motivos: tu plan de Calendly
-                no incluye webhooks (hace falta el plan Standard o superior) o KAI todavía no está publicado en una dirección pública de internet.
+                no incluye webhooks (hace falta el plan Standard o superior) o Jarvis todavía no está publicado en una dirección pública de internet.
               </p>
               <p className="mt-8">
-                Mientras siga así, KAI enviará tu enlace de reserva, pero no sabrá cuándo alguien reserva o cancela: esas llamadas no aparecerán en tu Agenda
-                de KAI (y tampoco se pueden apuntar a mano), tus leads no recibirán la confirmación ni los recordatorios, y el panel y Analítica no las
+                Mientras siga así, Jarvis enviará tu enlace de reserva, pero no sabrá cuándo alguien reserva o cancela: esas llamadas no aparecerán en tu Agenda
+                de Jarvis (y tampoco se pueden apuntar a mano), tus leads no recibirán la confirmación ni los recordatorios, y el panel y Analítica no las
                 contarán como llamadas agendadas ni como asistencias. Lo único que puedes hacer tú es pasar al lead a «Llamada agendada» desde su ficha.
               </p>
               <p className="mt-8">
-                <strong>Te recomendamos usar la agenda de KAI o Google Calendar hasta que lo soluciones</strong>: al pulsar «Desconectar», KAI vuelve a ofrecer
+                <strong>Te recomendamos usar la agenda de Jarvis o Google Calendar hasta que lo soluciones</strong>: al pulsar «Desconectar», Jarvis vuelve a ofrecer
                 los huecos de su propia agenda y lo gestiona todo él. Cuando lo soluciones, pulsa «Volver a conectar» (o, si ya lo desconectaste, conecta
                 Calendly de nuevo).
               </p>
@@ -319,7 +319,7 @@ function CalendlyCard({
             </Callout>
           )}
           {eventTypes && eventTypes.length > 0 && (
-            <Field label="¿Qué tipo de evento debe ofrecer KAI?" htmlFor={typeId} hint="Es la llamada que KAI propondrá a tus leads. Se guarda al elegirlo.">
+            <Field label="¿Qué tipo de evento debe ofrecer Jarvis?" htmlFor={typeId} hint="Es la llamada que Jarvis propondrá a tus leads. Se guarda al elegirlo.">
               <Select
                 id={typeId}
                 value={calendly.calendarId ?? ''}
@@ -334,7 +334,7 @@ function CalendlyCard({
           )}
           {!eventTypes && !calendly.calendarId && (
             <Callout tone="warning">
-              Todavía no has elegido qué tipo de evento debe ofrecer KAI. Pulsa «Cambiar tipo de evento» para elegirlo.
+              Todavía no has elegido qué tipo de evento debe ofrecer Jarvis. Pulsa «Cambiar tipo de evento» para elegirlo.
             </Callout>
           )}
           {canManage && !formOpen && (
@@ -365,8 +365,8 @@ function CalendlyCard({
         >
           {calendly && (
             <p className="small muted">
-              Por seguridad, KAI no muestra tu token guardado. Para ver tus tipos de evento o cambiar de cuenta, pega de nuevo tu token (el mismo u otro nuevo).
-              Si Calendly no acepta el token, no se cambia nada: KAI seguirá usando tu conexión actual.
+              Por seguridad, Jarvis no muestra tu token guardado. Para ver tus tipos de evento o cambiar de cuenta, pega de nuevo tu token (el mismo u otro nuevo).
+              Si Calendly no acepta el token, no se cambia nada: Jarvis seguirá usando tu conexión actual.
             </p>
           )}
           <Field label="Token de acceso personal de Calendly" htmlFor={tokenId} error={touched ? tokenError : null} hint="Lo generas en Calendly en un minuto: abre la guía de abajo.">
@@ -414,15 +414,15 @@ function CalendlyCard({
               tu cuenta.
             </li>
             <li>
-              En <UiLabel>Tokens de acceso personal</UiLabel>, pulsa <UiLabel>Generar nuevo token</UiLabel>, ponle un nombre (por ejemplo, KAI) y cópialo.
+              En <UiLabel>Tokens de acceso personal</UiLabel>, pulsa <UiLabel>Generar nuevo token</UiLabel>, ponle un nombre (por ejemplo, Jarvis) y cópialo.
               Calendly solo lo enseña una vez.
             </li>
-            <li>Pégalo aquí y pulsa «Conectar Calendly». Si tienes varios tipos de evento, elige después cuál debe ofrecer KAI.</li>
+            <li>Pégalo aquí y pulsa «Conectar Calendly». Si tienes varios tipos de evento, elige después cuál debe ofrecer Jarvis.</li>
             <li>
-              Para que KAI se entere solo de las reservas y cancelaciones, KAI crea un webhook (aviso automático) en tu Calendly. Para eso tu plan de Calendly
-              tiene que incluir webhooks (Standard o superior) y KAI debe estar publicado en una dirección pública. Sin ese aviso, las reservas de
-              Calendly no llegan a KAI (ni a la Agenda, ni a los recordatorios, ni a las métricas): si no se puede crear, aquí te lo indicaremos y te
-              conviene seguir con la agenda de KAI o con Google Calendar.
+              Para que Jarvis se entere solo de las reservas y cancelaciones, Jarvis crea un webhook (aviso automático) en tu Calendly. Para eso tu plan de Calendly
+              tiene que incluir webhooks (Standard o superior) y Jarvis debe estar publicado en una dirección pública. Sin ese aviso, las reservas de
+              Calendly no llegan a Jarvis (ni a la Agenda, ni a los recordatorios, ni a las métricas): si no se puede crear, aquí te lo indicaremos y te
+              conviene seguir con la agenda de Jarvis o con Google Calendar.
             </li>
           </Steps>
         </Guide>
@@ -440,7 +440,7 @@ function CalendlyCard({
       <ConfirmDialog
         open={confirmOff}
         title="¿Desconectar Calendly?"
-        message="KAI dejará de ofrecer los huecos de tu Calendly y volverá a usar su propia agenda con tu disponibilidad. Las llamadas ya agendadas no se borran."
+        message="Jarvis dejará de ofrecer los huecos de tu Calendly y volverá a usar su propia agenda con tu disponibilidad. Las llamadas ya agendadas no se borran."
         confirmLabel="Desconectar"
         danger
         loading={disconnect.isPending}
@@ -467,12 +467,12 @@ export function CalendarSection({ data, canManage }: { data: IntegrationsRespons
       <section className="card" aria-labelledby="intg-internal">
         <IntegrationHead
           logo={<CalendarClock />}
-          title={<span id="intg-internal">Agenda de KAI</span>}
+          title={<span id="intg-internal">Agenda de Jarvis</span>}
           subtitle="Incluida, no hace falta conectar nada"
           status={current ? <span className="badge badge-dot">Disponible</span> : <span className="badge badge-dot badge-accent">En uso</span>}
         />
         <p className="intg-desc">
-          KAI siempre tiene su propia agenda: ofrece huecos según la disponibilidad que configures en <strong>Agenda</strong> y guarda allí las llamadas.
+          Jarvis siempre tiene su propia agenda: ofrece huecos según la disponibilidad que configures en <strong>Agenda</strong> y guarda allí las llamadas.
           {current === 'Google Calendar' && ' Como tienes Google Calendar conectado, además descuenta tus horas ocupadas en Google.'}
           {current === 'Calendly' && ' Ahora mismo tienes Calendly conectado, así que los huecos salen de tu Calendly.'}
         </p>
@@ -482,7 +482,7 @@ export function CalendarSection({ data, canManage }: { data: IntegrationsRespons
           </Button>
           <span className="small muted row">
             <Link2 aria-hidden size={14} />
-            Calendario en uso: <strong>{current ?? 'Agenda de KAI'}</strong>
+            Calendario en uso: <strong>{current ?? 'Agenda de Jarvis'}</strong>
           </span>
         </div>
       </section>
@@ -497,7 +497,7 @@ export function CalendarSection({ data, canManage }: { data: IntegrationsRespons
       </div>
       <p className="xs subtle row">
         <Lock aria-hidden size={12} />
-        Las conexiones se guardan cifradas. KAI nunca te vuelve a mostrar los tokens que pegas.
+        Las conexiones se guardan cifradas. Jarvis nunca te vuelve a mostrar los tokens que pegas.
       </p>
     </div>
   );

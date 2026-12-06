@@ -2,7 +2,7 @@
  * Cálculo de huecos libres REALES.
  * Huecos = horario semanal configurado − citas existentes − ocupado en el calendario externo
  *          − antelación mínima − días bloqueados.
- * KAI solo puede ofrecer horarios que salgan de aquí: nunca inventa disponibilidad.
+ * Jarvis solo puede ofrecer horarios que salgan de aquí: nunca inventa disponibilidad.
  */
 import { DateTime } from 'luxon';
 import type { AvailabilityWeek } from '../lib/domain.js';

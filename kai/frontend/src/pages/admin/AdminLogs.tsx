@@ -227,7 +227,7 @@ function AuditTab({ scope }: { scope: BusinessScope | null }) {
         </div>
       )}
       <p className="subtle xs adm-note">
-        La auditoría registra quién hizo qué y cuándo: cambios de configuración, accesos, acciones de KAI y del administrador (incluidas las conversaciones que consultas desde este panel). No se puede modificar ni borrar desde aquí.
+        La auditoría registra quién hizo qué y cuándo: cambios de configuración, accesos, acciones de Jarvis y del administrador (incluidas las conversaciones que consultas desde este panel). No se puede modificar ni borrar desde aquí.
       </p>
     </Card>
   );
@@ -386,7 +386,7 @@ function JobsTab() {
   return (
     <div className="adm-stack">
       <Callout tone="info" icon={ListTodo}>
-        La <strong>cola de trabajos</strong> reúne las tareas que KAI deja programadas para hacer más tarde: responder a un lead, enviar recordatorios y seguimientos, calcular la analítica… Cada trabajo se intenta varias veces; si sigue fallando, se marca como fallido y aparece abajo para que puedas reintentarlo.
+        La <strong>cola de trabajos</strong> reúne las tareas que Jarvis deja programadas para hacer más tarde: responder a un lead, enviar recordatorios y seguimientos, calcular la analítica… Cada trabajo se intenta varias veces; si sigue fallando, se marca como fallido y aparece abajo para que puedas reintentarlo.
       </Callout>
 
       <div className="grid-5">
@@ -525,7 +525,7 @@ export default function AdminLogs() {
 
   return (
     <div className="page">
-      <PageHeader title="Registros" description="Lo que pasa por dentro de KAI: errores técnicos, historial de acciones, estado de las conexiones y tareas programadas." />
+      <PageHeader title="Registros" description="Lo que pasa por dentro de Jarvis: errores técnicos, historial de acciones, estado de las conexiones y tareas programadas." />
       <Tabs tabs={TABS} value={tab} onChange={changeTab} />
       <div className="mt-16">
         {tab === 'errores' && <ErrorsTab scope={scope} />}

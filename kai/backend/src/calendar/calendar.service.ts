@@ -98,7 +98,7 @@ export async function getFreeSlots(
       await markCalendarHealthy(connection);
       return { slots, config, provider: 'calendly' };
     } catch (err) {
-      // Además de marcar la conexión, se avisa al entrenador: sin calendario, KAI no puede ofrecer horarios.
+      // Además de marcar la conexión, se avisa al entrenador: sin calendario, Jarvis no puede ofrecer horarios.
       await reportCalendarFailure(connection, errorMessage(err));
       await logError('calendar.calendly.availability', err, {}, businessId);
       throw unavailable('No se pudo consultar la disponibilidad en Calendly.');
@@ -156,7 +156,7 @@ export interface BookInput {
   start: Date;
   bookedBy: 'kai' | 'human';
   actor: Actor;
-  /** Si KAI ya confirma la cita en su respuesta, no se envía una confirmación aparte. */
+  /** Si Jarvis ya confirma la cita en su respuesta, no se envía una confirmación aparte. */
   confirmationAlreadySent?: boolean;
 }
 
@@ -164,7 +164,7 @@ type NewAppointment = typeof appointments.$inferInsert;
 
 /**
  * Guarda la cita reservando el hueco de forma ATÓMICA: la comprobación de solapes y el alta van en una
- * transacción con un bloqueo por negocio, así dos reservas simultáneas (KAI y el entrenador, dos procesos
+ * transacción con un bloqueo por negocio, así dos reservas simultáneas (Jarvis y el entrenador, dos procesos
  * del worker, un reintento…) nunca acaban en la misma franja. Todo lo de dentro usa `tx`.
  */
 async function insertAppointmentAtomically(
@@ -236,7 +236,7 @@ async function createAppointment(input: BookInput & { excludeAppointmentId?: str
   // Las citas de prueba (simulador) no ocupan agenda para los leads reales.
   const includeTestLeads = lead.isTest;
   if (input.bookedBy === 'kai') {
-    // KAI solo puede reservar huecos que salgan del cálculo de disponibilidad real.
+    // Jarvis solo puede reservar huecos que salgan del cálculo de disponibilidad real.
     const { slots } = await getFreeSlots(
       input.businessId,
       { from: new Date(input.start.getTime() - 60_000), to: new Date(end.getTime() + 60_000) },
@@ -283,7 +283,7 @@ async function createAppointment(input: BookInput & { excludeAppointmentId?: str
     ev = await googleCreateEvent(token, google.calendarId ?? 'primary', {
       summary: title,
       description: [
-        `Reservada por ${input.bookedBy === 'kai' ? 'KAI' : 'el equipo'} para ${trainer?.displayName || 'el entrenador'}.`,
+        `Reservada por ${input.bookedBy === 'kai' ? 'Jarvis' : 'el equipo'} para ${trainer?.displayName || 'el entrenador'}.`,
         lead.goalSummary ? `Objetivo: ${lead.goalSummary}` : '',
         lead.phone ? `Teléfono: ${lead.phone}` : '',
         lead.instagramUsername ? `Instagram: @${lead.instagramUsername}` : '',
@@ -334,7 +334,7 @@ export async function afterBooked(businessId: string, appointment: Appointment, 
 }
 
 /**
- * ¿Le escribirá KAI al lead por esta cita (confirmación o algún recordatorio)? Solo si tiene una conversación con KAI,
+ * ¿Le escribirá Jarvis al lead por esta cita (confirmación o algún recordatorio)? Solo si tiene una conversación con Jarvis,
  * no está dado de baja y el entrenador tiene activado alguno de esos mensajes. Lo usa la Agenda para no prometer al
  * entrenador avisos que no van a salir.
  */
@@ -411,7 +411,7 @@ async function deleteExternalEvent(businessId: string, appt: Appointment) {
       severity: 'warning',
       title: 'Cancela también la llamada en Calendly',
       body:
-        `KAI no ha podido cancelar en tu Calendly la llamada «${appt.title}» del ${formatInZone(appt.startsAt, timezone)}. ` +
+        `Jarvis no ha podido cancelar en tu Calendly la llamada «${appt.title}» del ${formatInZone(appt.startsAt, timezone)}. ` +
         'Cancélala tú desde Calendly para que el lead no siga contando con ella y el hueco quede libre.',
       appointmentId: appt.id,
     });
@@ -550,12 +550,12 @@ export async function setAppointmentOutcome(
 }
 
 /**
- * KAI no recibe los cambios que el entrenador hace en su Google Calendar. Antes de escribir al lead por una
- * llamada (confirmación, recordatorios) o de pedir su resultado, se comprueba que sigue como está en KAI:
- * - Borrada allí → se cancela también en KAI (sin recordatorios) y se avisa al entrenador. Que no aparezca en el
+ * Jarvis no recibe los cambios que el entrenador hace en su Google Calendar. Antes de escribir al lead por una
+ * llamada (confirmación, recordatorios) o de pedir su resultado, se comprueba que sigue como está en Jarvis:
+ * - Borrada allí → se cancela también en Jarvis (sin recordatorios) y se avisa al entrenador. Que no aparezca en el
  *   calendario conectado (404, p. ej. tras conectar otra cuenta de Google) no es un borrado: no se toca.
  * - Movida allí → se actualiza la hora, se reprograman los recordatorios con la nueva y se avisa al entrenador.
- * Devuelve 'unchanged' si sigue igual o no se puede comprobar (con Google caído se usa lo que hay en KAI).
+ * Devuelve 'unchanged' si sigue igual o no se puede comprobar (con Google caído se usa lo que hay en Jarvis).
  * Con 'cancelled' o 'moved', el mensaje que se iba a enviar ya no vale: no se envía.
  */
 export async function syncAppointmentWithCalendar(businessId: string, appt: Appointment): Promise<'unchanged' | 'cancelled' | 'moved'> {
@@ -571,7 +571,7 @@ export async function syncAppointmentWithCalendar(businessId: string, appt: Appo
   }
   if (!ev) {
     // No está en el calendario conectado, pero no consta como borrada: lo normal es que se haya vuelto a conectar
-    // Google con otra cuenta y el evento siga en la anterior. La llamada sigue en pie: se usa lo que hay en KAI.
+    // Google con otra cuenta y el evento siga en la anterior. La llamada sigue en pie: se usa lo que hay en Jarvis.
     await logError('calendar.google.event_not_found', new Error('El evento no está en el Google Calendar conectado.'), { appointmentId: appt.id }, businessId, 'warn');
     return 'unchanged';
   }
@@ -584,7 +584,7 @@ export async function syncAppointmentWithCalendar(businessId: string, appt: Appo
       type: 'integration_error',
       severity: 'warning',
       title: 'Llamada borrada en tu Google Calendar',
-      body: `La llamada «${appt.title}» del ${when} ya no está en tu Google Calendar. KAI la ha cancelado también y no enviará recordatorios al lead. Si no se lo has dicho, escríbele.`,
+      body: `La llamada «${appt.title}» del ${when} ya no está en tu Google Calendar. Jarvis la ha cancelado también y no enviará recordatorios al lead. Si no se lo has dicho, escríbele.`,
       leadId: appt.leadId,
       appointmentId: appt.id,
       dedupeByTitle: true,
@@ -599,7 +599,7 @@ export async function syncAppointmentWithCalendar(businessId: string, appt: Appo
     .set({ startsAt: ev.start, endsAt: ev.end, reminder24hSentAt: null, reminder1hSentAt: null, updatedAt: new Date() })
     .where(and(eq(appointments.id, appt.id), eq(appointments.status, 'scheduled')))
     .returning();
-  if (!moved) return 'cancelled'; // cancelada o movida en KAI mientras tanto
+  if (!moved) return 'cancelled'; // cancelada o movida en Jarvis mientras tanto
   await cancelAppointmentJobs(appt.id);
   await scheduleAppointmentJobs(businessId, moved, { sendConfirmation: !moved.confirmationSentAt });
   await audit({
@@ -615,7 +615,7 @@ export async function syncAppointmentWithCalendar(businessId: string, appt: Appo
     type: 'integration_error',
     severity: 'warning',
     title: 'Llamada movida en tu Google Calendar',
-    body: `La llamada «${appt.title}» del ${when} se ha movido en tu Google Calendar al ${formatInZone(moved.startsAt, timezone)}. KAI ha actualizado la hora y los recordatorios al lead saldrán con la nueva. Si no se lo has dicho, escríbele.`,
+    body: `La llamada «${appt.title}» del ${when} se ha movido en tu Google Calendar al ${formatInZone(moved.startsAt, timezone)}. Jarvis ha actualizado la hora y los recordatorios al lead saldrán con la nueva. Si no se lo has dicho, escríbele.`,
     leadId: appt.leadId,
     appointmentId: appt.id,
     dedupeByTitle: true,

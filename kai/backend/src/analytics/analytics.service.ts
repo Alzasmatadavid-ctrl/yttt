@@ -1,5 +1,5 @@
 /**
- * Métricas de KAI.
+ * Métricas de Jarvis.
  * Las tasas se calculan por COHORTE: de los leads que entraron en el periodo, cuántos respondieron,
  * se cualificaron, agendaron, asistieron y se hicieron clientes. Así los porcentajes son coherentes.
  */
@@ -70,7 +70,7 @@ export async function getFunnel(businessId: string, range: { from: Date; to: Dat
   const db = getDb();
   const cohort = and(eq(leads.businessId, businessId), eq(leads.isTest, false), gte(leads.createdAt, range.from), lt(leads.createdAt, range.to));
   // “Respondió” = escribió DESPUÉS de nuestro primer mensaje entregado. Quien escribe primero por Instagram
-  // o WhatsApp y luego no contesta a KAI no cuenta (antes contaba todo lead con algún mensaje entrante).
+  // o WhatsApp y luego no contesta a Jarvis no cuenta (antes contaba todo lead con algún mensaje entrante).
   // Los mensajes de leads de la cohorte siempre son posteriores a `range.from` (el primero saliente lo es).
   const replies = db
     .select({
@@ -238,7 +238,7 @@ export async function getPipelineValue(businessId: string) {
 
 /**
  * ROI estimado del periodo. `currency` es la moneda de los ingresos (la del servicio principal, ver getFunnel).
- * Nunca se suman importes en monedas distintas: si el plan de KAI se cobra en otra moneda (p. ej. EUR con un
+ * Nunca se suman importes en monedas distintas: si el plan de Jarvis se cobra en otra moneda (p. ej. EUR con un
  * negocio en MXN), su coste no entra en el cálculo, y lo mismo con la inversión en anuncios (moneda del negocio).
  */
 export async function getRoi(businessId: string, range: { from: Date; to: Date }, revenueCents: number, currency: string) {
@@ -259,15 +259,15 @@ export async function getRoi(businessId: string, range: { from: Date; to: Date }
   const costCents = Math.round((monthly * days) / 30);
 
   const left: string[] = [];
-  if (planPrice > 0 && !planIncluded) left.push(`el coste de KAI (tu plan se cobra en ${(row?.planCurrency ?? 'EUR').toUpperCase()})`);
+  if (planPrice > 0 && !planIncluded) left.push(`el coste de Jarvis (tu plan se cobra en ${(row?.planCurrency ?? 'EUR').toUpperCase()})`);
   if (adSpend > 0 && !adIncluded) left.push(`la inversión en anuncios (está en ${(row?.businessCurrency ?? '').toUpperCase()})`);
-  // Con la preposición ya contraída: «frente al coste de KAI y a la inversión…» (nunca «frente a el»).
-  const counted = [planIncluded ? 'al coste de KAI' : '', adIncluded ? 'a la inversión en anuncios indicada' : ''].filter(Boolean).join(' y ');
+  // Con la preposición ya contraída: «frente al coste de Jarvis y a la inversión…» (nunca «frente a el»).
+  const counted = [planIncluded ? 'al coste de Jarvis' : '', adIncluded ? 'a la inversión en anuncios indicada' : ''].filter(Boolean).join(' y ');
   const note = costCents > 0
     ? `Estimación: ingresos de clientes cerrados en el periodo frente ${counted}.${left.length ? ` No incluye ${left.join(' ni ')}, porque tus importes están en ${cur} y no se mezclan monedas.` : ''}`
     : left.length
       ? `No se puede estimar el ROI: ${left.join(' y ')} y tus ingresos están en ${cur}, y no se mezclan monedas.`
-      : 'Estimación: ingresos de clientes cerrados en el periodo frente al coste de KAI y la inversión en anuncios indicada.';
+      : 'Estimación: ingresos de clientes cerrados en el periodo frente al coste de Jarvis y la inversión en anuncios indicada.';
   return {
     costCents,
     revenueCents,
@@ -290,7 +290,7 @@ export async function getDashboard(businessId: string, opts: { advanced: boolean
   const [counts] = await db
     .select({
       newToday: sql<number>`count(*) filter (where ${leads.createdAt} >= ${today.from})::int`,
-      // Leads a los que KAI o el equipo ya han escrito (no solo los que siguen en la etapa “Contactado”).
+      // Leads a los que Jarvis o el equipo ya han escrito (no solo los que siguen en la etapa “Contactado”).
       contacted: sql<number>`count(*) filter (where ${leads.lastOutboundAt} is not null)::int`,
       active: sql<number>`count(*) filter (where ${leads.lastInteractionAt} >= now() - interval '7 days' and ${leads.status} not in ('client','lost'))::int`,
       // Los que pidieron la baja no cuentan como calientes ni como «sin respuesta»: no se les puede escribir.
@@ -380,7 +380,7 @@ export async function getDashboard(businessId: string, opts: { advanced: boolean
     .orderBy(sql`${leads.score} desc`)
     .limit(8);
 
-  // Leads esperando respuesta de una persona: KAI escalado o en pausa, piloto automático apagado o un
+  // Leads esperando respuesta de una persona: Jarvis escalado o en pausa, piloto automático apagado o un
   // cliente que ha escrito (la misma condición que «Pendientes» en la Bandeja).
   const waiting = await db
     .select({ conversationId: conversations.id, leadId: leads.id, name: leads.name, score: leads.score, temperature: leads.temperature, preview: conversations.lastMessagePreview, lastInboundAt: conversations.lastInboundAt, handoff: conversations.handoffActive })
@@ -407,7 +407,7 @@ export async function getDashboard(businessId: string, opts: { advanced: boolean
 
   return {
     timezone: tz,
-    /** false = piloto automático apagado: KAI no contesta a nadie (la interfaz no debe decir que «se encarga»). */
+    /** false = piloto automático apagado: Jarvis no contesta a nadie (la interfaz no debe decir que «se encarga»). */
     autopilotEnabled: autopilotOn,
     leads: { newToday: counts?.newToday ?? 0, contacted: counts?.contacted ?? 0, active: counts?.active ?? 0, hot: counts?.hot ?? 0, qualified: counts?.qualified ?? 0 },
     conversion: funnel.rates,
@@ -428,7 +428,7 @@ export async function getDashboard(businessId: string, opts: { advanced: boolean
   };
 }
 
-/** `advanced` = el plan incluye analítica avanzada (recomendaciones “Lo que KAI ha aprendido”). */
+/** `advanced` = el plan incluye analítica avanzada (recomendaciones “Lo que Jarvis ha aprendido”). */
 export async function getAnalytics(businessId: string, period: Period, custom?: { from?: string; to?: string }, opts: { advanced: boolean } = { advanced: true }) {
   const [biz] = await getDb().select({ timezone: businesses.timezone }).from(businesses).where(eq(businesses.id, businessId)).limit(1);
   const tz = biz?.timezone ?? 'Europe/Madrid';

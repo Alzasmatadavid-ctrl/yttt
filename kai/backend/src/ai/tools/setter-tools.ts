@@ -1,5 +1,5 @@
 /**
- * Herramientas que KAI puede usar durante una conversación.
+ * Herramientas que Jarvis puede usar durante una conversación.
  * Todas operan con datos REALES (agenda, citas) y quedan registradas para el control de calidad:
  * así el validador sabe exactamente qué horarios se ofrecieron y puede rechazar cualquier inventado.
  */
@@ -93,7 +93,7 @@ export const SETTER_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     name: 'request_human',
     description:
-      'Pasa la conversación al entrenador/equipo y detiene a KAI en esta conversación. Úsala si el lead pide una persona, está enfadado, hay una cuestión médica relevante, una negociación compleja, un problema técnico o algo fuera de tu alcance.',
+      'Pasa la conversación al entrenador/equipo y detiene a Jarvis en esta conversación. Úsala si el lead pide una persona, está enfadado, hay una cuestión médica relevante, una negociación compleja, un problema técnico o algo fuera de tu alcance.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -164,14 +164,14 @@ export class SetterToolbox {
       return { content: JSON.stringify(result), isError: false };
     } catch (err) {
       const message = err instanceof AppError ? err.message : errorMessage(err);
-      // El calendario conectado no responde (token caducado o revocado, servicio caído): KAI no puede ofrecer ni
+      // El calendario conectado no responde (token caducado o revocado, servicio caído): Jarvis no puede ofrecer ni
       // reservar horarios. La conversación pasa al entrenador para que alguien le escriba con opciones de verdad
       // (sale en «Pendientes» y no se programa el seguimiento automático).
       const calendarDown = err instanceof AppError && err.code === 'unavailable' && CALENDAR_TOOLS.includes(name);
       if (calendarDown) {
         this.handoff ??= {
           reason: 'technical_issue',
-          detail: `${message} KAI no ha podido ${name === 'get_available_slots' ? 'ofrecerle horarios' : 'reservarle la llamada'}: revisa la conexión del calendario en Integraciones y escríbele con opciones.`.slice(0, 300),
+          detail: `${message} Jarvis no ha podido ${name === 'get_available_slots' ? 'ofrecerle horarios' : 'reservarle la llamada'}: revisa la conexión del calendario en Integraciones y escríbele con opciones.`.slice(0, 300),
         };
       }
       const result = calendarDown

@@ -171,7 +171,7 @@ export default function AccountTab() {
           <dt>Tu rol</dt>
           <dd>{activeBusiness ? <span className={`badge ${activeBusiness.role === 'trainer' ? 'badge-accent' : 'badge-info'}`}>{ROLE_LABELS[activeBusiness.role]}</span> : '—'}</dd>
         </dl>
-        <p className="subtle xs mt-12">El nombre y el email con los que entras en KAI no se pueden cambiar desde aquí. Si necesitas cambiarlos, contacta con el equipo de soporte de KAI.</p>
+        <p className="subtle xs mt-12">El nombre y el email con los que entras en Jarvis no se pueden cambiar desde aquí. Si necesitas cambiarlos, contacta con el equipo de soporte de Jarvis.</p>
       </Card>
 
       <PasswordCard email={user?.email ?? ''} />
@@ -179,7 +179,7 @@ export default function AccountTab() {
       <div className="grid-2">
         <Card title="Apariencia" icon={Palette}>
           <div className="col gap-12">
-            <p className="muted small">Elige cómo quieres ver KAI en este dispositivo. El cambio se aplica al momento.</p>
+            <p className="muted small">Elige cómo quieres ver Jarvis en este dispositivo. El cambio se aplica al momento.</p>
             <div>
               <Segmented<Theme>
                 value={theme}

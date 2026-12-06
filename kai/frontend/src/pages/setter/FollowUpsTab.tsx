@@ -34,7 +34,7 @@ function normalize(type: AutomationType, a: Automation | undefined): AutoDraft |
     c.confirmation = c.confirmation !== false;
     c.reminder24h = c.reminder24h !== false;
     c.reminder1h = c.reminder1h !== false;
-    // Textos de la llamada: vacío = mensaje por defecto de KAI.
+    // Textos de la llamada: vacío = mensaje por defecto de Jarvis.
     c.confirmationMessage = c.confirmationMessage ?? '';
     c.reminder24hMessage = c.reminder24hMessage ?? '';
     c.reminder1hMessage = c.reminder1hMessage ?? '';
@@ -80,7 +80,7 @@ function validate(d: Draft): Errors {
       const se: StepErrors = {};
       if (!Number.isFinite(s.delayHours) || s.delayHours < MIN_DELAY_HOURS || s.delayHours > MAX_DELAY_HOURS) se.delay = 'La espera debe estar entre 15 minutos y 30 días.';
       const angle = s.angle.trim();
-      if (angle.length < 3) se.angle = 'Describe en pocas palabras qué debe hacer KAI en este mensaje.';
+      if (angle.length < 3) se.angle = 'Describe en pocas palabras qué debe hacer Jarvis en este mensaje.';
       else if (angle.length > 300) se.angle = 'Máximo 300 caracteres.';
       return se;
     });
@@ -153,7 +153,7 @@ interface TemplatePreview {
 /** Problemas que la vista previa ha encontrado en un texto concreto (para no dar por buenos los de un texto anterior). */
 type TemplateReport = { text: string; issues: string[] };
 
-/** Mientras no llegan del servidor (o si fallan), las mismas variables y el mismo límite que usa KAI. */
+/** Mientras no llegan del servidor (o si fallan), las mismas variables y el mismo límite que usa Jarvis. */
 const FALLBACK_VARIABLES: TemplateVariable[] = [
   { key: 'nombre', label: 'Nombre del lead', example: 'Laura' },
   { key: 'fecha', label: 'Día de la llamada', example: '«mañana» o «el jueves 9 de octubre»' },
@@ -194,7 +194,7 @@ const shortLabel = (label: string) => label.replace(/\s*\(.*\)\s*$/, '');
 
 /**
  * Editor de uno de los textos de la llamada: variables que se insertan al pulsarlas, vista previa en vivo con
- * datos de ejemplo y los problemas que impedirían guardarlo. Vacío = mensaje por defecto de KAI.
+ * datos de ejemplo y los problemas que impedirían guardarlo. Vacío = mensaje por defecto de Jarvis.
  */
 function MessageTemplateEditor({
   kind,
@@ -227,7 +227,7 @@ function MessageTemplateEditor({
   const maxLength = info?.maxLength ?? FALLBACK_MAX_LENGTH;
   const defaultText = info?.defaults[kind] ?? '';
 
-  // Vista previa: se pide al servidor (los mismos datos y reglas que usará KAI) cuando se deja de escribir.
+  // Vista previa: se pide al servidor (los mismos datos y reglas que usará Jarvis) cuando se deja de escribir.
   const text = useDebounced(value, 450);
   const preview = useQuery({
     queryKey: ['message-template-preview', kind, text],
@@ -266,7 +266,7 @@ function MessageTemplateEditor({
       <div className="fu-msg-head">
         <div className="fu-msg-summary">
           <span className="small">
-            <strong>Texto:</strong> {custom ? 'personalizado' : 'mensaje por defecto de KAI'}
+            <strong>Texto:</strong> {custom ? 'personalizado' : 'mensaje por defecto de Jarvis'}
           </span>
           {errors.length > 0 && <span className="badge badge-danger">Revisar</span>}
         </div>
@@ -279,7 +279,7 @@ function MessageTemplateEditor({
       {isOpen && (
         <div className="fu-msg-body" id={bodyId}>
           {!active && <p className="xs subtle">Ahora mismo este mensaje no se envía (está desactivado). El texto se guarda igual y se usará cuando lo actives.</p>}
-          <Field label={label} htmlFor={id} error={errors.length ? errors.join(' ') : null} hint="Si lo dejas vacío, KAI usa su mensaje por defecto, adaptado a tu tono.">
+          <Field label={label} htmlFor={id} error={errors.length ? errors.join(' ') : null} hint="Si lo dejas vacío, Jarvis usa su mensaje por defecto, adaptado a tu tono.">
             <textarea
               ref={ref}
               id={id}
@@ -287,7 +287,7 @@ function MessageTemplateEditor({
               rows={4}
               maxLength={maxLength}
               value={value}
-              placeholder={defaultText ? `Mensaje por defecto de KAI:\n${defaultText}` : 'Vacío: KAI usa su mensaje por defecto.'}
+              placeholder={defaultText ? `Mensaje por defecto de Jarvis:\n${defaultText}` : 'Vacío: Jarvis usa su mensaje por defecto.'}
               onChange={(e) => onChange(e.target.value)}
             />
           </Field>
@@ -295,10 +295,10 @@ function MessageTemplateEditor({
             <div className="row wrap" style={{ gap: 6 }}>
               {!custom && defaultText && (
                 <Button size="sm" icon={Sparkles} onClick={startFromDefault}>
-                  Partir del mensaje de KAI
+                  Partir del mensaje de Jarvis
                 </Button>
               )}
-              <Button size="sm" variant="ghost" icon={RotateCcw} disabled={!value} onClick={() => onChange('')} title="Borra tu texto y vuelve al mensaje por defecto de KAI">
+              <Button size="sm" variant="ghost" icon={RotateCcw} disabled={!value} onClick={() => onChange('')} title="Borra tu texto y vuelve al mensaje por defecto de Jarvis">
                 Restablecer
               </Button>
             </div>
@@ -332,11 +332,11 @@ function MessageTemplateEditor({
                   </div>
                 </div>
                 <span className="xs subtle">
-                  {preview.data.usesDefault ? 'Mensaje por defecto de KAI. ' : ''}Ejemplo con datos ficticios: un lead llamado Laura y una llamada de prueba con enlace de videollamada.
+                  {preview.data.usesDefault ? 'Mensaje por defecto de Jarvis. ' : ''}Ejemplo con datos ficticios: un lead llamado Laura y una llamada de prueba con enlace de videollamada.
                 </span>
               </>
             ) : preview.isError ? (
-              <span className="xs subtle">No se ha podido generar la vista previa ahora mismo. Puedes guardar igualmente: KAI revisará el texto.</span>
+              <span className="xs subtle">No se ha podido generar la vista previa ahora mismo. Puedes guardar igualmente: Jarvis revisará el texto.</span>
             ) : (
               <span className="xs subtle">Preparando la vista previa…</span>
             )}
@@ -522,7 +522,7 @@ function StepsEditor({ steps, errors, onChange }: { steps: FollowUpStep[]; error
   return (
     <div className="col gap-12">
       {steps.length === 0 ? (
-        <Callout tone="warning">No hay ningún seguimiento configurado: aunque la automatización esté activada, KAI no volverá a escribir a quien deje de responder. Añade al menos uno.</Callout>
+        <Callout tone="warning">No hay ningún seguimiento configurado: aunque la automatización esté activada, Jarvis no volverá a escribir a quien deje de responder. Añade al menos uno.</Callout>
       ) : (
         <div className="setter-list">
           {steps.map((s, i) => {
@@ -542,7 +542,7 @@ function StepsEditor({ steps, errors, onChange }: { steps: FollowUpStep[]; error
                       {err.delay
                         ? 'Revisa la espera'
                         : i === 0
-                          ? `Se envía ${humanHours(s.delayHours)} después del último mensaje de KAI sin respuesta.`
+                          ? `Se envía ${humanHours(s.delayHours)} después del último mensaje de Jarvis sin respuesta.`
                           : `Se envía ${humanHours(s.delayHours)} después del seguimiento ${i} (${humanHours(cumulative)} en total sin respuesta).`}
                     </div>
                   </div>
@@ -557,7 +557,7 @@ function StepsEditor({ steps, errors, onChange }: { steps: FollowUpStep[]; error
                     <Field label={i === 0 ? 'Esperar sin respuesta' : `Esperar tras el seguimiento ${i}`} htmlFor={delayId} error={err.delay}>
                       <DelayInput id={delayId} hours={s.delayHours} invalid={Boolean(err.delay)} onChange={(delayHours) => update(i, { delayHours })} />
                     </Field>
-                    <Field label="Enfoque del mensaje" htmlFor={angleId} error={err.angle} hint="Qué debe intentar KAI en este mensaje. Lo redacta con lo que sabe del lead, nunca con un «¿sigues ahí?» genérico.">
+                    <Field label="Enfoque del mensaje" htmlFor={angleId} error={err.angle} hint="Qué debe intentar Jarvis en este mensaje. Lo redacta con lo que sabe del lead, nunca con un «¿sigues ahí?» genérico.">
                       <Textarea id={angleId} rows={2} maxLength={300} value={s.angle} placeholder="Ej.: Retomar la conversación conectando con lo último que dijo el lead." onChange={(e) => update(i, { angle: e.target.value })} />
                       <CharCount value={s.angle} max={300} />
                     </Field>
@@ -571,7 +571,7 @@ function StepsEditor({ steps, errors, onChange }: { steps: FollowUpStep[]; error
       <div className="row-between wrap">
         <span className="subtle small">
           {steps.length > 0 && Number.isFinite(total) && total > 0
-            ? `Si el lead no contesta a ninguno, el último seguimiento se envía aproximadamente ${humanHours(total)} después del último mensaje de KAI. Después, KAI deja de escribirle.`
+            ? `Si el lead no contesta a ninguno, el último seguimiento se envía aproximadamente ${humanHours(total)} después del último mensaje de Jarvis. Después, Jarvis deja de escribirle.`
             : ' '}
         </span>
         <Button
@@ -668,17 +668,17 @@ export default function FollowUpsTab({ settings, canEdit, onDirtyChange }: TabPr
   return (
     <>
       <p className="setter-lead">
-        Aquí decides qué hace KAI por su cuenta cuando no hay conversación activa: volver a escribir a quien deja de responder, recordar las llamadas, recuperar a quien no se presentó y avisarte para que registres cómo fue la llamada.
+        Aquí decides qué hace Jarvis por su cuenta cuando no hay conversación activa: volver a escribir a quien deja de responder, recordar las llamadas, recuperar a quien no se presentó y avisarte para que registres cómo fue la llamada.
       </p>
       <Callout tone="info">
-        WhatsApp e Instagram solo permiten escribir libremente durante las 24 horas siguientes al último mensaje del lead. Pasado ese plazo, en WhatsApp KAI usa una plantilla aprobada por Meta (se configuran en Integraciones) y en Instagram el mensaje no se puede enviar: en ese caso te avisamos.
+        WhatsApp e Instagram solo permiten escribir libremente durante las 24 horas siguientes al último mensaje del lead. Pasado ese plazo, en WhatsApp Jarvis usa una plantilla aprobada por Meta (se configuran en Integraciones) y en Instagram el mensaje no se puede enviar: en ese caso te avisamos.
       </Callout>
 
       <AutomationCard type="followup_no_reply" icon={Repeat} draft={fu} onToggle={(enabled) => patch('followup_no_reply', { enabled })}>
         {fu && (
           <>
             <p className="muted small">
-              Si un lead deja de contestar, KAI vuelve a escribirle pasado el tiempo que indiques. Cada mensaje se redacta con lo que el lead ha contado. Los seguimientos se detienen en cuanto el lead responde, si tomas tú el control de la conversación, si agenda la llamada o si pide que no le escriban más.
+              Si un lead deja de contestar, Jarvis vuelve a escribirle pasado el tiempo que indiques. Cada mensaje se redacta con lo que el lead ha contado. Los seguimientos se detienen en cuanto el lead responde, si tomas tú el control de la conversación, si agenda la llamada o si pide que no le escriban más.
             </p>
             <StepsEditor steps={fu.config.steps ?? []} errors={errors.steps} onChange={(steps) => patchConfig('followup_no_reply', { steps })} />
             {errors.stepsGlobal && <span className="error-text">{errors.stepsGlobal}</span>}
@@ -688,7 +688,7 @@ export default function FollowUpsTab({ settings, canEdit, onDirtyChange }: TabPr
               timezone={timezone}
               error={errors.quiet.followup_no_reply}
               onChange={(quietHours) => patchConfig('followup_no_reply', { quietHours })}
-              explanation="Si un seguimiento cae dentro de este horario, KAI espera a que termine para enviarlo. Así nadie recibe mensajes de madrugada."
+              explanation="Si un seguimiento cae dentro de este horario, Jarvis espera a que termine para enviarlo. Así nadie recibe mensajes de madrugada."
             />
           </>
         )}
@@ -699,20 +699,20 @@ export default function FollowUpsTab({ settings, canEdit, onDirtyChange }: TabPr
           <>
             <p className="muted small">
               Mensajes automáticos al lead para que no se olvide de la llamada. Reducen las ausencias y le permiten avisar si necesita cambiar la hora. Puedes usar
-              el texto de KAI o escribir el tuyo: la fecha, la hora y el enlace se rellenan solos con los de cada llamada.
+              el texto de Jarvis o escribir el tuyo: la fecha, la hora y el enlace se rellenan solos con los de cada llamada.
             </p>
             <div>
               <div className="fu-msg-group">
                 <ToggleRow
                   title="Confirmación al agendar"
-                  description="En cuanto se agenda la llamada, KAI envía un mensaje con el día y la hora (si no lo ha confirmado ya en la propia conversación)."
+                  description="En cuanto se agenda la llamada, Jarvis envía un mensaje con el día y la hora (si no lo ha confirmado ya en la propia conversación)."
                   checked={rem.config.confirmation !== false}
                   onChange={(confirmation) => patchConfig('appointment_reminders', { confirmation })}
                 />
                 {messageEditor('confirmation', rem.enabled && rem.config.confirmation !== false)}
               </div>
               <div className="fu-msg-group">
-                <ToggleRow title="Recordatorio 24 horas antes" description="Un día antes, KAI le recuerda la llamada y le pregunta si le sigue viniendo bien." checked={rem.config.reminder24h !== false} onChange={(reminder24h) => patchConfig('appointment_reminders', { reminder24h })} />
+                <ToggleRow title="Recordatorio 24 horas antes" description="Un día antes, Jarvis le recuerda la llamada y le pregunta si le sigue viniendo bien." checked={rem.config.reminder24h !== false} onChange={(reminder24h) => patchConfig('appointment_reminders', { reminder24h })} />
                 {messageEditor('reminder24h', rem.enabled && rem.config.reminder24h !== false)}
               </div>
               <div className="fu-msg-group">
@@ -737,7 +737,7 @@ export default function FollowUpsTab({ settings, canEdit, onDirtyChange }: TabPr
           {noShow && (
             <>
               <p className="muted small">
-                Cuando marcas una llamada como «No se presentó», KAI espera unos minutos y escribe al lead con amabilidad para buscar otro hueco. Si el lead te escribe antes, no se envía.
+                Cuando marcas una llamada como «No se presentó», Jarvis espera unos minutos y escribe al lead con amabilidad para buscar otro hueco. Si el lead te escribe antes, no se envía.
               </p>
               <Field label="Esperar antes de escribir" htmlFor={ids.noShow} error={errors.delay.no_show_recovery}>
                 <NumInput
@@ -764,7 +764,7 @@ export default function FollowUpsTab({ settings, canEdit, onDirtyChange }: TabPr
           {post && (
             <>
               <p className="muted small">
-                Al terminar cada llamada, KAI te deja un aviso (en la campana de Avisos) para que registres si el lead asistió y cómo fue. Así tu embudo y tus estadísticas se mantienen al día. El lead no recibe nada.
+                Al terminar cada llamada, Jarvis te deja un aviso (en la campana de Avisos) para que registres si el lead asistió y cómo fue. Así tu embudo y tus estadísticas se mantienen al día. El lead no recibe nada.
               </p>
               <Field label="Avisarme tras la hora de fin de la llamada" htmlFor={ids.postCall} error={errors.delay.post_call}>
                 <NumInput

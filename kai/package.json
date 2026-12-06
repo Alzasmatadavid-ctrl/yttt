@@ -2,7 +2,7 @@
   "name": "kai",
   "private": true,
   "version": "0.1.0",
-  "description": "KAI — AI Setter + CRM + Agenda para entrenadores personales",
+  "description": "Jarvis — AI Setter + CRM + Agenda para entrenadores personales",
   "workspaces": [
     "backend",
     "frontend"

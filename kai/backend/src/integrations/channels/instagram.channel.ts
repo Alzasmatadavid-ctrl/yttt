@@ -5,7 +5,7 @@ import { DAYS_7, HOURS_24, type ChannelAdapter } from './types.js';
  * Instagram Messaging API (mensajes directos de una cuenta profesional).
  * Envío: POST /{ig-user-id}/messages con { recipient: { id: IGSID }, message: { text } }.
  * - Con “Instagram Login” el host es graph.instagram.com; con “Facebook Login” es graph.facebook.com.
- * - Ventana estándar de 24 h. Una PERSONA (no KAI) puede responder hasta 7 días usando la etiqueta HUMAN_AGENT,
+ * - Ventana estándar de 24 h. Una PERSONA (no Jarvis) puede responder hasta 7 días usando la etiqueta HUMAN_AGENT,
  *   que requiere el permiso “Human Agent” aprobado por Meta.
  */
 interface SendResponse {

@@ -64,7 +64,7 @@ function CreateBusiness({ onCreated }: { onCreated: () => void }) {
   return (
     <form className="kai-nobiz-create" onSubmit={submit} noValidate>
       <strong className="kai-nobiz-create-title">
-        <Building2 aria-hidden /> Crea tu negocio en KAI
+        <Building2 aria-hidden /> Crea tu negocio en Jarvis
       </strong>
       <Field label="Nombre del negocio" htmlFor={nameId} error={touched ? nameError : null} hint="Si trabajas con tu propio nombre, también puedes usarlo aquí.">
         <Input id={nameId} value={name} maxLength={120} autoFocus placeholder="Ej.: Quema Grasa con Laura" autoComplete="organization" onChange={(e) => setName(e.target.value)} />
@@ -94,7 +94,7 @@ function CreateBusiness({ onCreated }: { onCreated: () => void }) {
           Crear mi negocio
         </Button>
       </div>
-      <p className="xs subtle">Después te guiamos paso a paso para dejar a KAI listo para hablar con tus leads.</p>
+      <p className="xs subtle">Después te guiamos paso a paso para dejar a Jarvis listo para hablar con tus leads.</p>
     </form>
   );
 }
@@ -148,7 +148,7 @@ export default function NoBusiness() {
         </span>
         <h1>Tu cuenta no tiene acceso a ningún negocio</h1>
         <p className="muted">
-          Has entrado como <strong>{me.user.email}</strong>, pero esta cuenta ya no forma parte de ningún negocio de KAI. Suele pasar cuando la persona
+          Has entrado como <strong>{me.user.email}</strong>, pero esta cuenta ya no forma parte de ningún negocio de Jarvis. Suele pasar cuando la persona
           titular del negocio te quita de su equipo.
         </p>
         <ul className="kai-nobiz-list">
@@ -160,7 +160,7 @@ export default function NoBusiness() {
             <strong>¿Crees que es un error?</strong> Pide a la persona titular del negocio que te envíe una invitación nueva desde Ajustes → Equipo.
           </li>
           <li>
-            <strong>¿Quieres usar KAI para tu propio negocio?</strong> Puedes crearlo ahora con esta misma cuenta: pulsa «Crear mi negocio».
+            <strong>¿Quieres usar Jarvis para tu propio negocio?</strong> Puedes crearlo ahora con esta misma cuenta: pulsa «Crear mi negocio».
           </li>
         </ul>
         <CreateBusiness onCreated={() => setCreated(true)} />

@@ -1,5 +1,5 @@
 /*
- * KAI — landing pública.
+ * Jarvis — landing pública.
  * Todas las reglas van bajo .landing para no afectar al resto de la aplicación.
  * La landing es siempre oscura (identidad grafito + volt), aunque el usuario use el tema claro en la app.
  */
@@ -286,7 +286,7 @@
   }
 }
 
-/* ───────────── Flujo animado: Lead → KAI → … → Cliente ───────────── */
+/* ───────────── Flujo animado: Lead → Jarvis → … → Cliente ───────────── */
 .landing .lp-flow {
   position: relative;
   max-width: 1080px;
@@ -1082,7 +1082,7 @@
   }
 }
 
-/* ───────────── KAI juega limpio ───────────── */
+/* ───────────── Jarvis juega limpio ───────────── */
 .landing .lp-fair {
   position: relative;
   overflow: hidden;

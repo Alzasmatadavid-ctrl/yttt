@@ -33,7 +33,7 @@ import {
 
 const appt = makeAppointment(); // miércoles 7/10 a las 18:00 (Madrid); NOW = lunes 5/10, 12:00
 const booked = outbound('¡Hecho! Te apunto para el miércoles 7 a las 18:00.');
-/** Mensaje de KAI con la pregunta de confirm_cancel (como lo guarda el motor: metadata.directive). */
+/** Mensaje de Jarvis con la pregunta de confirm_cancel (como lo guarda el motor: metadata.directive). */
 const askedCancelOrMove = makeMessage({
   direction: 'outbound',
   content: 'Sin problema. ¿Quieres que cancele la llamada de valoración del miércoles 7 a las 18:00 o prefieres que la movamos a otro día?',
@@ -52,7 +52,7 @@ const analyze = (text: string, state: ConversationState = {}, history = [outboun
 
 // ───────────── 1) Respuestas a «¿quieres que cancele la llamada o prefieres moverla?» ─────────────
 
-describe('Tras preguntarle si cancela o mueve la llamada, KAI hace lo que pide', () => {
+describe('Tras preguntarle si cancela o mueve la llamada, Jarvis hace lo que pide', () => {
   it.each(['Cancélala', 'Sí, cancélala por favor', 'Cancelar', 'Sí', 'Sí, por favor', 'Que no, que no quiero hacer la llamada', 'Mejor anúlala'])(
     '«%s» → cancela la llamada',
     (text) => {
@@ -222,24 +222,24 @@ function agentInput(overrides: Partial<AgentTurnInput> = {}): AgentTurnInput {
 
 describe('fitParts', () => {
   const parts = [
-    { key: 'a', options: ['Hola, soy KAI.'] },
+    { key: 'a', options: ['Hola, soy Jarvis.'] },
     { key: 'b', options: ['Texto opcional bastante largo que sobra.', 'Corto.', ''] },
     { key: 'c', options: ['La respuesta completa y detallada.', 'La respuesta.'] },
   ];
 
   it('si cabe, devuelve el mensaje completo', () => {
-    expect(fitParts(parts, ['b', 'c'], 500)).toBe('Hola, soy KAI. Texto opcional bastante largo que sobra. La respuesta completa y detallada.');
+    expect(fitParts(parts, ['b', 'c'], 500)).toBe('Hola, soy Jarvis. Texto opcional bastante largo que sobra. La respuesta completa y detallada.');
   });
 
   it('acorta primero lo menos importante y solo lo necesario', () => {
-    expect(fitParts(parts, ['b', 'c'], 60)).toBe('Hola, soy KAI. Corto. La respuesta completa y detallada.');
-    expect(fitParts(parts, ['b', 'c'], 50)).toBe('Hola, soy KAI. La respuesta completa y detallada.');
-    expect(fitParts(parts, ['b', 'c'], 30)).toBe('Hola, soy KAI. La respuesta.');
+    expect(fitParts(parts, ['b', 'c'], 60)).toBe('Hola, soy Jarvis. Corto. La respuesta completa y detallada.');
+    expect(fitParts(parts, ['b', 'c'], 53)).toBe('Hola, soy Jarvis. La respuesta completa y detallada.');
+    expect(fitParts(parts, ['b', 'c'], 30)).toBe('Hola, soy Jarvis. La respuesta.');
   });
 
   it('un paso [clave, nivel] solo acorta hasta ese nivel; lo demás, en un paso posterior', () => {
-    expect(fitParts(parts, [['b', 1], 'c', 'b'], 50)).toBe('Hola, soy KAI. Corto. La respuesta.');
-    expect(fitParts(parts, [['b', 1], 'c', 'b'], 30)).toBe('Hola, soy KAI. La respuesta.');
+    expect(fitParts(parts, [['b', 1], 'c', 'b'], 50)).toBe('Hola, soy Jarvis. Corto. La respuesta.');
+    expect(fitParts(parts, [['b', 1], 'c', 'b'], 30)).toBe('Hola, soy Jarvis. La respuesta.');
   });
 });
 
@@ -310,7 +310,7 @@ describe('El motor de reglas no supera el máximo del tono aunque junte saludo, 
         expect(out.text.length, out.text).toBeLessThanOrEqual(maxChars);
         // Transparencia: siempre dice que es un asistente automatizado, y sin repetir la presentación.
         expect(out.text).toMatch(/asistente automatizado/);
-        expect((out.text.match(/soy KAI/g) ?? []).length).toBeLessThanOrEqual(1);
+        expect((out.text.match(/soy Jarvis/g) ?? []).length).toBeLessThanOrEqual(1);
         const vctx = makeValidationContext({
           allowedTimes: [SLOT_A, SLOT_B, appt.startsAt],
           allowedPricesCents: [14900],
@@ -339,9 +339,9 @@ describe('El motor de reglas no supera el máximo del tono aunque junte saludo, 
       extraNote: botNote,
       firstMessage: true,
     });
-    expect(out.text).toMatch(/^¡Hola Daniel! Soy KAI, el asistente virtual del equipo de Álex Romero\. /);
+    expect(out.text).toMatch(/^¡Hola Daniel! Soy Jarvis, el asistente virtual del equipo de Álex Romero\. /);
     expect(out.text).toMatch(/asistente automatizado/);
-    expect(out.text).not.toMatch(/soy KAI, el asistente automatizado/);
+    expect(out.text).not.toMatch(/soy Jarvis, el asistente automatizado/);
     expect(out.text.length).toBeLessThanOrEqual(maxChars);
     expect(questionCount(out.text)).toBe(1);
   });
@@ -356,7 +356,7 @@ describe('El motor de reglas no supera el máximo del tono aunque junte saludo, 
 
 // ───────────── 5) Precio repetido: nunca el mismo texto ─────────────
 
-describe('Si vuelve a preguntar el precio, KAI no repite el mismo mensaje', () => {
+describe('Si vuelve a preguntar el precio, Jarvis no repite el mismo mensaje', () => {
   /** Simula varias preguntas de precio seguidas y comprueba que cada respuesta pasa el control de calidad. */
   async function askPriceRepeatedly(directive: Directive, opts: { upcoming?: boolean; priced?: boolean } = {}, times = 3) {
     const biz = makeBusinessContext({ services: [makeService({ name: 'Programa 12 semanas', priceCents: opts.priced === false ? 0 : 19700 })] });

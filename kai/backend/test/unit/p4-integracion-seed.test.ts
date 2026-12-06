@@ -1,7 +1,7 @@
 /*
- * Demo recién creada («npm run db:seed»): con KAI activo, «Pendientes» solo debe mostrar lo que de verdad necesita al
+ * Demo recién creada («npm run db:seed»): con Jarvis activo, «Pendientes» solo debe mostrar lo que de verdad necesita al
  * entrenador (el escalado de Andrés Vidal). Antes, cinco hilos terminaban en un mensaje del lead sin respuesta y la demo
- * parecía un KAI que no contesta («Mensaje sin contestar» en 6 conversaciones).
+ * parecía un Jarvis que no contesta («Mensaje sin contestar» en 6 conversaciones).
  * Se ejecuta el script de verdad, en su propio proceso y con una carpeta temporal de PGlite.
  */
 import { spawn } from 'node:child_process';

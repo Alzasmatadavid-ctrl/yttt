@@ -1,4 +1,4 @@
-/* Pestaña «Servicio y precio»: servicios que ofrece el entrenador y cuándo da KAI el precio. */
+/* Pestaña «Servicio y precio»: servicios que ofrece el entrenador y cuándo da Jarvis el precio. */
 import { useId, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BadgeEuro, MessageCircleQuestion, Package, Pencil, Plus, Power, Star, Trash2 } from 'lucide-react';
@@ -143,7 +143,7 @@ function ServiceModal({ service, isFirst, currency, onClose }: { service: Servic
         <Field label="Nombre del servicio" htmlFor={ids.name} error={show('name')}>
           <Input id={ids.name} value={form.name} maxLength={120} placeholder="Ej.: Asesoría online de 12 semanas" onChange={(e) => set('name', e.target.value)} />
         </Field>
-        <Field label="Descripción (opcional)" htmlFor={ids.description} error={show('description')} hint="Explica en una o dos frases en qué consiste. KAI lo usará para describirlo.">
+        <Field label="Descripción (opcional)" htmlFor={ids.description} error={show('description')} hint="Explica en una o dos frases en qué consiste. Jarvis lo usará para describirlo.">
           <Textarea id={ids.description} rows={3} value={form.description} maxLength={1000} onChange={(e) => set('description', e.target.value)} />
           <CharCount value={form.description} max={1000} />
         </Field>
@@ -169,7 +169,7 @@ function ServiceModal({ service, isFirst, currency, onClose }: { service: Servic
           <div className="setter-toggle-row">
             <div>
               <strong>Servicio principal</strong>
-              <p className="muted small">Es el que KAI menciona primero cuando le preguntan por precios. Solo puede haber uno.</p>
+              <p className="muted small">Es el que Jarvis menciona primero cuando le preguntan por precios. Solo puede haber uno.</p>
             </div>
             <Switch
               checked={form.isPrimary}
@@ -182,7 +182,7 @@ function ServiceModal({ service, isFirst, currency, onClose }: { service: Servic
           <div className="setter-toggle-row">
             <div>
               <strong>Activo</strong>
-              <p className="muted small">Si lo desactivas, KAI deja de ofrecerlo, pero lo conservas para más adelante.</p>
+              <p className="muted small">Si lo desactivas, Jarvis deja de ofrecerlo, pero lo conservas para más adelante.</p>
             </div>
             <Switch checked={form.isActive} onChange={(v) => set('isActive', v)} label={<span className="sr-only">Servicio activo</span>} />
           </div>
@@ -211,7 +211,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
   const quick = useMutation({
     mutationFn: ({ service, patch }: { service: Service; patch: Partial<ServiceBody> }) => api.patch(`/settings/services/${service.id}`, { ...toBody(service), ...patch }),
     onSuccess: (_d, { patch }) => {
-      toast(patch.isPrimary ? 'Servicio principal actualizado' : patch.isActive === false ? 'Servicio desactivado: KAI dejará de ofrecerlo' : 'Servicio activado');
+      toast(patch.isPrimary ? 'Servicio principal actualizado' : patch.isActive === false ? 'Servicio desactivado: Jarvis dejará de ofrecerlo' : 'Servicio activado');
       refresh();
     },
     onError: (e) => toast(errorText(e), 'error'),
@@ -241,7 +241,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
   return (
     <>
       <p className="setter-lead">
-        Estos son los servicios que KAI conoce. Cuando un lead pregunta qué ofreces o cuánto cuesta, KAI usa exclusivamente esta información: nunca inventa precios, descuentos ni condiciones.
+        Estos son los servicios que Jarvis conoce. Cuando un lead pregunta qué ofreces o cuánto cuesta, Jarvis usa exclusivamente esta información: nunca inventa precios, descuentos ni condiciones.
       </p>
 
       <Card
@@ -259,7 +259,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
           <EmptyState
             icon={Package}
             title="Aún no tienes servicios"
-            description="Añade al menos tu servicio principal con su precio. Mientras no haya ninguno, si un lead pregunta el precio, KAI le dirá que lo concretas tú en la llamada."
+            description="Añade al menos tu servicio principal con su precio. Mientras no haya ninguno, si un lead pregunta el precio, Jarvis le dirá que lo concretas tú en la llamada."
             action={
               canEdit ? (
                 <Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>
@@ -270,8 +270,8 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
           />
         ) : (
           <div className="col gap-12">
-            {active.length === 0 && <Callout tone="warning">No tienes ningún servicio activo. Si un lead pregunta el precio, KAI le dirá que lo concretas tú en la llamada (sin inventar cifras).</Callout>}
-            {active.length > 0 && !hasPrimaryActive && <Callout tone="info">Ninguno de tus servicios activos está marcado como principal. Marca uno para que KAI sepa cuál ofrecer primero.</Callout>}
+            {active.length === 0 && <Callout tone="warning">No tienes ningún servicio activo. Si un lead pregunta el precio, Jarvis le dirá que lo concretas tú en la llamada (sin inventar cifras).</Callout>}
+            {active.length > 0 && !hasPrimaryActive && <Callout tone="info">Ninguno de tus servicios activos está marcado como principal. Marca uno para que Jarvis sepa cuál ofrecer primero.</Callout>}
             <div className="setter-list">
               {services.map((s) => (
                 <div key={s.id} className={`setter-item ${s.isActive ? '' : 'is-off'}`}>
@@ -287,7 +287,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
                             <Star aria-hidden /> Principal
                           </span>
                         )}
-                        {!s.isActive && <span className="badge">Inactivo: KAI no lo ofrece</span>}
+                        {!s.isActive && <span className="badge">Inactivo: Jarvis no lo ofrece</span>}
                       </div>
                       <div className="small mt-4">
                         <strong className="tnum">{money(s.priceCents, s.currency)}</strong> <span className="muted">{periodText(s.billingPeriod)}</span>
@@ -331,7 +331,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
         )}
       </Card>
 
-      <Card title="¿Cuándo da KAI el precio?" icon={MessageCircleQuestion}>
+      <Card title="¿Cuándo da Jarvis el precio?" icon={MessageCircleQuestion}>
         <OptionCards
           label="Política de precio"
           value={draft.pricePolicy}
@@ -343,18 +343,18 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
               badge: 'Recomendado',
               description: (
                 <>
-                  Si un lead pregunta el precio nada más empezar, KAI primero le hace una pregunta para entender su situación y recomendarle lo adecuado. Por ejemplo: «Claro. Antes de decirte qué opción tendría sentido para ti, quiero entender un poco tu situación para no recomendarte algo que no encaje». Si vuelve a preguntar, o si KAI ya conoce lo esencial de su caso, se lo da siempre: nunca lo oculta.
+                  Si un lead pregunta el precio nada más empezar, Jarvis primero le hace una pregunta para entender su situación y recomendarle lo adecuado. Por ejemplo: «Claro. Antes de decirte qué opción tendría sentido para ti, quiero entender un poco tu situación para no recomendarte algo que no encaje». Si vuelve a preguntar, o si Jarvis ya conoce lo esencial de su caso, se lo da siempre: nunca lo oculta.
                 </>
               ),
             },
             {
               value: 'share_directly',
               title: 'Da el precio directamente',
-              description: 'En cuanto un lead pregunta, KAI le dice el precio con claridad (importe, periodicidad y lo que incluye) y después sigue la conversación con una pregunta.',
+              description: 'En cuanto un lead pregunta, Jarvis le dice el precio con claridad (importe, periodicidad y lo que incluye) y después sigue la conversación con una pregunta.',
             },
           ]}
         />
-        <p className="subtle xs mt-12">En ambos casos KAI usa solo los precios de tus servicios activos y nunca ofrece descuentos por su cuenta.</p>
+        <p className="subtle xs mt-12">En ambos casos Jarvis usa solo los precios de tus servicios activos y nunca ofrece descuentos por su cuenta.</p>
       </Card>
 
       <SaveBar dirty={dirty} saving={savePolicy.isPending} canEdit={canEdit} onDiscard={reset} onSave={() => savePolicy.mutate()} saveLabel="Guardar política de precio" />
@@ -367,7 +367,7 @@ export default function ServicesTab({ settings, canEdit, onDirtyChange }: TabPro
         message={
           deleting ? (
             <>
-              Vas a eliminar «{deleting.name}». KAI dejará de ofrecerlo y no se puede deshacer.
+              Vas a eliminar «{deleting.name}». Jarvis dejará de ofrecerlo y no se puede deshacer.
               {deleting.isPrimary && services.length > 1 ? ' Era tu servicio principal: después marca otro como principal.' : ''} Si solo quieres dejar de ofrecerlo por un tiempo, mejor desactívalo.
             </>
           ) : (

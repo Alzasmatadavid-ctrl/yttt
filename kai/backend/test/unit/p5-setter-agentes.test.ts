@@ -70,13 +70,13 @@ function agentInput(overrides: Partial<AgentTurnInput> = {}): AgentTurnInput {
 
 const say = (overrides: Partial<AgentTurnInput>) => new RuleBasedSetterAgent().respond(agentInput(overrides)).then((o) => o.text);
 
-/** ¿Lo rechazaría el control de calidad por repetir uno de los 4 últimos mensajes de KAI? */
+/** ¿Lo rechazaría el control de calidad por repetir uno de los 4 últimos mensajes de Jarvis? */
 function repeatsRecent(text: string, history: MessageRow[]) {
   const recent = history.filter((m) => m.direction === 'outbound').slice(-4).map((m) => normalize(m.content));
   return recent.includes(normalize(text));
 }
 
-/** Conversación en bucle: el lead escribe lo mismo varias veces y KAI responde con la misma directiva. */
+/** Conversación en bucle: el lead escribe lo mismo varias veces y Jarvis responde con la misma directiva. */
 async function loop(leadSays: string[], build: (history: MessageRow[], turn: number) => Partial<AgentTurnInput>, start: MessageRow[] = [outbound('Hola, ¿qué tal?')]) {
   const history = [...start];
   const replies: string[] = [];

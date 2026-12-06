@@ -33,7 +33,7 @@ const DEFS: Record<MetaChannel, ChannelDef> = {
     logo: <WhatsAppIcon size={22} />,
     description: (
       <>
-        KAI lee y responde los mensajes que llegan a tu número de WhatsApp Business. También puede escribir primero a los leads nuevos usando
+        Jarvis lee y responde los mensajes que llegan a tu número de WhatsApp Business. También puede escribir primero a los leads nuevos usando
         plantillas aprobadas por Meta (más abajo te explicamos qué son).
       </>
     ),
@@ -43,7 +43,7 @@ const DEFS: Record<MetaChannel, ChannelDef> = {
     tokenHint: 'Usa un token permanente de un «usuario del sistema» (en la guía te explicamos cómo crearlo). El temporal caduca en 24 horas.',
     activityLabel: 'Último mensaje recibido',
     disconnectMessage:
-      'KAI dejará de recibir y de enviar mensajes por este número de WhatsApp. Tus leads y conversaciones no se borran y podrás volver a conectarlo cuando quieras.',
+      'Jarvis dejará de recibir y de enviar mensajes por este número de WhatsApp. Tus leads y conversaciones no se borran y podrás volver a conectarlo cuando quieras.',
   },
   instagram: {
     key: 'instagram',
@@ -52,17 +52,17 @@ const DEFS: Record<MetaChannel, ChannelDef> = {
     logo: <InstagramIcon size={22} />,
     description: (
       <>
-        KAI contesta los mensajes directos que llegan a tu cuenta de Instagram. Tu cuenta tiene que ser <strong>profesional</strong> (de empresa o de
+        Jarvis contesta los mensajes directos que llegan a tu cuenta de Instagram. Tu cuenta tiene que ser <strong>profesional</strong> (de empresa o de
         creador).
       </>
     ),
     idLabel: 'ID de la cuenta profesional de Instagram',
-    idHint: 'Es un número largo que aparece junto a tu cuenta en el panel de la app de Meta de KAI. No es tu nombre de usuario.',
+    idHint: 'Es un número largo que aparece junto a tu cuenta en el panel de la app de Meta de Jarvis. No es tu nombre de usuario.',
     idPlaceholder: 'Ej.: 17841400000000000',
-    tokenHint: 'El token de acceso que generas en la app de Meta de KAI para tu cuenta de Instagram. Suele caducar pasados unos 60 días: cuando caduque, genera otro y pégalo con «Editar datos».',
+    tokenHint: 'El token de acceso que generas en la app de Meta de Jarvis para tu cuenta de Instagram. Suele caducar pasados unos 60 días: cuando caduque, genera otro y pégalo con «Editar datos».',
     activityLabel: 'Último mensaje recibido',
     disconnectMessage:
-      'KAI dejará de recibir y de contestar los mensajes directos de esta cuenta de Instagram. Tus leads y conversaciones no se borran y podrás volver a conectarla cuando quieras.',
+      'Jarvis dejará de recibir y de contestar los mensajes directos de esta cuenta de Instagram. Tus leads y conversaciones no se borran y podrás volver a conectarla cuando quieras.',
   },
   meta_lead_ads: {
     key: 'meta_lead_ads',
@@ -71,8 +71,8 @@ const DEFS: Record<MetaChannel, ChannelDef> = {
     logo: <Megaphone />,
     description: (
       <>
-        Si haces anuncios con formulario (la persona deja sus datos sin salir de Facebook o Instagram), cada contacto entra solo en KAI al momento y
-        KAI puede escribirle por WhatsApp.
+        Si haces anuncios con formulario (la persona deja sus datos sin salir de Facebook o Instagram), cada contacto entra solo en Jarvis al momento y
+        Jarvis puede escribirle por WhatsApp.
       </>
     ),
     idLabel: 'ID de la página de Facebook',
@@ -81,7 +81,7 @@ const DEFS: Record<MetaChannel, ChannelDef> = {
     tokenHint: 'Un token de página con los permisos leads_retrieval, pages_manage_metadata, pages_show_list y pages_read_engagement.',
     activityLabel: 'Último lead recibido',
     disconnectMessage:
-      'Los contactos de tus anuncios con formulario dejarán de entrar en KAI. Los leads que ya tienes no se borran y podrás volver a conectarlo cuando quieras.',
+      'Los contactos de tus anuncios con formulario dejarán de entrar en Jarvis. Los leads que ya tienes no se borran y podrás volver a conectarlo cuando quieras.',
   },
 };
 
@@ -184,8 +184,8 @@ function ConnectChannelModal({ def, existing, onClose }: { def: ChannelDef; exis
       >
         <p className="muted small">
           {existing
-            ? 'Si pegas un token, KAI lo comprueba con Meta antes de guardarlo. Si solo quieres cambiar el nombre visible, deja el token vacío.'
-            : 'Al pulsar «Conectar», KAI comprueba con Meta que los datos son correctos antes de guardarlos.'}{' '}
+            ? 'Si pegas un token, Jarvis lo comprueba con Meta antes de guardarlo. Si solo quieres cambiar el nombre visible, deja el token vacío.'
+            : 'Al pulsar «Conectar», Jarvis comprueba con Meta que los datos son correctos antes de guardarlos.'}{' '}
           Si no sabes de dónde sacarlos, cierra esta ventana y abre «Cómo conseguir estos datos» en la tarjeta de {def.title}.
         </p>
         <Field label={def.idLabel} htmlFor={idId} hint={def.idHint} error={touched ? idError : null}>
@@ -199,7 +199,7 @@ function ConnectChannelModal({ def, existing, onClose }: { def: ChannelDef; exis
           htmlFor={tokenId}
           hint={
             existing ? (
-              <>Por seguridad, KAI nunca muestra el token guardado. Pega uno nuevo solo si el anterior ha caducado o quieres cambiarlo. {def.tokenHint}</>
+              <>Por seguridad, Jarvis nunca muestra el token guardado. Pega uno nuevo solo si el anterior ha caducado o quieres cambiarlo. {def.tokenHint}</>
             ) : (
               def.tokenHint
             )
@@ -227,7 +227,7 @@ function ConnectChannelModal({ def, existing, onClose }: { def: ChannelDef; exis
             <ApiHostPicker value={apiHost} onChange={setApiHost} />
           </Field>
         )}
-        <Field label="Nombre visible (opcional)" htmlFor={nameId} hint="Solo para reconocerlo en KAI. Si lo dejas vacío, usaremos el nombre que nos dé Meta.">
+        <Field label="Nombre visible (opcional)" htmlFor={nameId} hint="Solo para reconocerlo en Jarvis. Si lo dejas vacío, usaremos el nombre que nos dé Meta.">
           <Input id={nameId} maxLength={120} placeholder={def.key === 'meta_lead_ads' ? 'Ej.: Página de mi estudio' : 'Ej.: WhatsApp del estudio'} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
         </Field>
         {TEST_MODE_AVAILABLE && !onlyRename && (
@@ -249,7 +249,7 @@ function ApiHostPicker({ value, onChange }: { value: NonNullable<ChannelConfig['
     {
       value: 'graph.instagram.com',
       title: 'Inicio de sesión con Instagram (recomendado)',
-      text: 'Generaste el token en la app de Meta de KAI, en Instagram → «Configuración de la API con inicio de sesión de Instagram».',
+      text: 'Generaste el token en la app de Meta de Jarvis, en Instagram → «Configuración de la API con inicio de sesión de Instagram».',
     },
     {
       value: 'graph.facebook.com',
@@ -278,7 +278,7 @@ const TEMPLATE_SLOTS: { key: TemplateKey; label: string; when: string; vars: str
   {
     key: 'firstContact',
     label: 'Primer contacto',
-    when: 'Cuando entra un lead nuevo (de tu web o de un anuncio) y KAI le escribe primero.',
+    when: 'Cuando entra un lead nuevo (de tu web o de un anuncio) y Jarvis le escribe primero.',
     vars: '{{1}} = nombre del lead',
     example: 'Hola {{1}}, gracias por dejarnos tus datos. ¿Te cuento por aquí cómo podemos ayudarte?',
   },
@@ -299,7 +299,7 @@ const TEMPLATE_SLOTS: { key: TemplateKey; label: string; when: string; vars: str
   {
     key: 'noShow',
     label: 'No-show (no se presentó)',
-    when: 'Cuando el lead no se conecta a la llamada y KAI intenta recuperarlo.',
+    when: 'Cuando el lead no se conecta a la llamada y Jarvis intenta recuperarlo.',
     vars: '{{1}} = nombre del lead',
     example: 'Hola {{1}}, hoy no hemos podido hablar. ¿Quieres que busquemos otro hueco?',
   },
@@ -395,10 +395,10 @@ function WhatsAppSettings({ row, canManage }: { row: ChannelRow; canManage: bool
       <Callout tone="info" icon={Info}>
         <strong>La regla de las 24 horas de WhatsApp.</strong> WhatsApp solo deja enviar mensajes libres durante las 24 horas siguientes al último mensaje
         del lead. Fuera de ese plazo, o para escribir tú primero a alguien que aún no te ha escrito, solo se pueden enviar <strong>plantillas</strong>:
-        mensajes que creas en WhatsApp Manager y que Meta revisa y aprueba antes. Si falta una plantilla, KAI no podrá enviar ese mensaje y te avisará.
+        mensajes que creas en WhatsApp Manager y que Meta revisa y aprueba antes. Si falta una plantilla, Jarvis no podrá enviar ese mensaje y te avisará.
       </Callout>
       <div className="intg-vars small">
-        <strong>Variables:</strong> en el texto de la plantilla escribe <code className="code-inline">{'{{1}}'}</code> donde quieras el nombre del lead (KAI lo
+        <strong>Variables:</strong> en el texto de la plantilla escribe <code className="code-inline">{'{{1}}'}</code> donde quieras el nombre del lead (Jarvis lo
         rellena solo; si no sabe su nombre, pone un 👋 y el lead lee «Hola 👋, …»). En la plantilla de recordatorio añade también <code className="code-inline">{'{{2}}'}</code> para la fecha y hora de la llamada. Usa
         exactamente esas variables: si la plantilla tiene otras, WhatsApp rechazará el envío.
       </div>
@@ -504,11 +504,11 @@ function InstagramSettings({ row, canManage }: { row: ChannelRow; canManage: boo
       )}
       <Callout tone="info">
         <strong>Plazo para responder en Instagram.</strong> Instagram solo deja contestar durante las 24 horas siguientes al último mensaje del lead y no admite
-        plantillas, así que KAI no puede escribir pasado ese plazo. Una persona de tu equipo sí puede responder hasta 7 días después si Meta ha aprobado a tu
+        plantillas, así que Jarvis no puede escribir pasado ese plazo. Una persona de tu equipo sí puede responder hasta 7 días después si Meta ha aprobado a tu
         app el permiso «Human Agent» (agente humano).
       </Callout>
       <p className="xs subtle">
-        Si contestas tú desde la app de Instagram, KAI lo detecta y se pausa en esa conversación para no pisarte.
+        Si contestas tú desde la app de Instagram, Jarvis lo detecta y se pausa en esa conversación para no pisarte.
       </p>
     </div>
   );
@@ -535,13 +535,13 @@ function LeadAdsSettings({ row, whatsapp, canManage }: { row: ChannelRow; whatsa
   });
   const hasFirstTemplate = Boolean(whatsapp?.config.templates?.firstContact?.name);
   const options: { value: 'whatsapp' | 'none'; title: string; text: string }[] = [
-    { value: 'whatsapp', title: 'Escribirle por WhatsApp (recomendado)', text: 'KAI le envía un primer mensaje por WhatsApp en cuanto deja sus datos.' },
-    { value: 'none', title: 'Solo guardarlo en KAI', text: 'El lead entra en tu CRM, pero nadie le escribe automáticamente.' },
+    { value: 'whatsapp', title: 'Escribirle por WhatsApp (recomendado)', text: 'Jarvis le envía un primer mensaje por WhatsApp en cuanto deja sus datos.' },
+    { value: 'none', title: 'Solo guardarlo en Jarvis', text: 'El lead entra en tu CRM, pero nadie le escribe automáticamente.' },
   ];
 
   return (
     <div className="intg-sub">
-      <h3>¿Qué hace KAI cuando entra un lead de un anuncio?</h3>
+      <h3>¿Qué hace Jarvis cuando entra un lead de un anuncio?</h3>
       <div className="option-grid" role="group" aria-label="Primer contacto con los leads de anuncios">
         {options.map((o) => (
           <button key={o.value} type="button" className="option" aria-pressed={channel === o.value} disabled={!canManage} onClick={() => setChannel(o.value)}>
@@ -553,14 +553,14 @@ function LeadAdsSettings({ row, whatsapp, canManage }: { row: ChannelRow; whatsa
       {channel === 'whatsapp' && (
         <>
           <p className="small muted">
-            Como el lead todavía no te ha escrito, WhatsApp solo permite que el primer mensaje sea una <strong>plantilla aprobada</strong>: KAI usará tu
+            Como el lead todavía no te ha escrito, WhatsApp solo permite que el primer mensaje sea una <strong>plantilla aprobada</strong>: Jarvis usará tu
             plantilla de «Primer contacto». Además, el formulario del anuncio tiene que pedir el teléfono.
           </p>
           {!whatsapp ? (
-            <Callout tone="warning">No tienes WhatsApp conectado. Hasta que lo conectes, los leads de tus anuncios se guardarán en KAI sin escribirles.</Callout>
+            <Callout tone="warning">No tienes WhatsApp conectado. Hasta que lo conectes, los leads de tus anuncios se guardarán en Jarvis sin escribirles.</Callout>
           ) : !hasFirstTemplate ? (
             <Callout tone="warning">
-              Falta la plantilla de «Primer contacto» en la tarjeta de WhatsApp. Sin ella, KAI no podrá escribir a estos leads y te avisará.
+              Falta la plantilla de «Primer contacto» en la tarjeta de WhatsApp. Sin ella, Jarvis no podrá escribir a estos leads y te avisará.
             </Callout>
           ) : null}
         </>
@@ -599,45 +599,45 @@ function LeadAdsSettings({ row, whatsapp, canManage }: { row: ChannelRow; whatsa
 // ───────────── Guías ─────────────
 
 /**
- * KAI usa UNA sola app de Meta (la que configura quien administra KAI, con META_APP_ID y META_APP_SECRET): Meta firma
+ * Jarvis usa UNA sola app de Meta (la que configura quien administra Jarvis, con META_APP_ID y META_APP_SECRET): Meta firma
  * cada aviso con el secreto de la app del token, así que con un token de otra app no llegaría ningún mensaje (el
- * servidor lo rechaza al conectar). El entrenador no crea ninguna app ni configura webhooks: KAI suscribe sola cada
+ * servidor lo rechaza al conectar). El entrenador no crea ninguna app ni configura webhooks: Jarvis suscribe sola cada
  * cuenta al conectarla.
  */
 function KaiAppNote({ appId }: { appId: string | null }) {
   return (
     <Callout tone="info" icon={Info}>
-      <strong>No crees ninguna app de Meta ni configures ningún webhook.</strong> KAI recibe tus mensajes a través de su propia app de Meta
+      <strong>No crees ninguna app de Meta ni configures ningún webhook.</strong> Jarvis recibe tus mensajes a través de su propia app de Meta
       {appId ? (
         <>
           {' '}
           (identificador <code className="code-inline">{appId}</code>)
         </>
       ) : null}
-      , que configura una sola vez quien administra KAI. Genera siempre los tokens eligiendo esa app: si usas otra, KAI no aceptará el token, porque no te
+      , que configura una sola vez quien administra Jarvis. Genera siempre los tokens eligiendo esa app: si usas otra, Jarvis no aceptará el token, porque no te
       llegaría ningún mensaje.
     </Callout>
   );
 }
 
-/** Paso común: acceso a la app de Meta de KAI. */
+/** Paso común: acceso a la app de Meta de Jarvis. */
 function KaiAppAccessStep({ appId, business }: { appId: string | null; business?: boolean }) {
   return (
     <>
-      <h4 className="intg-guide-h">1. Consigue acceso a la app de Meta de KAI</h4>
+      <h4 className="intg-guide-h">1. Consigue acceso a la app de Meta de Jarvis</h4>
       <Steps>
         <li>
-          Pide a quien administra KAI que te añada como <UiLabel>Desarrollador</UiLabel> de la app de Meta de KAI{appId ? <> ({appId})</> : null}. Te
+          Pide a quien administra Jarvis que te añada como <UiLabel>Desarrollador</UiLabel> de la app de Meta de Jarvis{appId ? <> ({appId})</> : null}. Te
           llegará una invitación: acéptala en <ExtLink href="https://developers.facebook.com/requests">Meta for Developers → Solicitudes</ExtLink>.
         </li>
         {business && (
           <li>
             Pídele también que comparta la app con tu portfolio empresarial (tu cuenta de Business Manager). Para eso necesita su identificador: lo ves en{' '}
             <ExtLink href="https://business.facebook.com/settings/info">Configuración del negocio → Información del negocio</ExtLink>. Cuando lo haga, la app
-            de KAI aparecerá en <UiLabel>Configuración del negocio</UiLabel> → <UiLabel>Cuentas</UiLabel> → <UiLabel>Apps</UiLabel>.
+            de Jarvis aparecerá en <UiLabel>Configuración del negocio</UiLabel> → <UiLabel>Cuentas</UiLabel> → <UiLabel>Apps</UiLabel>.
           </li>
         )}
-        <li>Si administras tú KAI, la app es la que creaste al configurarlo: sáltate este paso.</li>
+        <li>Si administras tú Jarvis, la app es la que creaste al configurarlo: sáltate este paso.</li>
       </Steps>
     </>
   );
@@ -652,7 +652,7 @@ function WhatsAppGuide({ appId }: { appId: string | null }) {
       <h4 className="intg-guide-h">2. Añade tu número y copia su identificador</h4>
       <Steps>
         <li>
-          Entra en <ExtLink href="https://developers.facebook.com/apps">Meta for Developers</ExtLink>, abre la app de KAI y, en el menú de la izquierda, ve
+          Entra en <ExtLink href="https://developers.facebook.com/apps">Meta for Developers</ExtLink>, abre la app de Jarvis y, en el menú de la izquierda, ve
           a <UiLabel>WhatsApp</UiLabel> → <UiLabel>Configuración de la API</UiLabel> (API Setup).
         </li>
         <li>
@@ -661,32 +661,32 @@ function WhatsAppGuide({ appId }: { appId: string | null }) {
         </li>
         <li>
           Elige tu número en el desplegable: justo debajo verás <UiLabel>Identificador del número de teléfono</UiLabel> (Phone number ID). Ese es el número
-          que tienes que pegar en KAI. <strong>No es tu número de teléfono.</strong>
+          que tienes que pegar en Jarvis. <strong>No es tu número de teléfono.</strong>
         </li>
       </Steps>
       <h4 className="intg-guide-h">3. Crea un token permanente</h4>
       <p className="small muted">
-        El token que aparece en «Configuración de la API» es temporal y caduca en 24 horas. Para que KAI funcione siempre, crea uno permanente con un
+        El token que aparece en «Configuración de la API» es temporal y caduca en 24 horas. Para que Jarvis funcione siempre, crea uno permanente con un
         «usuario del sistema» (un usuario especial para aplicaciones, no una persona):
       </p>
       <Steps>
         <li>
           Entra en <ExtLink href="https://business.facebook.com/settings/system-users">Configuración del negocio → Usuarios del sistema</ExtLink> y pulsa{' '}
-          <UiLabel>Añadir</UiLabel>. Ponle un nombre (por ejemplo, KAI) y el rol <UiLabel>Administrador</UiLabel>.
+          <UiLabel>Añadir</UiLabel>. Ponle un nombre (por ejemplo, Jarvis) y el rol <UiLabel>Administrador</UiLabel>.
         </li>
         <li>
-          Con ese usuario seleccionado, pulsa <UiLabel>Asignar activos</UiLabel>: en <UiLabel>Apps</UiLabel> elige la app de KAI y en{' '}
+          Con ese usuario seleccionado, pulsa <UiLabel>Asignar activos</UiLabel>: en <UiLabel>Apps</UiLabel> elige la app de Jarvis y en{' '}
           <UiLabel>Cuentas de WhatsApp</UiLabel> tu cuenta, ambas con control total.
         </li>
         <li>
-          Pulsa <UiLabel>Generar nuevo token</UiLabel>, elige la app de KAI, en caducidad marca <UiLabel>Nunca</UiLabel> y activa estos permisos:{' '}
+          Pulsa <UiLabel>Generar nuevo token</UiLabel>, elige la app de Jarvis, en caducidad marca <UiLabel>Nunca</UiLabel> y activa estos permisos:{' '}
           <code className="code-inline">whatsapp_business_messaging</code> y <code className="code-inline">whatsapp_business_management</code>.
         </li>
-        <li>Copia el token (empieza por «EAA…») y pégalo en KAI. Meta solo lo enseña una vez: si lo pierdes, genera otro.</li>
+        <li>Copia el token (empieza por «EAA…») y pégalo en Jarvis. Meta solo lo enseña una vez: si lo pierdes, genera otro.</li>
       </Steps>
       <h4 className="intg-guide-h">4. Conecta</h4>
       <p className="small muted">
-        Pulsa «Conectar WhatsApp Business» y pega el identificador y el token. KAI comprueba con Meta que son correctos y que el token es de su app, y activa
+        Pulsa «Conectar WhatsApp Business» y pega el identificador y el token. Jarvis comprueba con Meta que son correctos y que el token es de su app, y activa
         él mismo los avisos de tus mensajes. No tienes que configurar ningún webhook.
       </p>
     </Guide>
@@ -710,10 +710,10 @@ function InstagramGuide({ appId }: { appId: string | null }) {
           mensajes directos.
         </li>
       </Steps>
-      <h4 className="intg-guide-h">3. Conecta tu cuenta en la app de KAI</h4>
+      <h4 className="intg-guide-h">3. Conecta tu cuenta en la app de Jarvis</h4>
       <Steps>
         <li>
-          Entra en <ExtLink href="https://developers.facebook.com/apps">Meta for Developers</ExtLink>, abre la app de KAI y ve a <UiLabel>Instagram</UiLabel>{' '}
+          Entra en <ExtLink href="https://developers.facebook.com/apps">Meta for Developers</ExtLink>, abre la app de Jarvis y ve a <UiLabel>Instagram</UiLabel>{' '}
           → <UiLabel>Configuración de la API con inicio de sesión de Instagram</UiLabel> (API setup with Instagram login).
         </li>
         <li>
@@ -721,17 +721,17 @@ function InstagramGuide({ appId }: { appId: string | null }) {
           permisos <code className="code-inline">instagram_business_basic</code> e <code className="code-inline">instagram_business_manage_messages</code>.
         </li>
         <li>
-          Junto a tu cuenta aparecerá un número largo: es el <strong>ID de la cuenta profesional</strong>. Cópialo en KAI.
+          Junto a tu cuenta aparecerá un número largo: es el <strong>ID de la cuenta profesional</strong>. Cópialo en Jarvis.
         </li>
         <li>
-          Pulsa <UiLabel>Generar token</UiLabel>, copia el token y pégalo en KAI. En «¿Cómo has creado el token?» elige{' '}
+          Pulsa <UiLabel>Generar token</UiLabel>, copia el token y pégalo en Jarvis. En «¿Cómo has creado el token?» elige{' '}
           <strong>Inicio de sesión con Instagram (recomendado)</strong>.
         </li>
       </Steps>
       <p className="small muted">
-        Al conectar, KAI activa él mismo los avisos de tus mensajes: no tienes que configurar ningún webhook. ¿Usas el método antiguo, con tu Instagram
+        Al conectar, Jarvis activa él mismo los avisos de tus mensajes: no tienes que configurar ningún webhook. ¿Usas el método antiguo, con tu Instagram
         vinculado a una página de Facebook y un token de Facebook? Entonces elige <strong>Inicio de sesión con Facebook</strong> (
-        <code className="code-inline">graph.facebook.com</code>) al conectar y pide a quien administra KAI que active los avisos de mensajes de tu página.
+        <code className="code-inline">graph.facebook.com</code>) al conectar y pide a quien administra Jarvis que active los avisos de mensajes de tu página.
       </p>
     </Guide>
   );
@@ -753,7 +753,7 @@ function LeadAdsGuide({ appId }: { appId: string | null }) {
           desarrolladores; no hace falta saber programar).
         </li>
         <li>
-          A la derecha, en <UiLabel>Meta App</UiLabel>, elige la app de KAI. En <UiLabel>Permissions</UiLabel> añade:{' '}
+          A la derecha, en <UiLabel>Meta App</UiLabel>, elige la app de Jarvis. En <UiLabel>Permissions</UiLabel> añade:{' '}
           <code className="code-inline">leads_retrieval</code>, <code className="code-inline">pages_manage_metadata</code>,{' '}
           <code className="code-inline">pages_show_list</code> y <code className="code-inline">pages_read_engagement</code>.
         </li>
@@ -773,18 +773,18 @@ function LeadAdsGuide({ appId }: { appId: string | null }) {
         </li>
         <li>
           En la respuesta busca tu página: su <code className="code-inline">id</code> es el <strong>ID de la página</strong> y su{' '}
-          <code className="code-inline">access_token</code> es el <strong>token de página</strong>. Copia ambos en KAI.
+          <code className="code-inline">access_token</code> es el <strong>token de página</strong>. Copia ambos en Jarvis.
         </li>
       </Steps>
       <h4 className="intg-guide-h">4. Conecta</h4>
       <Steps>
         <li>
-          Pulsa «Conectar Meta Lead Ads» y pega el ID de la página y el token. KAI comprueba que el token es de su app y suscribe tu página para recibir los
+          Pulsa «Conectar Meta Lead Ads» y pega el ID de la página y el token. Jarvis comprueba que el token es de su app y suscribe tu página para recibir los
           contactos de tus anuncios. No tienes que configurar ningún webhook.
         </li>
         <li>
           Si en tu Business Manager tienes restringido el acceso a los clientes potenciales (<UiLabel>Configuración del negocio</UiLabel> →{' '}
-          <UiLabel>Integraciones</UiLabel> → <UiLabel>Acceso a clientes potenciales</UiLabel>), da acceso también a la app de KAI.
+          <UiLabel>Integraciones</UiLabel> → <UiLabel>Acceso a clientes potenciales</UiLabel>), da acceso también a la app de Jarvis.
         </li>
       </Steps>
     </Guide>
@@ -920,18 +920,18 @@ function MetaWebhookCard({ data }: { data: IntegrationsResponse }) {
     <Card title="Webhook de Meta" icon={Webhook}>
       <div className="col gap-12">
         <p className="small muted">
-          Un <strong>webhook</strong> es la dirección a la que Meta avisa a KAI cada vez que llega un mensaje o un lead. Lo configura{' '}
-          <strong>una sola vez quien administra KAI</strong>, en la app de Meta de KAI, y sirve para todos los negocios y los tres canales. Si no administras
-          KAI, no tienes que hacer nada aquí: al conectar cada canal, KAI se suscribe solo.
+          Un <strong>webhook</strong> es la dirección a la que Meta avisa a Jarvis cada vez que llega un mensaje o un lead. Lo configura{' '}
+          <strong>una sola vez quien administra Jarvis</strong>, en la app de Meta de Jarvis, y sirve para todos los negocios y los tres canales. Si no administras
+          Jarvis, no tienes que hacer nada aquí: al conectar cada canal, Jarvis se suscribe solo.
         </p>
         {endpoints.metaAppId ? (
-          <CopyField label="Identificador de la app de Meta de KAI" value={endpoints.metaAppId} what="Identificador de la app copiado" />
+          <CopyField label="Identificador de la app de Meta de Jarvis" value={endpoints.metaAppId} what="Identificador de la app copiado" />
         ) : null}
         <CopyField label="URL de devolución de llamada (Callback URL)" value={endpoints.metaWebhookUrl} what="Dirección del webhook copiada" />
         <div className="field">
           <span className="label">Token de verificación (Verify token)</span>
           <p className="small">
-            No lo inventas tú: es el valor de la variable <code className="code-inline">META_VERIFY_TOKEN</code> configurada en el servidor de KAI. Si no
+            No lo inventas tú: es el valor de la variable <code className="code-inline">META_VERIFY_TOKEN</code> configurada en el servidor de Jarvis. Si no
             administras el servidor, pídeselo a quien lo haga.
           </p>
           <div className="row wrap mt-4">
@@ -948,7 +948,7 @@ function MetaWebhookCard({ data }: { data: IntegrationsResponse }) {
           </Callout>
         ) : endpoints.metaVerifyTokenConfigured ? (
           <Callout tone="warning" icon={ServerCog}>
-            Falta <code className="code-inline">META_APP_SECRET</code> (el «secreto de la app» de Meta) en el servidor. Sin él, KAI no puede comprobar que
+            Falta <code className="code-inline">META_APP_SECRET</code> (el «secreto de la app» de Meta) en el servidor. Sin él, Jarvis no puede comprobar que
             los avisos vienen de verdad de Meta y, en producción, los rechaza.
           </Callout>
         ) : (
@@ -962,26 +962,26 @@ function MetaWebhookCard({ data }: { data: IntegrationsResponse }) {
           <ul className="intg-list small">
             <li>
               <WhatsAppIcon size={14} /> <span>
-                <strong>WhatsApp:</strong> en la app de KAI → WhatsApp → Configuración → Webhook, el campo <code className="code-inline">messages</code>.
+                <strong>WhatsApp:</strong> en la app de Jarvis → WhatsApp → Configuración → Webhook, el campo <code className="code-inline">messages</code>.
               </span>
             </li>
             <li>
               <InstagramIcon size={14} /> <span>
-                <strong>Instagram:</strong> en la app de KAI → Instagram → Configuración de la API con inicio de sesión de Instagram → Configurar webhooks, el
+                <strong>Instagram:</strong> en la app de Jarvis → Instagram → Configuración de la API con inicio de sesión de Instagram → Configurar webhooks, el
                 campo{' '}
                 <code className="code-inline">messages</code>.
               </span>
             </li>
             <li>
               <Megaphone size={14} aria-hidden /> <span>
-                <strong>Lead Ads:</strong> en la app de KAI → Webhooks → objeto «Page» (página), el campo <code className="code-inline">leadgen</code>.
+                <strong>Lead Ads:</strong> en la app de Jarvis → Webhooks → objeto «Page» (página), el campo <code className="code-inline">leadgen</code>.
               </span>
             </li>
           </ul>
         </div>
         <Callout tone="info" icon={KeyRound}>
-          La app de Meta de KAI es la misma cuyo «secreto de la app» está configurado en el servidor (<code className="code-inline">META_APP_SECRET</code>) y
-          los tokens de todos los canales tienen que ser de ella: KAI rechaza los de otras apps al conectar, porque sus mensajes no le llegarían.
+          La app de Meta de Jarvis es la misma cuyo «secreto de la app» está configurado en el servidor (<code className="code-inline">META_APP_SECRET</code>) y
+          los tokens de todos los canales tienen que ser de ella: Jarvis rechaza los de otras apps al conectar, porque sus mensajes no le llegarían.
           Mientras la app esté en modo desarrollo, Meta solo envía los mensajes de personas con un rol en la app (administradores o testers). Para usarla con
           clientes reales hay que pasar la revisión de la app de Meta (App Review) con los permisos de cada guía, verificar el negocio en Business Manager y
           ponerla en modo «Activo» (Live).
@@ -999,8 +999,8 @@ export function ChannelsSection({ data, canManage }: { data: IntegrationsRespons
   return (
     <div className="intg-section">
       <p className="intg-lead">
-        WhatsApp, Instagram y los anuncios con formulario pertenecen a <strong>Meta</strong> (la empresa de Facebook). KAI se conecta a ellos con su propia
-        «app» de Meta, que configura una sola vez quien administra KAI: tú no tienes que crear ninguna app ni configurar webhooks. Solo das acceso a tu cuenta
+        WhatsApp, Instagram y los anuncios con formulario pertenecen a <strong>Meta</strong> (la empresa de Facebook). Jarvis se conecta a ellos con su propia
+        «app» de Meta, que configura una sola vez quien administra Jarvis: tú no tienes que crear ninguna app ni configurar webhooks. Solo das acceso a tu cuenta
         y pegas aquí los datos. Cada tarjeta tiene una guía paso a paso.
       </p>
       <div className="grid-split">

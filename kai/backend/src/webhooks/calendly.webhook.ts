@@ -1,5 +1,5 @@
 /**
- * Webhook de Calendly: registra en KAI las citas que el lead confirma desde el enlace.
+ * Webhook de Calendly: registra en Jarvis las citas que el lead confirma desde el enlace.
  * URL (se crea automáticamente al conectar Calendly): {API_URL}/api/webhooks/calendly/{businessId}
  */
 import { and, desc, eq } from 'drizzle-orm';
@@ -60,7 +60,7 @@ export async function handleCalendlyEvent(businessId: string, connectionId: stri
   if (body.event !== 'invitee.created') return { ignored: true };
   // El webhook es de toda la cuenta: también llegan las sesiones, consultas o clases que el entrenador tenga en
   // Calendly. Solo se registra la llamada (el tipo de evento elegido en Integraciones) o lo reservado desde un
-  // enlace de KAI (p. ej. si el entrenador cambió después el tipo de evento). Lo demás no es asunto de KAI: ni
+  // enlace de Jarvis (p. ej. si el entrenador cambió después el tipo de evento). Lo demás no es asunto de Jarvis: ni
   // crea leads, ni mueve el pipeline, ni manda confirmaciones ni recordatorios.
   const [connection] = await db.select().from(calendarConnections).where(and(eq(calendarConnections.businessId, businessId), eq(calendarConnections.id, connectionId))).limit(1);
   if (!isKaiCallBooking(connection, ev.event_type, body.payload.tracking?.utm_source)) return { ignored: true, reason: 'other_event_type' };
@@ -71,7 +71,7 @@ export async function handleCalendlyEvent(businessId: string, connectionId: stri
     .limit(1);
   if (exists) return { duplicate: true };
 
-  // 1) Lead identificado por el enlace de KAI (utm_content) → 2) por email → 3) lead nuevo.
+  // 1) Lead identificado por el enlace de Jarvis (utm_content) → 2) por email → 3) lead nuevo.
   let leadId: string | null = null;
   const utm = body.payload.tracking?.utm_content;
   if (utm && /^[0-9a-f-]{36}$/i.test(utm)) {
@@ -110,7 +110,7 @@ export async function handleCalendlyEvent(businessId: string, connectionId: stri
   return { booked: true, appointmentId: appt.id };
 }
 
-/** ¿Es una reserva de la llamada de KAI? Sin tipo de evento elegido (o sin dato en el aviso) no se puede distinguir: se acepta. */
+/** ¿Es una reserva de la llamada de Jarvis? Sin tipo de evento elegido (o sin dato en el aviso) no se puede distinguir: se acepta. */
 function isKaiCallBooking(connection: CalendarConnection | undefined, eventType: string | undefined, utmSource: string | null | undefined): boolean {
   if (utmSource === 'kai') return true;
   if (!connection?.calendarId || !eventType) return true;

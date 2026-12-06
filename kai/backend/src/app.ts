@@ -36,7 +36,7 @@ function warnUntrustedProxy(address: string | undefined) {
   warnedProxies.add(address);
   logger.warn('proxy.untrusted', {
     address,
-    hint: 'Llegan peticiones con X-Forwarded-For desde una dirección que no es un proxy de confianza. Si KAI está detrás de un proxy, añade su IP o rango a TRUST_PROXY.',
+    hint: 'Llegan peticiones con X-Forwarded-For desde una dirección que no es un proxy de confianza. Si Jarvis está detrás de un proxy, añade su IP o rango a TRUST_PROXY.',
   });
 }
 
@@ -178,6 +178,6 @@ export async function buildApp(opts: { logger?: boolean; trustProxy?: TrustProxy
     app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: 'not_found', message: 'Ruta no encontrada.' }));
   }
 
-  if (!isTest()) app.log.info({ ai: aiModeInfo() }, 'KAI API lista');
+  if (!isTest()) app.log.info({ ai: aiModeInfo() }, 'Jarvis API lista');
   return app;
 }

@@ -64,7 +64,7 @@ export async function calendarRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  /** Huecos libres reales (los mismos que vería KAI). */
+  /** Huecos libres reales (los mismos que vería Jarvis). */
   app.get('/agenda/slots', async (request) => {
     const ctx = await requireTenant(request, 'leads:read');
     const q = parse(z.object({ from: z.coerce.date().optional(), to: z.coerce.date().optional() }), request.query);
@@ -93,7 +93,7 @@ export async function calendarRoutes(app: FastifyInstance) {
       bookedBy: 'human',
       actor: { type: 'user', userId: ctx.userId },
     });
-    // La Agenda avisa al entrenador si KAI no le va a enviar al lead la confirmación ni los recordatorios.
+    // La Agenda avisa al entrenador si Jarvis no le va a enviar al lead la confirmación ni los recordatorios.
     return { appointment, willNotify: await appointmentWillNotify(ctx.businessId, body.leadId) };
   });
 
@@ -135,7 +135,7 @@ export async function calendarRoutes(app: FastifyInstance) {
   // ───────────── Mensajes de la llamada (confirmación, recordatorios y no-show) ─────────────
 
   /**
-   * Textos por defecto (de tú o de usted, según el trato elegido en el tono de KAI), campo de configuración
+   * Textos por defecto (de tú o de usted, según el trato elegido en el tono de Jarvis), campo de configuración
    * de cada uno y variables disponibles (para la pantalla de Seguimientos).
    */
   app.get('/agenda/message-templates', async (request) => {
@@ -146,7 +146,7 @@ export async function calendarRoutes(app: FastifyInstance) {
 
   /**
    * Vista previa de un texto con los datos del negocio y una llamada de ejemplo (mañana a las 18:00).
-   * Texto vacío = texto por defecto de KAI (adaptado al tono). Devuelve también los problemas que impedirían guardarlo.
+   * Texto vacío = texto por defecto de Jarvis (adaptado al tono). Devuelve también los problemas que impedirían guardarlo.
    */
   app.post('/agenda/message-templates/preview', async (request) => {
     const ctx = await requireTenant(request, 'settings:read');

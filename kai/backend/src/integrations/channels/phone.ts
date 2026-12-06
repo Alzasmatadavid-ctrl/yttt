@@ -53,7 +53,7 @@ export function countryCodeForTimezone(timezone: string | null | undefined): str
 
 /**
  * Número en formato internacional (solo dígitos, sin «+») cuando se puede saber su país: lleva «+» o «00», o se le
- * pone el prefijo del país del negocio (el mismo criterio que `toWhatsAppId`, que es a donde le escribe KAI).
+ * pone el prefijo del país del negocio (el mismo criterio que `toWhatsAppId`, que es a donde le escribe Jarvis).
  * null si el número no lleva prefijo y no se conoce el país. Los móviles de México y Argentina se unifican: WhatsApp
  * los identifica como 521… y 549… y se suelen apuntar como 52… y 54….
  */

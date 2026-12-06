@@ -3,10 +3,10 @@ import { normalize } from '../lib/text.js';
 /**
  * Peticiones de baja inequívocas (“dame de baja”, “no me escribáis más”, “STOP”…).
  *
- * Se usa al recibir un mensaje cuando KAI NO va a contestar (conversación en manos del entrenador,
+ * Se usa al recibir un mensaje cuando Jarvis NO va a contestar (conversación en manos del entrenador,
  * piloto automático apagado…): la baja se registra igualmente. Es deliberadamente estricta, porque
  * una baja bloquea todos los envíos al lead, incluidos los del entrenador; los casos dudosos los
- * analiza KAI cuando está activo.
+ * analiza Jarvis cuando está activo.
  */
 const OPT_OUT_PATTERNS: RegExp[] = [
   /^(stop|baja|unsubscribe|darme de baja|dame de baja|baja por favor|por favor baja)[\s.!]*$/,
@@ -44,7 +44,7 @@ const GREETING_OR_FILLER_WORDS = new Set('buenas buenos buen noches tardes dias 
 
 /**
  * Mensaje que solo es cortesía o despedida, sin nada que contestar: «Gracias», «Vale, igualmente», «👍», «🙏🏻»…
- * Se usa con los leads dados de baja: lo habitual es que contesten «Gracias» a la despedida de KAI, y eso no es
+ * Se usa con los leads dados de baja: lo habitual es que contesten «Gracias» a la despedida de Jarvis, y eso no es
  * «volver a escribir» (no tiene que salir en «Pendientes» ni generar un aviso). Es estricta: una pregunta o
  * cualquier palabra fuera de la lista ya no cuenta como cortesía, y un saludo solo («Buenas tardes») tampoco:
  * el lead que vuelve semanas después suele saludar antes de preguntar, y el entrenador tiene que enterarse.

@@ -31,7 +31,7 @@ export default function AdminOverview() {
   const navigate = useNavigate();
   const q = useQuery({ queryKey: ADMIN_KEYS.overview, queryFn: () => api.get<AdminOverviewData>('/admin/overview'), refetchInterval: 60_000 });
 
-  const header = <PageHeader title="Resumen de la plataforma" description="La foto general de KAI: cuántos negocios lo usan, cuánta actividad hay y si todo funciona bien." />;
+  const header = <PageHeader title="Resumen de la plataforma" description="La foto general de Jarvis: cuántos negocios lo usan, cuánta actividad hay y si todo funciona bien." />;
 
   if (q.isPending) return <PageLoading />;
   if (q.isError) {
@@ -65,9 +65,9 @@ export default function AdminOverview() {
           </h2>
         </div>
         <div className="grid-5">
-          <Stat label="Negocios totales" icon={Building2} value={num(biz.total)} sub="Registrados en KAI" onClick={() => navigate('/admin/negocios')} />
+          <Stat label="Negocios totales" icon={Building2} value={num(biz.total)} sub="Registrados en Jarvis" onClick={() => navigate('/admin/negocios')} />
           <Stat label="Activos" icon={CircleCheck} value={num(biz.active)} sub={suspended > 0 ? `${num(suspended)} suspendido${suspended === 1 ? '' : 's'}` : 'Ninguno suspendido'} />
-          <Stat label="En periodo de prueba" icon={Hourglass} value={num(biz.trialing)} sub="Probando KAI, aún sin pagar" />
+          <Stat label="En periodo de prueba" icon={Hourglass} value={num(biz.trialing)} sub="Probando Jarvis, aún sin pagar" />
           <Stat label="De pago" icon={CreditCard} value={num(biz.paying)} sub="Con la suscripción activa" />
           <Stat label="Configuración completada" icon={ListChecks} value={num(biz.onboarded)} sub={biz.total > 0 ? `${share(biz.onboarded, biz.total)} del total ha terminado la puesta en marcha inicial` : 'Han terminado la puesta en marcha inicial'} />
         </div>
@@ -96,7 +96,7 @@ export default function AdminOverview() {
         </div>
         <div className="grid-3">
           <Stat label="Mensajes (30 días)" icon={MessagesSquare} value={num(messages.last30)} sub="Enviados y recibidos en todas las conversaciones" />
-          <Stat label="Mensajes de KAI (30 días)" icon={Bot} value={num(messages.kai)} sub={messages.last30 > 0 ? `El ${share(messages.kai, messages.last30)} de todos los mensajes` : 'Respuestas enviadas por KAI'} />
+          <Stat label="Mensajes de Jarvis (30 días)" icon={Bot} value={num(messages.kai)} sub={messages.last30 > 0 ? `El ${share(messages.kai, messages.last30)} de todos los mensajes` : 'Respuestas enviadas por Jarvis'} />
           <Stat label="Ingresos mensuales (MRR)" icon={Euro} value={money(d.mrrCents)} sub="Suma del precio mensual de los negocios activos y de pago" />
         </div>
         <p className="subtle xs mt-8">

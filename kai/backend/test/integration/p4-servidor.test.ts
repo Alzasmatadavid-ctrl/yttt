@@ -3,7 +3,7 @@
  *  1) Un número de otro país que acaba igual (+33 6… frente a +34 6…) no se queda con la ficha ni la conversación.
  *  2) El límite de negocios del plan se cuenta por cuenta, no por persona del equipo.
  *  4) El aviso «Datos de contacto sin confirmar» y «Mensaje no enviado» no se ocultan entre sí.
- *  5) Cambiar el teléfono de un lead cambia también a dónde le escribe KAI por WhatsApp.
+ *  5) Cambiar el teléfono de un lead cambia también a dónde le escribe Jarvis por WhatsApp.
  *  6) Modo sin IA: «¿Podemos hablar?» ofrece horarios en vez de repetir la pregunta anterior.
  */
 import { readFileSync } from 'node:fs';
@@ -204,7 +204,7 @@ describe('«Datos de contacto sin confirmar» y «Mensaje no enviado» no se ocu
     publicKey = json(await T.client.get('/api/integrations')).endpoints.publicKey;
   });
 
-  it('con el aviso de datos sin confirmar abierto, un envío bloqueado de KAI también avisa', async () => {
+  it('con el aviso de datos sin confirmar abierto, un envío bloqueado de Jarvis también avisa', async () => {
     const { lead } = await createLead(T.businessId, { name: 'Carla', email: 'carla.p4@example.com', phone: '+34611222444', source: 'manual' }, { type: 'user', userId: T.userId });
     expect((await postForm({ email: 'carla.p4@example.com', phone: '+34 699 000 333' })).statusCode).toBe(200);
     const conv = await getOrCreateConversation(T.businessId, lead.id, 'whatsapp');

@@ -1,7 +1,7 @@
 /**
  * Estrategia del setter: decide QUÉ debe conseguir el siguiente mensaje.
  * Principio: CONVERSAR → ENTENDER → CUALIFICAR → AGENDAR → HACER SEGUIMIENTO.
- * KAI nunca intenta cerrar la venta: eso lo hace el entrenador en la llamada.
+ * Jarvis nunca intenta cerrar la venta: eso lo hace el entrenador en la llamada.
  */
 import { DateTime } from 'luxon';
 import type { ConversationState } from '../../lib/domain.js';
@@ -19,7 +19,7 @@ import { requiredCaptured } from '../../crm/scoring.js';
 export type SetterState = ConversationState & {
   callDeclinedAt?: string;
   callReassuredAt?: string;
-  /** Veces que KAI ha preguntado por cada variable: tras dos intentos sin respuesta se pasa a la siguiente. */
+  /** Veces que Jarvis ha preguntado por cada variable: tras dos intentos sin respuesta se pasa a la siguiente. */
   askCounts?: Record<string, number>;
   /**
    * Días (YYYY-MM-DD) y horas (“HH:mm” o “YYYY-MM-DD HH:mm”) que el lead ha descartado mientras busca horario: no se
@@ -102,7 +102,7 @@ export interface StrategyInput {
 
 /**
  * Deja una sola pregunta en el texto configurado por el entrenador: “¿Por qué ahora? ¿Hay alguna fecha…?” →
- * “¿Hay alguna fecha…?”. KAI nunca hace más de una pregunta por mensaje, aunque la plantilla traiga dos.
+ * “¿Hay alguna fecha…?”. Jarvis nunca hace más de una pregunta por mensaje, aunque la plantilla traiga dos.
  */
 export function oneQuestion(question: string): string {
   const q = question.trim();
@@ -566,7 +566,7 @@ export function decideDirective(input: StrategyInput): Directive {
     };
   }
 
-  // 8) Primer mensaje de KAI.
+  // 8) Primer mensaje de Jarvis.
   if (!input.kaiHasSpoken) {
     const rule = nextRule;
     return {

@@ -4,11 +4,11 @@ import { Logo } from '../components/brand';
 import { Callout } from '../components/ui';
 
 /*
- * Páginas legales de KAI (privacidad y condiciones de uso).
+ * Páginas legales de Jarvis (privacidad y condiciones de uso).
  *
  * IMPORTANTE para el propietario del SaaS: esto es una PLANTILLA orientativa.
  * Sustituye los textos entre [corchetes] por tus datos reales y revísala con un profesional
- * antes de vender KAI. No sustituye el asesoramiento legal.
+ * antes de vender Jarvis. No sustituye el asesoramiento legal.
  */
 const OWNER = '[Nombre o razón social del titular]';
 const OWNER_ID = '[NIF/CIF]';
@@ -40,7 +40,7 @@ function Privacy() {
       </p>
       <h2>4. Papel de cada parte</h2>
       <p>
-        Respecto a los datos de tus leads, tú eres el responsable del tratamiento y KAI actúa como encargado del tratamiento, siguiendo tus instrucciones. Debes informar a
+        Respecto a los datos de tus leads, tú eres el responsable del tratamiento y Jarvis actúa como encargado del tratamiento, siguiendo tus instrucciones. Debes informar a
         tus leads de que usas un asistente automatizado y de esta política en tu propia política de privacidad.
       </p>
       <h2>5. Proveedores que intervienen</h2>
@@ -59,7 +59,7 @@ function Privacy() {
       </p>
       <h2>8. Transparencia sobre la IA</h2>
       <p>
-        KAI es un asistente automatizado. Por defecto se presenta como tal en su primer mensaje y nunca niega ser un asistente si se lo preguntan. No toma decisiones con
+        Jarvis es un asistente automatizado. Por defecto se presenta como tal en su primer mensaje y nunca niega ser un asistente si se lo preguntan. No toma decisiones con
         efectos legales sobre las personas: la venta y cualquier decisión importante las toma siempre una persona.
       </p>
     </>
@@ -72,7 +72,7 @@ function Terms() {
       <h1>Condiciones de uso</h1>
       <h2>1. El servicio</h2>
       <p>
-        KAI es una herramienta para entrenadores personales que responde, cualifica y agenda a sus leads de forma automatizada, e incluye CRM, agenda y métricas. El titular
+        Jarvis es una herramienta para entrenadores personales que responde, cualifica y agenda a sus leads de forma automatizada, e incluye CRM, agenda y métricas. El titular
         del servicio es {OWNER} ({OWNER_ID}).
       </p>
       <h2>2. Tu cuenta</h2>
@@ -80,14 +80,14 @@ function Terms() {
       <h2>3. Uso correcto</h2>
       <ul>
         <li>Solo puedes contactar con personas que te hayan escrito o dejado sus datos para ello, y respetar las normas de WhatsApp, Instagram y Meta.</li>
-        <li>No puedes usar KAI para enviar spam, acosar, engañar o prometer resultados de salud o físicos garantizados.</li>
-        <li>KAI no da consejos médicos: las cuestiones de salud se derivan siempre a una persona.</li>
+        <li>No puedes usar Jarvis para enviar spam, acosar, engañar o prometer resultados de salud o físicos garantizados.</li>
+        <li>Jarvis no da consejos médicos: las cuestiones de salud se derivan siempre a una persona.</li>
       </ul>
       <h2>4. Planes y pagos</h2>
       <p>Los planes, sus precios y límites se muestran en la web. [Describe aquí la facturación, renovación, cancelación y reembolsos.]</p>
       <h2>5. Responsabilidad</h2>
       <p>
-        KAI se ofrece con la máxima diligencia, pero depende de servicios de terceros (Meta, Google, Calendly, proveedores de IA). Revisa las conversaciones importantes y
+        Jarvis se ofrece con la máxima diligencia, pero depende de servicios de terceros (Meta, Google, Calendly, proveedores de IA). Revisa las conversaciones importantes y
         puedes tomar el control de cualquiera en cualquier momento. [Completa las limitaciones de responsabilidad con tu asesor.]
       </p>
       <h2>6. Contacto</h2>
@@ -101,7 +101,7 @@ export default function Legal() {
   const isTerms = pathname.startsWith('/terminos');
   useEffect(() => {
     const prev = document.title;
-    document.title = `${isTerms ? 'Condiciones de uso' : 'Política de privacidad'} · KAI`;
+    document.title = `${isTerms ? 'Condiciones de uso' : 'Política de privacidad'} · Jarvis`;
     window.scrollTo(0, 0);
     return () => {
       document.title = prev;
@@ -124,7 +124,7 @@ export default function Legal() {
       {TEMPLATE_PENDING && (
         <Callout tone="warning">
           Plantilla pendiente de completar por el titular del servicio: sustituye los datos entre [corchetes] en <code>frontend/src/pages/Legal.tsx</code> y revísala con un
-          profesional antes de publicar KAI.
+          profesional antes de publicar Jarvis.
         </Callout>
       )}
       <article className="legal-body">{isTerms ? <Terms /> : <Privacy />}</article>

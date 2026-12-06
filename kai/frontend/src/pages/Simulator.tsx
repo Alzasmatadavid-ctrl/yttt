@@ -21,25 +21,25 @@ interface SimDetail {
   pendingFollowUps: { id: string; step: number; scheduledFor: string }[];
 }
 
-/** Por qué KAI no respondió en el simulador, explicado para el entrenador (los códigos vienen del motor del setter). */
+/** Por qué Jarvis no respondió en el simulador, explicado para el entrenador (los códigos vienen del motor del setter). */
 const SKIP_REASONS: Record<string, string> = {
-  autopilot_off: 'KAI está en pausa para todo el negocio: reactívalo desde «KAI en pausa», en el menú lateral.',
-  ai_disabled: 'En esta prueba la conversación la lleva una persona. Pulsa «Devolver a KAI» (arriba del chat) para que vuelva a responder.',
-  handoff_active: 'KAI pasó esta conversación a una persona. Pulsa «Devolver a KAI» para que vuelva a responder.',
-  taken_over: 'Alguien tomó el control de la conversación mientras KAI preparaba la respuesta.',
-  already_client: 'Este lead ya es cliente: KAI no le escribe como setter.',
+  autopilot_off: 'Jarvis está en pausa para todo el negocio: reactívalo desde «Jarvis en pausa», en el menú lateral.',
+  ai_disabled: 'En esta prueba la conversación la lleva una persona. Pulsa «Devolver a Jarvis» (arriba del chat) para que vuelva a responder.',
+  handoff_active: 'Jarvis pasó esta conversación a una persona. Pulsa «Devolver a Jarvis» para que vuelva a responder.',
+  taken_over: 'Alguien tomó el control de la conversación mientras Jarvis preparaba la respuesta.',
+  already_client: 'Este lead ya es cliente: Jarvis no le escribe como setter.',
   nothing_to_answer: 'No había ningún mensaje nuevo del lead al que responder.',
-  superseded: 'Llegó otro mensaje mientras KAI escribía: responderá a todos juntos.',
-  business_suspended: 'La cuenta está desactivada: KAI no responde a ningún lead.',
-  limit_reached: 'Se ha alcanzado el límite del plan este mes: KAI no responde hasta que amplíes el plan o empiece el mes que viene.',
-  opted_out: 'Este lead de prueba pidió no recibir más mensajes, así que KAI ya no le escribe. Crea una prueba nueva para seguir probando.',
-  disabled: 'KAI está en pausa en esta conversación.',
-  conversation_started: 'La conversación ya había empezado, así que KAI no envía el primer mensaje.',
+  superseded: 'Llegó otro mensaje mientras Jarvis escribía: responderá a todos juntos.',
+  business_suspended: 'La cuenta está desactivada: Jarvis no responde a ningún lead.',
+  limit_reached: 'Se ha alcanzado el límite del plan este mes: Jarvis no responde hasta que amplíes el plan o empiece el mes que viene.',
+  opted_out: 'Este lead de prueba pidió no recibir más mensajes, así que Jarvis ya no le escribe. Crea una prueba nueva para seguir probando.',
+  disabled: 'Jarvis está en pausa en esta conversación.',
+  conversation_started: 'La conversación ya había empezado, así que Jarvis no envía el primer mensaje.',
 };
 
-const skipReasonText = (reason: string) => SKIP_REASONS[reason] ?? 'KAI ha decidido no responder a este mensaje.';
+const skipReasonText = (reason: string) => SKIP_REASONS[reason] ?? 'Jarvis ha decidido no responder a este mensaje.';
 
-/** Señales que KAI detecta en el mensaje del lead, explicadas para el entrenador (las claves vienen del análisis). */
+/** Señales que Jarvis detecta en el mensaje del lead, explicadas para el entrenador (las claves vienen del análisis). */
 const FLAG_LABELS: Record<string, string> = {
   humanRequest: 'Pide hablar con una persona',
   asksIfBot: 'Pregunta si es un bot',
@@ -57,7 +57,7 @@ const FLAG_LABELS: Record<string, string> = {
   asksQuestion: 'Hace una pregunta',
 };
 
-/** Lo que hizo KAI con sus herramientas (agenda, reservas, escalado), en lenguaje del entrenador. */
+/** Lo que hizo Jarvis con sus herramientas (agenda, reservas, escalado), en lenguaje del entrenador. */
 const TOOL_LABELS: Record<string, string> = {
   get_available_slots: 'Consultó tu agenda',
   book_call: 'Reservó la llamada',
@@ -130,7 +130,7 @@ function NewConversation({ open, onClose, onCreated }: { open: boolean; onClose:
           <button className="option" aria-pressed={mode === 'form'} onClick={() => setMode('form')}>
             <FormInput />
             <strong>Lead de formulario</strong>
-            <span className="subtle small">Deja sus datos en un anuncio y KAI le escribe primero.</span>
+            <span className="subtle small">Deja sus datos en un anuncio y Jarvis le escribe primero.</span>
           </button>
         </div>
         <Field label="Nombre del lead de prueba">
@@ -165,11 +165,11 @@ export default function Simulator() {
     mutationFn: (t: string) => api.post<{ result: { status: string; reason?: string; messageId?: string } }>(`/simulator/conversations/${conversationId}/messages`, { text: t }),
     onSuccess: (r) => {
       setText('');
-      // Si el lead acaba de pedir la baja, KAI se despide (hay mensaje) y no hace falta avisar; si ya estaba de baja, sí.
+      // Si el lead acaba de pedir la baja, Jarvis se despide (hay mensaje) y no hace falta avisar; si ya estaba de baja, sí.
       const justOptedOut = r.result.reason === 'opted_out' && Boolean(r.result.messageId);
-      // Con la baja, KAI queda además en pausa en la conversación: el motor responde «ai_disabled», pero el motivo real es la baja.
+      // Con la baja, Jarvis queda además en pausa en la conversación: el motor responde «ai_disabled», pero el motivo real es la baja.
       const reason = r.result.reason === 'ai_disabled' && detail.data?.lead.optedOut ? 'opted_out' : r.result.reason;
-      if (r.result.status === 'skipped' && reason && !justOptedOut) toast(`KAI no respondió. ${skipReasonText(reason)}`, 'info');
+      if (r.result.status === 'skipped' && reason && !justOptedOut) toast(`Jarvis no respondió. ${skipReasonText(reason)}`, 'info');
       void qc.invalidateQueries({ queryKey: ['sim', conversationId] });
       void qc.invalidateQueries({ queryKey: ['sim-list'] });
     },
@@ -209,7 +209,7 @@ export default function Simulator() {
     <div className="page" style={{ maxWidth: 'none' }}>
       <PageHeader
         title="Simulador"
-        description="Escribe como si fueras un lead y mira exactamente cómo respondería KAI con tu configuración y tu agenda reales. Las pruebas no cuentan en tus métricas."
+        description="Escribe como si fueras un lead y mira exactamente cómo respondería Jarvis con tu configuración y tu agenda reales. Las pruebas no cuentan en tus métricas."
         actions={
           <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
             Nueva prueba
@@ -220,7 +220,7 @@ export default function Simulator() {
         <div style={{ marginBottom: 16 }}>
           {ai.mode === 'simulated' ? (
             <Callout tone="warning" icon={Wrench}>
-              <strong>Modo simulación:</strong> no hay API key de IA configurada, así que KAI usa un motor de reglas para que puedas probar todo el sistema. Con la clave de Anthropic configurada, las respuestas las redacta Claude adaptándose a tu estilo.
+              <strong>Modo simulación:</strong> no hay API key de IA configurada, así que Jarvis usa un motor de reglas para que puedas probar todo el sistema. Con la clave de Anthropic configurada, las respuestas las redacta Claude adaptándose a tu estilo.
             </Callout>
           ) : (
             <Callout tone="accent" icon={Sparkles}>
@@ -255,7 +255,7 @@ export default function Simulator() {
 
         <Card flush className="col sim-chat-card" title={undefined}>
           {!conversationId ? (
-            <EmptyState icon={Bot} title="Prueba a KAI" description="Crea una prueba y escribe como lo haría un cliente potencial: “Hola, vi tu anuncio y quiero perder grasa”." action={<Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>Nueva prueba</Button>} />
+            <EmptyState icon={Bot} title="Prueba a Jarvis" description="Crea una prueba y escribe como lo haría un cliente potencial: “Hola, vi tu anuncio y quiero perder grasa”." action={<Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>Nueva prueba</Button>} />
           ) : detail.isLoading ? (
             <div className="page-loading" style={{ minHeight: 300 }}>
               <Spinner />
@@ -278,11 +278,11 @@ export default function Simulator() {
                 <strong className="ellipsis">{d.lead.name}</strong>
                 <StatusBadge status={d.lead.status} />
                 <div className="grow" />
-                {/* KAI no responde si la prueba está escalada o en manos de una persona: se le devuelve desde aquí.
-                    Con la baja no sirve (KAI no escribe a quien la pidió): se explica abajo. */}
+                {/* Jarvis no responde si la prueba está escalada o en manos de una persona: se le devuelve desde aquí.
+                    Con la baja no sirve (Jarvis no escribe a quien la pidió): se explica abajo. */}
                 {(d.conversation.handoffActive || !d.conversation.aiEnabled) && !d.lead.optedOut && (
                   <Button size="sm" icon={Play} loading={release.isPending} onClick={() => release.mutate()}>
-                    Devolver a KAI
+                    Devolver a Jarvis
                   </Button>
                 )}
               </div>
@@ -290,7 +290,7 @@ export default function Simulator() {
                 <div className="handoff-banner">
                   <Bot />
                   <div className="grow">
-                    <strong>KAI ha pasado la conversación a una persona:</strong> {HANDOFF_REASONS[d.conversation.handoffReason as HandoffReason] ?? d.conversation.handoffReason}
+                    <strong>Jarvis ha pasado la conversación a una persona:</strong> {HANDOFF_REASONS[d.conversation.handoffReason as HandoffReason] ?? d.conversation.handoffReason}
                   </div>
                 </div>
               )}
@@ -298,7 +298,7 @@ export default function Simulator() {
                 <div className="handoff-banner" style={{ background: 'var(--danger-soft)' }}>
                   <AlertTriangle style={{ color: 'var(--danger)' }} />
                   <div className="grow">
-                    <strong>Este lead de prueba pidió la baja.</strong> KAI ya no le escribe, igual que haría con un lead real. Para seguir probando, crea una prueba
+                    <strong>Este lead de prueba pidió la baja.</strong> Jarvis ya no le escribe, igual que haría con un lead real. Para seguir probando, crea una prueba
                     nueva.
                   </div>
                   <Button size="sm" icon={Plus} onClick={() => setCreating(true)}>
@@ -312,7 +312,7 @@ export default function Simulator() {
                     <div className={`msg-row ${m.direction === 'inbound' ? 'in' : 'out'} ${m.senderType === 'kai' ? 'kai' : ''}`}>
                       <div className="bubble">{m.content}</div>
                       <div className="msg-meta">
-                        {m.direction === 'inbound' ? 'Lead (tú)' : m.senderType === 'kai' ? 'KAI' : 'Equipo'} · {timeOnly(m.createdAt, tz)}
+                        {m.direction === 'inbound' ? 'Lead (tú)' : m.senderType === 'kai' ? 'Jarvis' : 'Equipo'} · {timeOnly(m.createdAt, tz)}
                         {typeof m.metadata.directive === 'string' && <span>· {DIRECTIVE_LABELS[m.metadata.directive] ?? m.metadata.directive}</span>}
                         {typeof m.metadata.attempts === 'number' && m.metadata.attempts > 1 && (
                           <span>
@@ -374,7 +374,7 @@ export default function Simulator() {
                   <QualificationList rules={d.qualificationRules} qualification={d.lead.qualification} />
                 </div>
               </Card>
-              <Card title="Qué ha entendido KAI" icon={Brain} className="card-tight">
+              <Card title="Qué ha entendido Jarvis" icon={Brain} className="card-tight">
                 {analysis ? (
                   <div className="col gap-4 small">
                     <span className="subtle xs">Motor: {analysis.engine === 'llm' ? 'IA' : 'reglas'}</span>
@@ -396,7 +396,7 @@ export default function Simulator() {
                 {toolCalls.length > 0 && (
                   <div className="mt-12">
                     <div className="section-title" style={{ marginBottom: 6 }}>
-                      Qué ha hecho KAI
+                      Qué ha hecho Jarvis
                     </div>
                     <div className="col gap-4">
                       {toolCalls.map((t, i) => (

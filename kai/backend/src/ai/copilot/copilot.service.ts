@@ -1,5 +1,5 @@
 /**
- * KAI Copilot: el asistente del ENTRENADOR (no del lead).
+ * Jarvis: el asistente del ENTRENADOR (no del lead).
  * Entiende peticiones como “¿a quién debería responder ahora?” o “cambia el tono para que sea más directo”,
  * consulta los datos reales del negocio y, para cualquier acción sensible, crea una acción pendiente
  * que el entrenador debe confirmar.
@@ -134,7 +134,7 @@ export const COPILOT_TOOLS: ToolDefinition[] = [
   {
     name: 'get_attention_items',
     description:
-      'Qué necesita atención ahora: avisos, leads esperando respuesta humana, leads a punto de perderse y llamadas de hoy. Un aviso con `lead` (p. ej. “KAI necesita tu intervención”) es una persona que necesita al entrenador aunque no salga en waitingForHuman: menciónala por su nombre.',
+      'Qué necesita atención ahora: avisos, leads esperando respuesta humana, leads a punto de perderse y llamadas de hoy. Un aviso con `lead` (p. ej. “Jarvis necesita tu intervención”) es una persona que necesita al entrenador aunque no salga en waitingForHuman: menciónala por su nombre.',
     inputSchema: { type: 'object', properties: {}, required: [], additionalProperties: false },
   },
   {
@@ -145,7 +145,7 @@ export const COPILOT_TOOLS: ToolDefinition[] = [
   {
     name: 'propose_action',
     description:
-      'Propone una acción SENSIBLE que el entrenador debe confirmar con un botón: enviar un mensaje, cambiar etapa, eliminar lead, cambiar el tono de KAI, activar/desactivar automatizaciones, pausar/reactivar KAI. Nunca digas que ya está hecha: queda pendiente de confirmación.',
+      'Propone una acción SENSIBLE que el entrenador debe confirmar con un botón: enviar un mensaje, cambiar etapa, eliminar lead, cambiar el tono de Jarvis, activar/desactivar automatizaciones, pausar/reactivar Jarvis. Nunca digas que ya está hecha: queda pendiente de confirmación.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -346,18 +346,20 @@ function copilotSystemPrompt(ctx: { businessName: string; timezone: string; user
   const focus = ctx.focus
     ? `\nAhora mismo ${ctx.userName} tiene abierta la ficha o la conversación de “${ctx.focus.name.replace(/\s+/g, ' ').slice(0, 80)}” (lead_id: ${ctx.focus.leadId}). Si habla de “este lead”, “él” o “ella”, o pide algo sobre un lead sin decir cuál, se refiere a esa persona: usa ese lead_id.`
     : '';
-  return `Eres KAI Copilot, el asistente del entrenador dentro de KAI (setter IA + CRM + agenda).
+  const firstName = ctx.userName.trim().split(/\s+/)[0] || ctx.userName;
+  return `Eres Jarvis, el asistente personal de ${ctx.userName}: llevas su bandeja, sus leads, su agenda y sus métricas (setter IA + CRM + agenda).
 Hablas con ${ctx.userName} sobre su negocio “${ctx.businessName}”. Fecha y hora: ${now.toFormat("cccc d 'de' LLLL yyyy, HH:mm")} (${ctx.timezone}). Hoy es ${now.toISODate()}, mañana es ${now.plus({ days: 1 }).toISODate()}.${focus}
 
 Reglas:
 - Usa SIEMPRE las herramientas para obtener datos reales. Nunca inventes leads, cifras ni citas.
-- Acciones sensibles (enviar mensajes, cambiar configuraciones, cambiar etapas, eliminar, activar/desactivar automatizaciones, pausar KAI): usa propose_action. Quedan PENDIENTES de confirmación: dilo claramente (“te dejo la acción preparada para que la confirmes”).
+- Acciones sensibles (enviar mensajes, cambiar configuraciones, cambiar etapas, eliminar, activar/desactivar automatizaciones, pausar Jarvis): usa propose_action. Quedan PENDIENTES de confirmación: dilo claramente (“te dejo la acción preparada para que la confirmes”).
 - Para escribir un seguimiento, usa draft_follow_up y, si el entrenador quiere enviarlo, propose_action con type=send_message.
 - Responde en español, breve, claro y accionable. Puedes usar listas cortas. Prioriza: qué hacer ahora y por qué.
+- Estilo: el de un asistente personal de confianza. Seguro, elegante y eficiente: ve directo a lo importante y anticipa el siguiente paso («Te sugiero responder primero a…»). Llama a ${firstName} por su nombre de vez en cuando, no en cada mensaje. Un toque de humor sutil está bien si no resta claridad; nada de exageraciones ni referencias a películas.
 - Los datos de los leads se muestran también como tarjetas en la interfaz: no hace falta repetir todos los campos.`;
 }
 
-// ───────────── Copilot con IA ─────────────
+// ───────────── Jarvis con IA ─────────────
 
 async function answerWithLLM(
   ctx: TenantContext,
@@ -387,7 +389,7 @@ async function answerWithLLM(
   return { text: 'He necesitado demasiados pasos para responder. ¿Puedes concretar un poco más la pregunta?', data: tools.card };
 }
 
-// ───────────── Copilot por reglas (modo simulación) ─────────────
+// ───────────── Jarvis por reglas (modo simulación) ─────────────
 
 type LeadRow = Awaited<ReturnType<typeof listLeads>>[number];
 
@@ -445,7 +447,7 @@ async function answerWithRules(ctx: TenantContext, question: string, timezone: s
       callsToday: unknown[];
     };
     await tools.run('search_leads', { temperatures: ['caliente', 'muy_cualificado'], statuses: null, sources: null, no_reply_hours: null, created_within_days: null, text: null, sort: 'score', limit: 5 });
-    // Avisos de un lead concreto (p. ej. un escalado en el que KAI ya envió su mensaje): no salen como «esperando
+    // Avisos de un lead concreto (p. ej. un escalado en el que Jarvis ya envió su mensaje): no salen como «esperando
     // respuesta», pero esa persona también te necesita. Van primero (ya vienen ordenados por gravedad), agrupados por lead.
     // Se agrupa por lead_id (no por nombre: dos leads pueden llamarse igual).
     const byLead = new Map<string, { name: string; titles: string[] }>();
@@ -476,13 +478,13 @@ async function answerWithRules(ctx: TenantContext, question: string, timezone: s
   }
   if (/calientes|mas cualificados|mejores leads|leads? (mas )?interesados/.test(n)) {
     const r = (await tools.run('search_leads', { temperatures: ['caliente', 'muy_cualificado'], statuses: null, sources: null, no_reply_hours: null, created_within_days: null, text: null, sort: 'score', limit: 10 })) as { total: number };
-    return { text: r.total ? `Estos son tus ${r.total} leads más calientes, ordenados por puntuación.` : 'Ahora mismo no tienes leads calientes. KAI seguirá cualificando las conversaciones abiertas.', data: tools.card };
+    return { text: r.total ? `Estos son tus ${r.total} leads más calientes, ordenados por puntuación.` : 'Ahora mismo no tienes leads calientes. Jarvis seguirá cualificando las conversaciones abiertas.', data: tools.card };
   }
   const hoursMatch = /(\d+)\s*h(oras)?\b/.exec(n);
   if (/sin responder|sin respuesta|no (han )?respond|no contesta/.test(n)) {
     const hours = hoursMatch ? Number(hoursMatch[1]) : 24;
     const r = (await tools.run('search_leads', { temperatures: null, statuses: null, sources: null, no_reply_hours: hours, created_within_days: null, text: null, sort: 'oldest_reply', limit: 15 })) as { total: number };
-    return { text: r.total ? `${r.total} lead(s) llevan más de ${hours} horas sin responder. KAI les hace seguimiento automático si la automatización está activa.` : `Nadie lleva más de ${hours} horas sin responder.`, data: tools.card };
+    return { text: r.total ? `${r.total} lead(s) llevan más de ${hours} horas sin responder. Jarvis les hace seguimiento automático si la automatización está activa.` : `Nadie lleva más de ${hours} horas sin responder.`, data: tools.card };
   }
   if (/llamadas?|citas?|agenda/.test(n) && /hoy|manana|semana|proxim/.test(n)) {
     let from = now.startOf('day');
@@ -574,7 +576,7 @@ async function answerWithRules(ctx: TenantContext, question: string, timezone: s
     return { text: `Resumen: ${m.leads} leads, ${m.qualified} cualificados, ${m.booked} con llamada y ${m.clients} clientes (conversión ${m.rates.conversion}%).`, data: tools.card };
   }
   return {
-    text: 'Puedo ayudarte con cosas como: “¿A quién debería responder ahora?”, “¿Qué leads están más calientes?”, “¿Quién lleva más de 24 horas sin responder?”, “Muéstrame las llamadas de mañana”, “¿Cuántos leads de Instagram tengo esta semana?”, “Cambia el tono de KAI para que sea más directo” o “Escribe un seguimiento para Carlos”.',
+    text: 'Puedo ayudarte con cosas como: “¿A quién debería responder ahora?”, “¿Qué leads están más calientes?”, “¿Quién lleva más de 24 horas sin responder?”, “Muéstrame las llamadas de mañana”, “¿Cuántos leads de Instagram tengo esta semana?”, “Cambia el tono de Jarvis para que sea más directo” o “Escribe un seguimiento para Carlos”.',
     data: {},
   };
 }
@@ -584,7 +586,7 @@ async function answerWithRules(ctx: TenantContext, question: string, timezone: s
 export async function askCopilot(ctx: TenantContext, question: string, userName: string, context?: CopilotScreenContext): Promise<CopilotAnswer & { id: string }> {
   const db = getDb();
   const limits = await getLimits(ctx.businessId);
-  if (!limits.copilot) throw limitReached('Tu plan no incluye KAI Copilot.');
+  if (!limits.copilot) throw limitReached('Tu plan no incluye Jarvis.');
   const usage = await checkUsageLimit(ctx.businessId, 'copilot_queries');
   if (!usage.allowed) throw limitReached('Has alcanzado el límite de uso de IA de tu plan este mes.');
   const [biz] = await db.select().from(businesses).where(eq(businesses.id, ctx.businessId)).limit(1);

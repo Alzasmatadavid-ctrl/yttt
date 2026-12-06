@@ -95,7 +95,7 @@ export default function Invitation() {
 
   if (invitation.isPending) {
     return (
-      <AuthShell docTitle="Invitación" title="Invitación a KAI" subtitle="Comprobando tu invitación…">
+      <AuthShell docTitle="Invitación" title="Invitación a Jarvis" subtitle="Comprobando tu invitación…">
         <div className="kai-center">
           <Spinner size={26} />
         </div>
@@ -120,7 +120,7 @@ export default function Invitation() {
   return (
     <AuthShell
       docTitle="Invitación"
-      title="Únete a tu equipo en KAI"
+      title="Únete a tu equipo en Jarvis"
       subtitle={
         mode === 'new'
           ? 'Crea tu cuenta para acceder a la bandeja, los leads y la agenda del equipo.'
@@ -129,7 +129,7 @@ export default function Invitation() {
     >
       <div className="kai-invite">
         <span className="kai-invite-mark" aria-hidden>
-          {info.businessName.trim().charAt(0).toUpperCase() || 'K'}
+          {info.businessName.trim().charAt(0).toUpperCase() || 'J'}
         </span>
         <p className="small">
           Te han invitado a unirte a <strong>{info.businessName}</strong> como {roleText(info.role)}.
@@ -151,7 +151,7 @@ export default function Invitation() {
 
         {mode === 'existing' && (
           <>
-            <p className="muted small">Ya tienes una cuenta de KAI con este email. Introduce su contraseña para aceptar la invitación.</p>
+            <p className="muted small">Ya tienes una cuenta de Jarvis con este email. Introduce su contraseña para aceptar la invitación.</p>
             {/* Campo de usuario oculto para que el gestor de contraseñas reconozca la cuenta. */}
             <input type="email" name="username" autoComplete="username" value={info.email} readOnly hidden />
             <Field label="Contraseña de tu cuenta" htmlFor="inv-password" error={errors.password}>

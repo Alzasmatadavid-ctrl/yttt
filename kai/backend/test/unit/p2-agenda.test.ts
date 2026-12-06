@@ -3,7 +3,7 @@
  * - El rango de búsqueda de huecos se recorta a lo reservable (nada de consultar Calendly durante años).
  * - Confirmación y recordatorios: la automatización y cada opción se respetan también al enviar.
  * - Trato «de usted» en los textos de la llamada (confirmación, recordatorios y no-show).
- * - Transparencia: una plantilla de WhatsApp no cuenta como “KAI ya se ha presentado”.
+ * - Transparencia: una plantilla de WhatsApp no cuenta como “Jarvis ya se ha presentado”.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clampSlotRange } from '../../src/calendar/availability.js';
@@ -152,16 +152,16 @@ describe('transparencia: ¿el lead ya ha leído un mensaje nuestro?', () => {
     senderType: 'kai',
     contentType: 'template',
     content: '[Plantilla «hola_lead»] Laura',
-    metadata: { intendedText: '¡Hola Laura! Soy KAI, el asistente virtual del equipo de Álex.' },
+    metadata: { intendedText: '¡Hola Laura! Soy Jarvis, el asistente virtual del equipo de Álex.' },
   });
 
-  it('solo una plantilla de primer contacto: todavía no (KAI tiene que presentarse en su primer texto)', () => {
+  it('solo una plantilla de primer contacto: todavía no (Jarvis tiene que presentarse en su primer texto)', () => {
     expect(leadHasSeenOurText([template])).toBe(false);
     expect(leadHasSeenOurText([template, inbound('Hola! Sí, quiero perder peso para el verano')])).toBe(false);
   });
 
   it('con un texto libre ya enviado: sí', () => {
-    expect(leadHasSeenOurText([template, inbound('Hola'), outbound('¡Hola Laura! Soy KAI…')])).toBe(true);
+    expect(leadHasSeenOurText([template, inbound('Hola'), outbound('¡Hola Laura! Soy Jarvis…')])).toBe(true);
   });
 
   it('conversación sin mensajes nuestros: no', () => {

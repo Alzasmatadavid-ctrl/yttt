@@ -171,7 +171,7 @@ export default function Analytics() {
         <Stat label="Clientes" value={compact(f.clients)} sub={`${pct(f.rates.conversion)} de conversión`} icon={UserCheck} />
       </div>
       <div className="grid-5 mt-12">
-        <Stat label="Conversaciones" value={compact(f.messages.conversations)} sub={`${compact(f.messages.kai)} mensajes de KAI`} icon={MessagesSquare} />
+        <Stat label="Conversaciones" value={compact(f.messages.conversations)} sub={`${compact(f.messages.kai)} mensajes de Jarvis`} icon={MessagesSquare} />
         <Stat label="Asistencia" value={pct(f.rates.attendance)} sub={`${f.attended} asistieron`} icon={UserCheck} />
         <Stat label="No-shows" value={compact(f.noShows)} icon={UserX} />
         <Stat label="Tiempo medio de respuesta" value={duration(f.avgFirstResponseSeconds)} icon={Clock} />
@@ -207,7 +207,7 @@ export default function Analytics() {
               <strong className="tnum">{money(f.revenueCents, f.currency)}</strong>
             </div>
             <div className="row-between">
-              <span className="muted">Coste estimado (KAI + anuncios)</span>
+              <span className="muted">Coste estimado (Jarvis + anuncios)</span>
               <strong className="tnum">{money(data.roi.costCents, f.currency)}</strong>
             </div>
             <div className="row-between">

@@ -233,7 +233,7 @@ describe('cuenta desactivada', () => {
     expect(external.conversationId).toBeNull();
     expect(await getDb().select().from(scheduledJobs).where(eq(scheduledJobs.dedupeKey, `first_contact:${external.lead.id}`))).toHaveLength(0);
 
-    // Con la cuenta activa, el mismo mensaje sí programa la respuesta de KAI.
+    // Con la cuenta activa, el mismo mensaje sí programa la respuesta de Jarvis.
     const A = await registerTrainer(app, { businessName: 'Negocio Funcionando' });
     const active = await receiveInboundMessage({
       businessId: A.businessId,
@@ -300,7 +300,7 @@ describe('volver a permitir mensajes (opt-in)', () => {
       .from(auditLogs)
       .where(and(eq(auditLogs.businessId, T.businessId), eq(auditLogs.action, 'lead.opted_in'), eq(auditLogs.entityId, l.leadId)));
     expect(log.actorUserId).toBe(T.userId);
-    // KAI sigue en pausa en sus conversaciones hasta que el entrenador se las devuelva.
+    // Jarvis sigue en pausa en sus conversaciones hasta que el entrenador se las devuelva.
     const detail = json(await T.client.get(`/api/conversations/${l.conversationId}`));
     expect(detail.conversation.aiEnabled).toBe(false);
     // Repetirlo no duplica nada.
@@ -312,7 +312,7 @@ describe('volver a permitir mensajes (opt-in)', () => {
 // ───────────── Ajustes ─────────────
 
 describe('ajustes', () => {
-  it('PUT /settings/qualification rechaza una pregunta con dos «?» (KAI hace una sola pregunta por mensaje)', async () => {
+  it('PUT /settings/qualification rechaza una pregunta con dos «?» (Jarvis hace una sola pregunta por mensaje)', async () => {
     const T = await registerTrainer(app, { businessName: 'Negocio Preguntas' });
     const rules = json(await T.client.get('/api/settings')).qualificationRules as Record<string, unknown>[];
     const payload = (question: string) => ({

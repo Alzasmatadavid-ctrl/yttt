@@ -38,7 +38,7 @@ const DEFAULT_LEAD_MESSAGE = 'Hola! Vi tu anuncio, quiero perder grasa';
 const TONE_SLIDERS: { key: 'formality' | 'energy' | 'directness'; label: string; hint: string; scale: string[] }[] = [
   { key: 'formality', label: 'Formalidad', hint: '¿Hablas como con un amigo o de forma más profesional?', scale: ['Muy cercano', 'Cercano', 'Equilibrado', 'Formal', 'Muy formal'] },
   { key: 'energy', label: 'Energía', hint: '¿Mensajes tranquilos o con mucha motivación?', scale: ['Muy calmado', 'Tranquilo', 'Equilibrado', 'Enérgico', 'Muy enérgico'] },
-  { key: 'directness', label: 'Directividad', hint: 'Lo directo que es KAI al proponer el siguiente paso.', scale: ['Muy suave', 'Suave', 'Equilibrado', 'Directo', 'Muy directo'] },
+  { key: 'directness', label: 'Directividad', hint: 'Lo directo que es Jarvis al proponer el siguiente paso.', scale: ['Muy suave', 'Suave', 'Equilibrado', 'Directo', 'Muy directo'] },
 ];
 
 const LIMITS = { name: 40, word: 40, wordsToUse: 50, wordsToAvoid: 100, examples: 6000, extra: 3000, delay: 3600 };
@@ -63,7 +63,7 @@ function toDraft(ai: AiSettings): PersonalityDraft {
 type Errors = Partial<Record<keyof PersonalityDraft, string>>;
 
 /**
- * Error de una palabra o expresión demasiado larga. Dice cuál es (puede haberla añadido KAI Copilot),
+ * Error de una palabra o expresión demasiado larga. Dice cuál es (puede haberla añadido Jarvis),
  * para que el entrenador sepa qué etiqueta quitar en vez de buscarla a ciegas.
  */
 function longWordError(word: string): string {
@@ -102,7 +102,7 @@ function AutopilotCard({ enabled, canEdit }: { enabled: boolean; canEdit: boolea
     mutationFn: (value: boolean) => api.put('/settings/ai', { autopilotEnabled: value }),
     onSuccess: (_d, value) => {
       void qc.invalidateQueries({ queryKey: ['settings'] });
-      toast(value ? 'KAI vuelve a responder automáticamente' : 'KAI en pausa: no responderá automáticamente');
+      toast(value ? 'Jarvis vuelve a responder automáticamente' : 'Jarvis en pausa: no responderá automáticamente');
       setConfirm(false);
     },
     onError: (e) => toast(errorText(e), 'error'),
@@ -111,11 +111,11 @@ function AutopilotCard({ enabled, canEdit }: { enabled: boolean; canEdit: boolea
     <Card title="Piloto automático" icon={Power}>
       <div className="setter-toggle-row">
         <div>
-          <strong>{enabled ? 'KAI responde automáticamente a tus leads' : 'KAI está en pausa'}</strong>
+          <strong>{enabled ? 'Jarvis responde automáticamente a tus leads' : 'Jarvis está en pausa'}</strong>
           <p className="muted small mt-4">
             {enabled
-              ? 'KAI contesta los mensajes nuevos, cualifica y propone la llamada sin que tengas que intervenir. Puedes tomar el control de cualquier conversación desde la bandeja.'
-              : 'KAI no responde a nadie de forma automática. Los mensajes siguen llegando a tu bandeja y puedes contestar tú.'}
+              ? 'Jarvis contesta los mensajes nuevos, cualifica y propone la llamada sin que tengas que intervenir. Puedes tomar el control de cualquier conversación desde la bandeja.'
+              : 'Jarvis no responde a nadie de forma automática. Los mensajes siguen llegando a tu bandeja y puedes contestar tú.'}
           </p>
           <p className="subtle xs mt-4">Este interruptor se aplica al momento, sin necesidad de pulsar Guardar.</p>
         </div>
@@ -133,13 +133,13 @@ function AutopilotCard({ enabled, canEdit }: { enabled: boolean; canEdit: boolea
       </div>
       <ConfirmDialog
         open={confirm}
-        title={enabled ? '¿Pausar a KAI?' : '¿Reactivar a KAI?'}
+        title={enabled ? '¿Pausar a Jarvis?' : '¿Reactivar a Jarvis?'}
         message={
           enabled
-            ? 'KAI dejará de responder automáticamente a todos los leads hasta que lo reactives. Los mensajes seguirán llegando a tu bandeja.'
-            : 'KAI volverá a responder automáticamente a los leads en las conversaciones donde esté activo.'
+            ? 'Jarvis dejará de responder automáticamente a todos los leads hasta que lo reactives. Los mensajes seguirán llegando a tu bandeja.'
+            : 'Jarvis volverá a responder automáticamente a los leads en las conversaciones donde esté activo.'
         }
-        confirmLabel={enabled ? 'Pausar KAI' : 'Reactivar KAI'}
+        confirmLabel={enabled ? 'Pausar Jarvis' : 'Reactivar Jarvis'}
         danger={enabled}
         loading={toggle.isPending}
         onConfirm={() => toggle.mutate(!enabled)}
@@ -201,12 +201,12 @@ function PreviewCard({
   return (
     <Card title="Vista previa" icon={Eye} className="setter-preview">
       <p className="muted small" style={{ marginBottom: 12 }}>
-        Escribe un mensaje como si fueras un lead (simulamos que se llama Carlos y te escribe por Instagram) y mira cómo respondería KAI. No se envía nada a nadie ni se guarda ninguna conversación.
+        Escribe un mensaje como si fueras un lead (simulamos que se llama Carlos y te escribe por Instagram) y mira cómo respondería Jarvis. No se envía nada a nadie ni se guarda ninguna conversación.
       </p>
       {dirty && (
         <div style={{ marginBottom: 12 }}>
           <Callout tone="info">
-            La vista previa ya tiene en cuenta los cambios que aún no has guardado, para que puedas probarlos antes. Recuerda pulsar «Guardar personalidad» para que KAI los use con tus leads.
+            La vista previa ya tiene en cuenta los cambios que aún no has guardado, para que puedas probarlos antes. Recuerda pulsar «Guardar personalidad» para que Jarvis los use con tus leads.
             {skipped > 0 && ` Hay ${skipped === 1 ? 'un campo con errores que no se ha' : `${skipped} campos con errores que no se han`} tenido en cuenta.`}
           </Callout>
         </div>
@@ -233,7 +233,7 @@ function PreviewCard({
       <div className="mt-16" aria-live="polite">
         {busy && (
           <div className="row muted small">
-            <Spinner size={16} /> KAI está escribiendo…
+            <Spinner size={16} /> Jarvis está escribiendo…
           </div>
         )}
         {!busy && limitMessage && (
@@ -257,7 +257,7 @@ function PreviewCard({
                       {b}
                     </div>
                   ))}
-                  <div className="msg-meta">{assistantName.trim() || 'KAI'}</div>
+                  <div className="msg-meta">{assistantName.trim() || 'Jarvis'}</div>
                 </div>
               ) : (
                 <p className="subtle small" style={{ alignSelf: 'center' }}>
@@ -267,7 +267,7 @@ function PreviewCard({
             </div>
             {bubbles.length === 0 && (
               <Callout tone="warning">
-                KAI no ha podido generar una respuesta que supere su control de calidad con esta configuración. En una conversación real, te pasaría la conversación a ti.
+                Jarvis no ha podido generar una respuesta que supere su control de calidad con esta configuración. En una conversación real, te pasaría la conversación a ti.
                 {result.issues.length > 0 && (
                   <ul className="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
                     {result.issues.map((issue, idx) => (
@@ -286,7 +286,7 @@ function PreviewCard({
               )}
               <span className="badge">{usedDraft ? 'Con tus cambios sin guardar' : 'Con la configuración guardada'}</span>
             </div>
-            {result.engine === 'rules' && <p className="subtle xs">Sin inteligencia artificial externa, KAI responde con frases predefinidas: las respuestas reales serán más naturales y se adaptarán mejor a tu tono.</p>}
+            {result.engine === 'rules' && <p className="subtle xs">Sin inteligencia artificial externa, Jarvis responde con frases predefinidas: las respuestas reales serán más naturales y se adaptarán mejor a tu tono.</p>}
           </div>
         )}
       </div>
@@ -316,7 +316,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
   const set = <K extends keyof PersonalityDraft>(key: K, value: PersonalityDraft[K]) => setDraft((d) => ({ ...d, [key]: value }));
   const setTone = (patch: Partial<AiTone>) => setDraft((d) => ({ ...d, tone: { ...d.tone, ...patch } }));
   const trainerName = settings.trainer.displayName?.trim() || 'tu nombre';
-  const assistant = draft.assistantName.trim() || 'KAI';
+  const assistant = draft.assistantName.trim() || 'Jarvis';
 
   const save = useMutation({
     mutationFn: async () => {
@@ -341,7 +341,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
   return (
     <>
       <p className="setter-lead">
-        Define cómo se presenta KAI y cómo escribe. Cuanto más se parezca a tu forma de hablar, más natural resultará la conversación para tus leads.
+        Define cómo se presenta Jarvis y cómo escribe. Cuanto más se parezca a tu forma de hablar, más natural resultará la conversación para tus leads.
       </p>
       <div className="grid-split">
         <div className="col gap-16">
@@ -349,8 +349,8 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
 
           <Card title="Identidad" icon={UserRound}>
             <div className="col gap-16">
-              <Field label="Nombre del asistente" htmlFor={ids.name} error={errors.assistantName} hint="Es el nombre con el que KAI se presenta. Puede ser «KAI» o el que prefieras.">
-                <Input id={ids.name} value={draft.assistantName} maxLength={LIMITS.name} placeholder="Ej.: KAI" aria-invalid={Boolean(errors.assistantName)} onChange={(e) => set('assistantName', e.target.value)} />
+              <Field label="Nombre del asistente" htmlFor={ids.name} error={errors.assistantName} hint="Es el nombre con el que Jarvis se presenta. Puede ser «Jarvis» o el que prefieras.">
+                <Input id={ids.name} value={draft.assistantName} maxLength={LIMITS.name} placeholder="Ej.: Jarvis" aria-invalid={Boolean(errors.assistantName)} onChange={(e) => set('assistantName', e.target.value)} />
               </Field>
               <OptionCards
                 label="¿En nombre de quién escribe?"
@@ -361,13 +361,13 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
                     value: 'team_member',
                     title: 'Como asistente de tu equipo',
                     icon: Users,
-                    description: `KAI se presenta como ${assistant}, el asistente virtual de tu equipo, y habla de ti en tercera persona («${trainerName} te lo explicará en la llamada»).`,
+                    description: `Jarvis se presenta como ${assistant}, el asistente virtual de tu equipo, y habla de ti en tercera persona («${trainerName} te lo explicará en la llamada»).`,
                   },
                   {
                     value: 'trainer',
                     title: 'En tu nombre',
                     icon: UserRound,
-                    description: 'KAI escribe en tu nombre y con tu estilo, como tu asistente de mensajes. Nunca dirá que es tú en persona.',
+                    description: 'Jarvis escribe en tu nombre y con tu estilo, como tu asistente de mensajes. Nunca dirá que es tú en persona.',
                   },
                 ]}
               />
@@ -377,10 +377,10 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
           <Card title="Transparencia" icon={ShieldCheck}>
             <div className="col gap-16">
               <Callout tone="info">
-                El Reglamento europeo de Inteligencia Artificial exige informar a las personas de que están hablando con un sistema automatizado (salvo que resulte evidente). Por eso te recomendamos que KAI lo indique desde su primer mensaje.
+                El Reglamento europeo de Inteligencia Artificial exige informar a las personas de que están hablando con un sistema automatizado (salvo que resulte evidente). Por eso te recomendamos que Jarvis lo indique desde su primer mensaje.
               </Callout>
               <OptionCards
-                label="¿Cuándo dice KAI que es un asistente automatizado?"
+                label="¿Cuándo dice Jarvis que es un asistente automatizado?"
                 value={draft.disclosureMode}
                 onChange={(disclosureMode) => set('disclosureMode', disclosureMode)}
                 options={[
@@ -393,7 +393,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
                   {
                     value: 'on_request',
                     title: 'Solo si se lo preguntan',
-                    description: 'KAI no lo menciona por iniciativa propia, pero lo reconoce en cuanto el lead pregunta.',
+                    description: 'Jarvis no lo menciona por iniciativa propia, pero lo reconoce en cuanto el lead pregunta.',
                   },
                 ]}
               />
@@ -402,7 +402,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
                   Con esta opción, asegúrate de informar por otra vía de que las respuestas son automáticas (por ejemplo, en tu perfil o en tus anuncios). Si tienes dudas, consúltalo con tu asesor legal.
                 </Callout>
               )}
-              <p className="subtle small">En cualquier caso, si un lead pregunta si está hablando con un bot, KAI nunca lo negará y le ofrecerá hablar contigo.</p>
+              <p className="subtle small">En cualquier caso, si un lead pregunta si está hablando con un bot, Jarvis nunca lo negará y le ofrecerá hablar contigo.</p>
             </div>
           </Card>
 
@@ -436,7 +436,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
                 />
                 <ChoiceGroup
                   label="Trato"
-                  hint="Cómo se dirige KAI al lead."
+                  hint="Cómo se dirige Jarvis al lead."
                   value={draft.tone.addressing}
                   onChange={(addressing) => setTone({ addressing })}
                   options={[
@@ -455,21 +455,21 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
                   Palabras o expresiones que sueles usar
                 </span>
                 <TagInput value={draft.wordsToUse} onChange={(v) => set('wordsToUse', v)} placeholder="Ej.: a tu ritmo" />
-                {errors.wordsToUse ? <span className="error-text">{errors.wordsToUse}</span> : <span className="hint">Escribe y pulsa Enter para añadir cada una. KAI las usará cuando encajen.</span>}
+                {errors.wordsToUse ? <span className="error-text">{errors.wordsToUse}</span> : <span className="hint">Escribe y pulsa Enter para añadir cada una. Jarvis las usará cuando encajen.</span>}
               </div>
               <div className="field" role="group" aria-labelledby={ids.wordsAvoid}>
                 <span className="label" id={ids.wordsAvoid}>
                   Palabras que nunca usarías
                 </span>
                 <TagInput value={draft.wordsToAvoid} onChange={(v) => set('wordsToAvoid', v)} placeholder="Ej.: dieta milagro" />
-                {errors.wordsToAvoid ? <span className="error-text">{errors.wordsToAvoid}</span> : <span className="hint">KAI las evitará siempre.</span>}
+                {errors.wordsToAvoid ? <span className="error-text">{errors.wordsToAvoid}</span> : <span className="hint">Jarvis las evitará siempre.</span>}
               </div>
             </div>
           </Card>
 
           <Card title="Ejemplos de cómo escribes" icon={MessageSquareText}>
             <p className="muted small" style={{ marginBottom: 12 }}>
-              Pega algunos mensajes reales que hayas enviado tú a posibles clientes. KAI los usa para imitar tu forma de escribir (no los copia tal cual). Quita los datos personales de otras personas antes de pegarlos.
+              Pega algunos mensajes reales que hayas enviado tú a posibles clientes. Jarvis los usa para imitar tu forma de escribir (no los copia tal cual). Quita los datos personales de otras personas antes de pegarlos.
             </p>
             <div className="col gap-16">
               <div className="grid-2">
@@ -507,7 +507,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
 
           <Card title="Indicaciones adicionales (opcional)" icon={Lightbulb}>
             <Field
-              label="¿Algo más que KAI deba tener en cuenta?"
+              label="¿Algo más que Jarvis deba tener en cuenta?"
               htmlFor={ids.extra}
               error={errors.extraInstructions}
               hint="Escríbelo con tus palabras, como se lo explicarías a una persona de tu equipo. Ej.: «Si preguntan por sesiones presenciales, explica que solo trabajo online»."
@@ -519,7 +519,7 @@ export default function PersonalityTab({ settings, canEdit, onDirtyChange }: Tab
 
           <Card title="Ritmo de respuesta" icon={Timer}>
             <p className="muted small" style={{ marginBottom: 12 }}>
-              Para que la conversación resulte natural, KAI no contesta en el mismo segundo: espera un tiempo al azar entre el mínimo y el máximo. Si el lead envía varios mensajes seguidos, KAI los responde juntos.
+              Para que la conversación resulte natural, Jarvis no contesta en el mismo segundo: espera un tiempo al azar entre el mínimo y el máximo. Si el lead envía varios mensajes seguidos, Jarvis los responde juntos.
             </p>
             <div className="grid-2">
               <Field label="Espera mínima" htmlFor={ids.delayMin} error={errors.replyDelayMinSeconds}>

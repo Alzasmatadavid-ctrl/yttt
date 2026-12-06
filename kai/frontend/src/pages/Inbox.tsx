@@ -27,7 +27,7 @@ interface InboxItem {
     nextAction: string | null;
     optedOut: boolean;
   };
-  /** El último mensaje del lead espera respuesta de una persona (KAI no lo va a contestar). */
+  /** El último mensaje del lead espera respuesta de una persona (Jarvis no lo va a contestar). */
   needsHumanReply?: boolean;
   /** Se intentó contestar al lead y la respuesta no se pudo enviar (si el servidor lo indica; ver unsentReply). */
   replyUnsent?: boolean;
@@ -51,7 +51,7 @@ interface Detail {
   memories: Memory[];
   appointments: Appointment[];
   connection: { displayName: string; status: string } | null;
-  /** El último mensaje del lead está sin contestar y KAI no lo va a contestar (sale en «Pendientes»). */
+  /** El último mensaje del lead está sin contestar y Jarvis no lo va a contestar (sale en «Pendientes»). */
   needsHumanReply?: boolean;
 }
 
@@ -66,7 +66,7 @@ function MessageList({ messages }: { messages: Message[] }) {
         const showDay = day !== lastDay;
         lastDay = day;
         const failed = m.status === 'failed' || m.status === 'skipped';
-        const who = m.senderType === 'kai' ? 'KAI' : m.senderType === 'human' ? 'Tú / equipo' : m.senderType === 'system' ? 'Sistema' : '';
+        const who = m.senderType === 'kai' ? 'Jarvis' : m.senderType === 'human' ? 'Tú / equipo' : m.senderType === 'system' ? 'Sistema' : '';
         // Reacción del lead a este mensaje en WhatsApp (👍, ❤️…): se guarda en el mensaje, no como un mensaje nuevo.
         const reaction = (m.metadata?.reaction as { emoji?: unknown } | undefined)?.emoji;
         return (
@@ -124,8 +124,8 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
       if (!r.delivered) toast(`Mensaje no enviado: ${r.blockedReason ?? 'revisa el canal'}`, 'error');
       void qc.invalidateQueries({ queryKey: ['conversation', conversationId] });
       void qc.invalidateQueries({ queryKey: ['inbox'] });
-      // Si KAI había escalado la conversación, al entregarse el mensaje el servidor da el escalado por atendido
-      // (se cierra el aviso «KAI necesita tu intervención»): se refrescan también los avisos y los contadores.
+      // Si Jarvis había escalado la conversación, al entregarse el mensaje el servidor da el escalado por atendido
+      // (se cierra el aviso «Jarvis necesita tu intervención»): se refrescan también los avisos y los contadores.
       if (r.delivered && data?.conversation.handoffActive) refreshAfterHandoff();
     },
     onError: (e) => toast(errorText(e), 'error'),
@@ -138,7 +138,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
           ? 'Esta conversación ya estaba atendida.'
           : data?.lead.optedOut
             ? 'Marcado como atendido. Sigue dado de baja y deja de salir en «Pendientes».'
-            : 'Marcado como atendido. KAI sigue en pausa en esta conversación hasta que se la devuelvas.',
+            : 'Marcado como atendido. Jarvis sigue en pausa en esta conversación hasta que se la devuelvas.',
       );
       refreshAfterHandoff();
     },
@@ -147,7 +147,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
   const takeOver = useMutation({
     mutationFn: () => api.post(`/conversations/${conversationId}/take-over`),
     onSuccess: () => {
-      toast('Has tomado el control. KAI no responderá en esta conversación.');
+      toast('Has tomado el control. Jarvis no responderá en esta conversación.');
       void qc.invalidateQueries({ queryKey: ['conversation', conversationId] });
     },
     onError: (e) => toast(errorText(e), 'error'),
@@ -157,16 +157,16 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
   const release = useMutation({
     mutationFn: (replyNow: boolean) => api.post(`/conversations/${conversationId}/release`, { replyNow }),
     onSuccess: (_r, replyNow) => {
-      // Sin «responder ahora», KAI solo contesta a los mensajes NUEVOS: el que ya esperaba sigue en «Pendientes».
+      // Sin «responder ahora», Jarvis solo contesta a los mensajes NUEVOS: el que ya esperaba sigue en «Pendientes».
       // Si la respuesta anterior no se pudo enviar, no se promete que vaya a llegar: el envío puede volver a fallar.
       toast(
         replyNow
           ? data?.needsHumanReply && unsentReply(data.messages)
-            ? 'KAI va a intentar contestar de nuevo. Si el envío vuelve a fallar, verás aquí el motivo.'
-            : 'KAI vuelve a encargarse de esta conversación y va a contestar ahora al último mensaje.'
+            ? 'Jarvis va a intentar contestar de nuevo. Si el envío vuelve a fallar, verás aquí el motivo.'
+            : 'Jarvis vuelve a encargarse de esta conversación y va a contestar ahora al último mensaje.'
           : data?.needsHumanReply
-            ? 'KAI vuelve a encargarse de esta conversación y contestará a los mensajes nuevos. El último mensaje del lead sigue en «Pendientes» hasta que alguien lo responda.'
-            : 'KAI vuelve a encargarse de esta conversación.',
+            ? 'Jarvis vuelve a encargarse de esta conversación y contestará a los mensajes nuevos. El último mensaje del lead sigue en «Pendientes» hasta que alguien lo responda.'
+            : 'Jarvis vuelve a encargarse de esta conversación.',
       );
       void qc.invalidateQueries();
     },
@@ -193,10 +193,10 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
   if (error || !data) return <div className="thread"><EmptyState icon={AlertTriangle} title="No se pudo cargar la conversación" description={errorText(error)} /></div>;
   const { conversation: conv, lead } = data;
   const reason = conv.handoffReason as HandoffReason | null;
-  // Mensaje del lead sin contestar fuera de un escalado: se ofrece que KAI lo responda (con el piloto automático
-  // en pausa KAI no responde a nadie, y a un lead dado de baja no se le puede escribir).
+  // Mensaje del lead sin contestar fuera de un escalado: se ofrece que Jarvis lo responda (con el piloto automático
+  // en pausa Jarvis no responde a nadie, y a un lead dado de baja no se le puede escribir).
   const canKaiReplyNow = Boolean(data.needsHumanReply) && autopilotOn && !lead.optedOut && lead.status !== 'client';
-  // Ya se intentó contestar (KAI o el equipo) y la respuesta no llegó al lead: el problema es el envío (canal sin
+  // Ya se intentó contestar (Jarvis o el equipo) y la respuesta no llegó al lead: el problema es el envío (canal sin
   // conectar, ventana de 24 h cerrada…). Se explica el motivo en vez de decir que nadie ha contestado.
   const unsent = data.needsHumanReply && !conv.handoffActive && !lead.optedOut ? unsentReply(data.messages) : null;
   const offerKaiReply = canKaiReplyNow && !unsent;
@@ -222,14 +222,14 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
           </div>
         </div>
         {/* En pantallas estrechas el botón se queda solo con el icono (btn-label/btn-compact en layout.css); aria-label y title conservan el nombre. */}
-        {/* A un lead dado de baja no se le escribe: ni tomar el control ni devolvérselo a KAI tienen sentido. */}
+        {/* A un lead dado de baja no se le escribe: ni tomar el control ni devolvérselo a Jarvis tienen sentido. */}
         {lead.optedOut ? null : conv.aiEnabled && !conv.handoffActive ? (
           <Button size="sm" icon={Hand} loading={takeOver.isPending} onClick={() => takeOver.mutate()} className="btn-compact" aria-label="Tomar el control" title="Tomar el control">
             <span className="btn-label">Tomar el control</span>
           </Button>
         ) : (
-          <Button size="sm" variant="primary" icon={Bot} loading={release.isPending} onClick={() => release.mutate(false)} className="btn-compact" aria-label="Devolver a KAI" title="Devolver a KAI">
-            <span className="btn-label">Devolver a KAI</span>
+          <Button size="sm" variant="primary" icon={Bot} loading={release.isPending} onClick={() => release.mutate(false)} className="btn-compact" aria-label="Devolver a Jarvis" title="Devolver a Jarvis">
+            <span className="btn-label">Devolver a Jarvis</span>
           </Button>
         )}
         <Button variant="ghost" size="sm" iconOnly icon={PanelRight} onClick={onTogglePanel} className="thread-panel-toggle" aria-expanded={panelOpen}>
@@ -240,9 +240,9 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
         <div className="handoff-banner">
           <AlertTriangle />
           <div className="grow">
-            <strong>KAI necesita tu intervención.</strong> {reason ? HANDOFF_REASONS[reason] ?? reason : ''}. KAI no responderá hasta que se la devuelvas.
+            <strong>Jarvis necesita tu intervención.</strong> {reason ? HANDOFF_REASONS[reason] ?? reason : ''}. Jarvis no responderá hasta que se la devuelvas.
             <div className="xs muted mt-4">
-              Si ya lo has resuelto por tu cuenta (por teléfono, en persona…), márcalo como atendido: desaparece de pendientes y KAI sigue en pausa aquí.
+              Si ya lo has resuelto por tu cuenta (por teléfono, en persona…), márcalo como atendido: desaparece de pendientes y Jarvis sigue en pausa aquí.
             </div>
           </div>
           <div className="row wrap" style={{ gap: 6, justifyContent: 'flex-end' }}>
@@ -250,7 +250,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
               Marcar como atendido
             </Button>
             <Button size="sm" icon={Play} loading={release.isPending && release.variables === true} onClick={() => release.mutate(true)}>
-              Que KAI responda ahora
+              Que Jarvis responda ahora
             </Button>
           </div>
         </div>
@@ -259,12 +259,12 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
         <div className="handoff-banner" style={{ background: 'var(--info-soft)' }}>
           <UserRound style={{ color: 'var(--info)' }} />
           <div className="grow">
-            Estás llevando esta conversación. KAI está en pausa aquí.
-            {offerKaiReply && <div className="xs muted mt-4">El último mensaje del lead está sin contestar: respóndele tú o deja que lo haga KAI.</div>}
+            Estás llevando esta conversación. Jarvis está en pausa aquí.
+            {offerKaiReply && <div className="xs muted mt-4">El último mensaje del lead está sin contestar: respóndele tú o deja que lo haga Jarvis.</div>}
           </div>
           {offerKaiReply && (
             <Button size="sm" icon={Play} loading={release.isPending && release.variables === true} onClick={() => release.mutate(true)}>
-              Que KAI responda ahora
+              Que Jarvis responda ahora
             </Button>
           )}
         </div>
@@ -273,11 +273,11 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
         <div className="handoff-banner" style={{ background: 'var(--warning-soft)' }}>
           <AlertTriangle style={{ color: 'var(--warning)' }} />
           <div className="grow">
-            El último mensaje del lead sigue sin contestar (por ejemplo, porque llegó mientras KAI estaba en pausa). Respóndele tú o deja que lo
-            haga KAI.
+            El último mensaje del lead sigue sin contestar (por ejemplo, porque llegó mientras Jarvis estaba en pausa). Respóndele tú o deja que lo
+            haga Jarvis.
           </div>
           <Button size="sm" icon={Play} loading={release.isPending && release.variables === true} onClick={() => release.mutate(true)}>
-            Que KAI responda ahora
+            Que Jarvis responda ahora
           </Button>
         </div>
       )}
@@ -297,7 +297,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
               </Button>
               {canKaiReplyNow && (
                 <Button size="sm" icon={RotateCw} loading={release.isPending && release.variables === true} onClick={() => release.mutate(true)}>
-                  Que KAI lo intente de nuevo
+                  Que Jarvis lo intente de nuevo
                 </Button>
               )}
             </div>
@@ -308,7 +308,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
         <div className="handoff-banner" style={{ background: 'var(--danger-soft)' }}>
           <AlertTriangle style={{ color: 'var(--danger)' }} />
           <div className="grow">
-            Este lead está dado de baja: no recibe mensajes de KAI ni del equipo. Si te pide que vuelvas a escribirle, puedes permitirlo desde su
+            Este lead está dado de baja: no recibe mensajes de Jarvis ni del equipo. Si te pide que vuelvas a escribirle, puedes permitirlo desde su
             ficha, con «Volver a permitir mensajes».
             {data.needsHumanReply && !conv.handoffActive && (
               <div className="xs muted mt-4">Te ha vuelto a escribir. Si no hace falta hacer nada, márcalo como atendido: seguirá de baja y dejará de salir en «Pendientes».</div>
@@ -351,7 +351,7 @@ function Thread({ conversationId, onBack, onTogglePanel, panelOpen }: { conversa
         </div>
         {conv.aiEnabled && !conv.handoffActive && (
           <div className="mt-8 small">
-            <Switch checked={pauseKai} onChange={setPauseKai} label={<span className="muted">Pausar a KAI en esta conversación al enviar</span>} />
+            <Switch checked={pauseKai} onChange={setPauseKai} label={<span className="muted">Pausar a Jarvis en esta conversación al enviar</span>} />
           </div>
         )}
       </form>
@@ -459,10 +459,10 @@ function LeadPanel({ conversationId, overlayOpen, onClose }: { conversationId: s
       </div>
       <div>
         <div className="section-title row" style={{ marginBottom: 6 }}>
-          <Brain size={13} /> Memoria de KAI
+          <Brain size={13} /> Memoria de Jarvis
         </div>
         {memories.length === 0 ? (
-          <p className="subtle small">KAI guardará aquí lo importante que te cuente el lead (eventos, horarios, preferencias…).</p>
+          <p className="subtle small">Jarvis guardará aquí lo importante que te cuente el lead (eventos, horarios, preferencias…).</p>
         ) : (
           <ul style={{ margin: 0, paddingLeft: 18 }} className="small">
             {memories.map((m) => (
@@ -639,7 +639,7 @@ export default function Inbox() {
         // Con clase (no estilos en línea) para que en móvil y tablet se oculte y la lista ocupe toda la pantalla (layout.css).
         <section className="thread thread-empty">
           <Card className="card-tight" title={undefined}>
-            <EmptyState icon={Sparkles} title="Selecciona una conversación" description="KAI responde, cualifica y agenda por ti. Entra en cualquier conversación para ver qué está pasando o tomar el control." />
+            <EmptyState icon={Sparkles} title="Selecciona una conversación" description="Jarvis responde, cualifica y agenda por ti. Entra en cualquier conversación para ver qué está pasando o tomar el control." />
           </Card>
         </section>
       )}

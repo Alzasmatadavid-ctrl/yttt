@@ -132,7 +132,7 @@ describe('«¿Eres un bot?» con la llamada propuesta o agendada', () => {
     const out = await new RuleBasedSetterAgent().respond(
       agentInput('Espera, ¿estoy hablando con una persona real?', { directive: { kind: 'reassure_call', instruction: '' }, extraNote: botNote }),
     );
-    expect(out.text).toMatch(/^Te soy sincero: soy KAI, el asistente automatizado/);
+    expect(out.text).toMatch(/^Te soy sincero: soy Jarvis, el asistente automatizado/);
     expect(out.text).not.toContain('sin ninguna prisa');
     expect(out.text).toMatch(/¿te encaja\?$/);
     expect(questionCount(out.text)).toBe(1);
@@ -147,7 +147,7 @@ describe('«¿Eres un bot?» con la llamada propuesta o agendada', () => {
 
   it('con la llamada agendada: transparencia y le recuerda que sigue en pie (sin un «Entendido.» suelto)', async () => {
     const out = await new RuleBasedSetterAgent().respond(agentInput('¿Eres una IA?', { leadCtx: makeLeadContext({ upcomingAppointment: appt }), extraNote: botNote }));
-    expect(out.text).toMatch(/^Te soy sincero: soy KAI/);
+    expect(out.text).toMatch(/^Te soy sincero: soy Jarvis/);
     expect(out.text).toContain(`La llamada de valoración sigue en pie ${humanSlotLabel(appt.startsAt, 'Europe/Madrid', NOW)}`);
     expect(out.text).not.toContain('Entendido.');
   });

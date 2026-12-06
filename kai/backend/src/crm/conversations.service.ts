@@ -161,7 +161,7 @@ export type InboxFilter = 'all' | 'new' | 'hot' | 'qualified' | 'pending' | 'boo
  */
 export const conversationLeadJoin = and(eq(leads.id, conversations.leadId), eq(leads.businessId, conversations.businessId))!;
 
-/** ¿Tiene el negocio el piloto automático encendido? (sin ajustes guardados, KAI está activo por defecto). */
+/** ¿Tiene el negocio el piloto automático encendido? (sin ajustes guardados, Jarvis está activo por defecto). */
 export async function autopilotEnabled(businessId: string): Promise<boolean> {
   const [row] = await getDb().select({ on: aiSettings.autopilotEnabled }).from(aiSettings).where(eq(aiSettings.businessId, businessId)).limit(1);
   return row?.on ?? true;
@@ -176,7 +176,7 @@ export const NON_REPLY_PURPOSES = ['confirmation', 'reminder', 'no_show', 'follo
 
 /**
  * El último mensaje del lead en esta conversación sigue sin contestar: después no se le ha enviado (con éxito)
- * ninguna respuesta del equipo o de KAI (los mensajes automáticos de `NON_REPLY_PURPOSES` no cuentan).
+ * ninguna respuesta del equipo o de Jarvis (los mensajes automáticos de `NON_REPLY_PURPOSES` no cuentan).
  */
 export function leadMessageUnanswered(): SQL {
   const nonReply = sql.join(
@@ -192,7 +192,7 @@ export function leadMessageUnanswered(): SQL {
 }
 
 /**
- * Se intentó contestar al último mensaje del lead (KAI o el equipo) y la respuesta no se pudo enviar (canal sin
+ * Se intentó contestar al último mensaje del lead (Jarvis o el equipo) y la respuesta no se pudo enviar (canal sin
  * conectar, ventana de 24 h cerrada, error de WhatsApp/Instagram…): sigue sin contestar y hay al menos un intento de
  * respuesta «no enviado». El mismo criterio que `unsentReply` en la web (frontend/src/lib/messages.ts).
  */
@@ -210,7 +210,7 @@ export function replyUnsentCondition(): SQL {
 }
 
 /**
- * ¿Tiene KAI una respuesta programada o en marcha para esta conversación? (trabajo `kai_reply`, clave `reply:<id>`).
+ * ¿Tiene Jarvis una respuesta programada o en marcha para esta conversación? (trabajo `kai_reply`, clave `reply:<id>`).
  * Dos `exists` para que cada uno use su índice (el único parcial de pendientes y el de estado).
  */
 function kaiReplyInFlight(): SQL {
@@ -221,11 +221,11 @@ function kaiReplyInFlight(): SQL {
 
 /**
  * «Necesita respuesta humana»: hay un escalado abierto, o el último mensaje del lead está sin contestar y
- * KAI no lo va a contestar porque:
- *  - el entrenador lleva la conversación (KAI en pausa en ella),
+ * Jarvis no lo va a contestar porque:
+ *  - el entrenador lleva la conversación (Jarvis en pausa en ella),
  *  - el piloto automático del negocio está apagado,
- *  - el lead ya es cliente y ha escrito después de cerrarse la venta (KAI no habla con clientes), o
- *  - KAI no tiene ninguna respuesta en marcha (p. ej. el mensaje llegó con KAI en pausa y luego se reactivó).
+ *  - el lead ya es cliente y ha escrito después de cerrarse la venta (Jarvis no habla con clientes), o
+ *  - Jarvis no tiene ninguna respuesta en marcha (p. ej. el mensaje llegó con Jarvis en pausa y luego se reactivó).
  * Los leads que pidieron la baja no cuentan (no se les puede escribir), salvo que hayan vuelto a escribir
  * después de pedirla: entonces el entrenador tiene que verlo (puede volver a permitir mensajes desde su ficha, o darlo
  * por visto con «Marcar como atendido» o descartando el aviso, que registra otra vez la baja: ver acknowledgeOptedOutLeadMessages).
@@ -252,7 +252,7 @@ function inboxFilterCondition(filter: InboxFilter, ctx: { autopilotOn: boolean }
     case 'qualified':
       return inArray(leads.status, ['qualified', 'call_proposed']);
     case 'pending':
-      // Necesita respuesta humana: escalado, o mensaje del lead sin contestar que KAI no va a contestar.
+      // Necesita respuesta humana: escalado, o mensaje del lead sin contestar que Jarvis no va a contestar.
       return needsHumanReplyCondition(ctx);
     case 'handoff':
       return eq(conversations.handoffActive, true);
@@ -301,7 +301,7 @@ export async function listInbox(
         optedOut: leads.optedOut,
         isTest: leads.isTest,
       },
-      /** El último mensaje del lead espera respuesta de una persona (KAI no lo va a contestar). */
+      /** El último mensaje del lead espera respuesta de una persona (Jarvis no lo va a contestar). */
       needsHumanReply: sql<boolean>`coalesce(${needsHumanReplyCondition({ autopilotOn })}, false)`,
       /** …porque la respuesta que se le intentó enviar no salió (la Bandeja dice que revise el motivo). */
       replyUnsent: sql<boolean>`coalesce(${needsHumanReplyCondition({ autopilotOn })} and ${replyUnsentCondition()}, false)`,
@@ -365,7 +365,7 @@ export async function getConversationDetail(businessId: string, conversationId: 
           .then((r) => r[0] ?? null)
       : Promise.resolve(null),
   ]);
-  // Igual que en la Bandeja: el último mensaje del lead espera respuesta de una persona (KAI no lo va a contestar).
+  // Igual que en la Bandeja: el último mensaje del lead espera respuesta de una persona (Jarvis no lo va a contestar).
   const autopilotOn = await autopilotEnabled(businessId);
   const [pending] = await db
     .select({ v: sql<boolean>`coalesce(${needsHumanReplyCondition({ autopilotOn })}, false)` })
@@ -383,7 +383,7 @@ export async function markConversationRead(businessId: string, conversationId: s
     .where(and(eq(conversations.businessId, businessId), eq(conversations.id, conversationId)));
 }
 
-/** El entrenador toma el control: KAI deja de responder en esta conversación. */
+/** El entrenador toma el control: Jarvis deja de responder en esta conversación. */
 export async function takeOverConversation(businessId: string, conversationId: string, userId: string) {
   const conv = await getConversation(businessId, conversationId);
   await getDb()
@@ -395,8 +395,8 @@ export async function takeOverConversation(businessId: string, conversationId: s
 
 /**
  * Escalado atendido: una persona ya ha respondido al lead. La conversación deja de estar “pendiente”
- * y se cierra el aviso “KAI necesita tu intervención”, pero KAI sigue pausado (el entrenador mantiene
- * el control hasta que pulse «Devolver a KAI»). No hace nada si no había escalado.
+ * y se cierra el aviso “Jarvis necesita tu intervención”, pero Jarvis sigue pausado (el entrenador mantiene
+ * el control hasta que pulse «Devolver a Jarvis»). No hace nada si no había escalado.
  */
 export async function markHandoffAttended(
   businessId: string,
@@ -424,7 +424,7 @@ export async function markHandoffAttended(
   return true;
 }
 
-/** Devuelve la conversación a KAI y cierra el escalado si lo había. */
+/** Devuelve la conversación a Jarvis y cierra el escalado si lo había. */
 export async function releaseConversation(businessId: string, conversationId: string, userId: string) {
   const conv = await getConversation(businessId, conversationId);
   await getDb()

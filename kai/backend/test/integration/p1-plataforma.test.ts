@@ -524,7 +524,7 @@ describe('leads: asignación y límite del plan', () => {
 });
 
 describe('bajas (“no me escribáis más”)', () => {
-  it('con KAI pausado, la baja se registra igualmente y se cancelan recordatorios y seguimientos', async () => {
+  it('con Jarvis pausado, la baja se registra igualmente y se cancelan recordatorios y seguimientos', async () => {
     const T = await registerTrainer(app);
     const first = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', externalMessageId: 'wamid.baja.1', text: 'Hola', profile: { whatsappId: '34633000111' } });
     if (first.duplicate) throw new Error('inesperado');
@@ -551,7 +551,7 @@ describe('bajas (“no me escribáis más”)', () => {
     expect(send.json().delivered).toBe(false);
   });
 
-  it('con KAI activo no se adelanta: la baja la gestiona KAI al responder', async () => {
+  it('con Jarvis activo no se adelanta: la baja la gestiona Jarvis al responder', async () => {
     const T = await registerTrainer(app);
     const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', externalMessageId: 'wamid.baja.3', text: 'Dame de baja', profile: { whatsappId: '34633000222' } });
     if (r.duplicate) throw new Error('inesperado');
@@ -582,7 +582,7 @@ describe('escalados atendidos por el entrenador', () => {
     return { lead, conv };
   }
 
-  it('al contestar el entrenador, deja de estar pendiente y se cierra el aviso, pero KAI sigue pausado', async () => {
+  it('al contestar el entrenador, deja de estar pendiente y se cierra el aviso, pero Jarvis sigue pausado', async () => {
     const T = await registerTrainer(app);
     const { lead, conv } = await escalated(T, 'Lead Escalado');
     expect(json(await T.client.get('/api/inbox')).counts.pending).toBe(1);
@@ -599,7 +599,7 @@ describe('escalados atendidos por el entrenador', () => {
     expect(json(await T.client.get('/api/inbox')).counts.pending).toBe(0);
   });
 
-  it('«Marcar como atendido» cierra el escalado sin devolverlo a KAI', async () => {
+  it('«Marcar como atendido» cierra el escalado sin devolverlo a Jarvis', async () => {
     const T = await registerTrainer(app);
     const { conv } = await escalated(T, 'Lead Atendido');
     const res = await T.client.post(`/api/conversations/${conv.id}/handoff-attended`);
@@ -613,16 +613,16 @@ describe('escalados atendidos por el entrenador', () => {
 // ───────────────────────── Simulador y analítica ─────────────────────────
 
 describe('simulador y métricas', () => {
-  it('los mensajes de KAI a leads de prueba no consumen el cupo del plan', async () => {
+  it('los mensajes de Jarvis a leads de prueba no consumen el cupo del plan', async () => {
     const T = await registerTrainer(app);
     const test = await createLead(T.businessId, { name: 'Prueba', source: 'simulator', isTest: true }, { type: 'user', userId: T.userId });
     const testConv = await getOrCreateConversation(T.businessId, test.lead.id, 'web');
-    await sendMessage({ businessId: T.businessId, conversationId: testConv.id, text: 'Hola desde KAI', sender: { type: 'kai' }, purpose: 'reply' });
+    await sendMessage({ businessId: T.businessId, conversationId: testConv.id, text: 'Hola desde Jarvis', sender: { type: 'kai' }, purpose: 'reply' });
     expect((await getUsage(T.businessId)).ai_messages).toBe(0);
 
     const real = await createLead(T.businessId, { name: 'Real', source: 'manual' }, { type: 'user', userId: T.userId });
     const realConv = await getOrCreateConversation(T.businessId, real.lead.id, 'web');
-    await sendMessage({ businessId: T.businessId, conversationId: realConv.id, text: 'Hola desde KAI', sender: { type: 'kai' }, purpose: 'reply' });
+    await sendMessage({ businessId: T.businessId, conversationId: realConv.id, text: 'Hola desde Jarvis', sender: { type: 'kai' }, purpose: 'reply' });
     expect((await getUsage(T.businessId)).ai_messages).toBe(1);
   });
 

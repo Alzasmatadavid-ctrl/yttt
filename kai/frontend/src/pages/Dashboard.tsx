@@ -34,7 +34,7 @@ import { leadStatusLabel } from '@shared';
 
 interface DashboardData {
   timezone: string;
-  /** false = piloto automático en pausa: KAI no contesta a nadie. */
+  /** false = piloto automático en pausa: Jarvis no contesta a nadie. */
   autopilotEnabled?: boolean;
   leads: { newToday: number; contacted: number; active: number; hot: number; qualified: number };
   conversion: { response: number; qualification: number; booking: number; attendance: number; conversion: number };
@@ -106,14 +106,14 @@ export default function Dashboard() {
         description={`${dayLabel(new Date(), data.timezone)} · ${
           attentionCount === 0
             ? data.autopilotEnabled === false
-              ? 'KAI está en pausa: no responde automáticamente'
-              : 'Todo bajo control: KAI se encarga del resto'
+              ? 'Jarvis está en pausa: no responde automáticamente'
+              : 'Todo bajo control: Jarvis se encarga del resto'
             : attentionCount === 1 ? '1 cosa necesita tu atención' : `${attentionCount} cosas necesitan tu atención`
         }`}
         actions={
           <>
             <Button icon={FlaskConical} onClick={() => navigate('/app/simulador')}>
-              Probar KAI
+              Probar Jarvis
             </Button>
             <Button variant="primary" icon={UserPlus} onClick={() => navigate('/app/leads?nuevo=1')}>
               Nuevo lead
@@ -125,7 +125,7 @@ export default function Dashboard() {
       {noLeadsYet && (
         <div style={{ marginBottom: 16 }}>
           <Callout tone="accent" icon={Plug}>
-            <strong>KAI está listo, pero todavía no han entrado leads.</strong> Conecta WhatsApp, Instagram o tus formularios en{' '}
+            <strong>Jarvis está listo, pero todavía no han entrado leads.</strong> Conecta WhatsApp, Instagram o tus formularios en{' '}
             <a href="/app/integraciones" onClick={(e) => { e.preventDefault(); navigate('/app/integraciones'); }}>
               Integraciones
             </a>{' '}
@@ -141,7 +141,7 @@ export default function Dashboard() {
       <div className="grid-split">
         <Card title="Necesita tu atención" icon={Hand} actions={<span className="badge">{attentionCount}</span>}>
           {attentionCount === 0 ? (
-            <EmptyState icon={Target} title="Nada urgente" description="Cuando KAI necesite tu intervención, un lead caliente espere tu respuesta o alguien esté a punto de perderse, aparecerá aquí." />
+            <EmptyState icon={Target} title="Nada urgente" description="Cuando Jarvis necesite tu intervención, un lead caliente espere tu respuesta o alguien esté a punto de perderse, aparecerá aquí." />
           ) : (
             <div className="col">
               {handoffs.map(({ alert, leadName }) => (
@@ -150,7 +150,7 @@ export default function Dashboard() {
                     <Hand />
                   </span>
                   <div className="grow">
-                    <strong>KAI necesita tu intervención · {leadName ?? 'Lead'}</strong>
+                    <strong>Jarvis necesita tu intervención · {leadName ?? 'Lead'}</strong>
                     <div className="muted small ellipsis">{alert.body}</div>
                   </div>
                   <span className="subtle xs">{timeAgo(alert.createdAt)}</span>
@@ -261,7 +261,7 @@ export default function Dashboard() {
       </div>
       <div className="grid-5">
         <Stat label="Nuevos hoy" value={data.leads.newToday} icon={UserPlus} onClick={() => navigate('/app/leads')} />
-        <Stat label="Contactados (30 días)" value={data.funnel30d.contacted} sub="KAI o tu equipo ya les han escrito" icon={Send} onClick={() => navigate('/app/leads')} />
+        <Stat label="Contactados (30 días)" value={data.funnel30d.contacted} sub="Jarvis o tu equipo ya les han escrito" icon={Send} onClick={() => navigate('/app/leads')} />
         <Stat label="Activos (7 días)" value={data.leads.active} icon={Users} onClick={() => navigate('/app/inbox')} />
         <Stat label="Calientes" value={data.leads.hot} icon={Flame} onClick={() => navigate('/app/inbox?filtro=hot')} />
         <Stat label="Cualificados" value={data.leads.qualified} icon={Target} onClick={() => navigate('/app/pipeline')} />

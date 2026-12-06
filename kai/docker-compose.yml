@@ -1,4 +1,4 @@
-# KAI + PostgreSQL en tu propio servidor (opcional).
+# Jarvis + PostgreSQL en tu propio servidor (opcional).
 #   1. Copia .env.example a .env y rellena al menos ENCRYPTION_KEY, APP_URL y POSTGRES_PASSWORD.
 #   2. docker compose up -d --build
 #   3. Pon delante un proxy con HTTPS en la misma máquina (Caddy, ver docs/DESPLIEGUE.md).

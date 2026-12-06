@@ -102,7 +102,7 @@ export function friendlyMetaCode(code: number | undefined, subcode: number | und
 
 /**
  * Mensaje en español para un fallo al hablar con Meta (envíos, comprobación de cuentas, Lead Ads).
- * Los errores propios de KAI (ya en español) se devuelven tal cual.
+ * Los errores propios de Jarvis (ya en español) se devuelven tal cual.
  */
 export function friendlyMetaError(err: unknown, channelLabel = 'Meta'): string {
   if (err instanceof GraphApiError) {

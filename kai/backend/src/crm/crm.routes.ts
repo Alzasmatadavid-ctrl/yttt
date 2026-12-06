@@ -140,7 +140,7 @@ export async function crmRoutes(app: FastifyInstance) {
 
   /**
    * Baja / alta manual: p. ej. el lead pidió por teléfono o por email que no le escriban más, o que vuelvan
-   * a hacerlo. Queda en la ficha (evento) y en la auditoría con el usuario. Tras un alta, KAI sigue en pausa
+   * a hacerlo. Queda en la ficha (evento) y en la auditoría con el usuario. Tras un alta, Jarvis sigue en pausa
    * en sus conversaciones hasta que el entrenador lo reactive.
    */
   async function setOptOut(ctx: TenantContext, id: string, optedOut: boolean, reason: string | undefined, ip: string) {
@@ -209,7 +209,7 @@ export async function crmRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  // Iniciar conversación de simulador con un lead manual (para probar a KAI con él).
+  // Iniciar conversación de simulador con un lead manual (para probar a Jarvis con él).
   app.post('/leads/:id/start-test-conversation', async (request) => {
     const ctx = await requireTenant(request, 'leads:write');
     const { id } = parse(uuidParam, request.params);
@@ -237,7 +237,7 @@ export async function crmRoutes(app: FastifyInstance) {
       inboxCounts(ctx.businessId),
       autopilotEnabled(ctx.businessId),
     ]);
-    // `autopilotEnabled: false` = KAI no contesta a nadie: la interfaz no debe decir «KAI responderá en breve».
+    // `autopilotEnabled: false` = Jarvis no contesta a nadie: la interfaz no debe decir «Jarvis responderá en breve».
     return { items, counts, autopilotEnabled: autopilot };
   });
 
@@ -260,7 +260,7 @@ export async function crmRoutes(app: FastifyInstance) {
     const body = parse(z.object({ text: z.string().trim().min(1, 'Escribe un mensaje').max(4000), pauseKai: z.boolean().default(true) }), request.body);
     if (body.pauseKai) await takeOverConversation(ctx.businessId, id, ctx.userId);
     const result = await sendMessage({ businessId: ctx.businessId, conversationId: id, text: body.text, sender: { type: 'human', userId: ctx.userId }, purpose: 'manual' });
-    // Si KAI había escalado la conversación y el entrenador ya ha contestado, el escalado queda atendido.
+    // Si Jarvis había escalado la conversación y el entrenador ya ha contestado, el escalado queda atendido.
     if (result.delivered) await markHandoffAttended(ctx.businessId, id, { type: 'user', userId: ctx.userId });
     return { message: result.message, delivered: result.delivered, blockedReason: result.blockedReason ?? null };
   });
@@ -272,7 +272,7 @@ export async function crmRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
-  // «Marcar como atendido»: cierra el escalado sin devolver la conversación a KAI.
+  // «Marcar como atendido»: cierra el escalado sin devolver la conversación a Jarvis.
   app.post('/conversations/:id/handoff-attended', async (request) => {
     const ctx = await requireTenant(request, 'conversations:reply');
     const { id } = parse(uuidParam, request.params);

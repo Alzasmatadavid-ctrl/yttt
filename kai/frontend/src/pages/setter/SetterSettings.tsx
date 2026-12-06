@@ -1,4 +1,4 @@
-/* Página «Setter IA»: configuración de cómo conversa KAI, organizada en pestañas sincronizadas con ?tab=. */
+/* Página «Setter IA»: configuración de cómo conversa Jarvis, organizada en pestañas sincronizadas con ?tab=. */
 import { useEffect, useMemo, useState, type ComponentType, type KeyboardEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -58,7 +58,7 @@ export default function SetterSettings() {
   const pendingTabs = TABS.filter((t) => dirty[t.value]);
 
   // Con cambios sin guardar: aviso al cerrar o recargar y «¿Salir sin guardar?» al ir a otra pantalla
-  // (menú, enlaces, avisos de la campana, Copilot o «Probar en el simulador»).
+  // (menú, enlaces, avisos de la campana, Jarvis o «Probar en el simulador»).
   const anyDirty = pendingTabs.length > 0;
   const leave = useLeaveGuard(anyDirty);
 
@@ -94,7 +94,7 @@ export default function SetterSettings() {
   const header = (
     <PageHeader
       title="Setter IA"
-      description="Configura cómo conversa KAI con tus leads: cómo se presenta, qué averigua, cómo puntúa, qué ofrece y cuándo te pasa la conversación. Los cambios se aplican a los mensajes nuevos."
+      description="Configura cómo conversa Jarvis con tus leads: cómo se presenta, qué averigua, cómo puntúa, qué ofrece y cuándo te pasa la conversación. Los cambios se aplican a los mensajes nuevos."
       actions={
         <Button icon={FlaskConical} onClick={() => navigate('/app/simulador')}>
           Probar en el simulador

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isRemoteDatabaseUrl } from '../database/seed-safety.js';
 
 /**
- * Configuración central de KAI.
+ * Configuración central de Jarvis.
  *
  * Todas las variables se leen del archivo `.env` (ver `.env.example` en la raíz de /kai).
  * Ninguna integración externa es obligatoria para arrancar: si falta una credencial,
@@ -32,7 +32,7 @@ const EnvSchema = z.object({
   PORT: z.coerce.number().int().default(3000),
   HOST: z.string().default('0.0.0.0'),
   /**
-   * Proxies de confianza delante de KAI (para saber la IP real de cada visitante).
+   * Proxies de confianza delante de Jarvis (para saber la IP real de cada visitante).
    * Vacío = 1 en producción (Railway, Render, Caddy…) y ninguno en desarrollo.
    * Un número = cuántos proxies hay delante; también admite IPs/rangos separados por comas.
    */
@@ -73,7 +73,7 @@ const EnvSchema = z.object({
   // --- Email (recuperación de contraseña, invitaciones) ---
   EMAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
   RESEND_API_KEY: optionalString,
-  EMAIL_FROM: z.string().default('KAI <no-reply@example.com>'),
+  EMAIL_FROM: z.string().default('Jarvis <no-reply@example.com>'),
 
   // --- Automatizaciones ---
   RUN_WORKER: bool(true),
@@ -91,7 +91,7 @@ const EnvSchema = z.object({
   PUBLIC_FORM_MAX_PER_HOUR: positiveInt(30),
   PUBLIC_FORM_MAX_PER_DAY: positiveInt(200),
 
-  // --- Pruebas de KAI (anti-abuso) ---
+  // --- Pruebas de Jarvis (anti-abuso) ---
   /** Mensajes por minuto y negocio en el simulador y en la vista previa del Setter IA (cada uno gasta IA). */
   SIMULATOR_MAX_PER_MINUTE: positiveInt(20),
 
@@ -143,7 +143,7 @@ export function platformAppUrl(source: Record<string, string | undefined>): stri
 }
 
 const INFERRED_PRODUCTION_NOTE =
-  'NODE_ENV no está definido, pero APP_URL usa https con un dominio público o DATABASE_URL apunta a otro servidor, así que KAI arranca en modo producción. Si de verdad es un entorno de pruebas, pon NODE_ENV=development en el .env.';
+  'NODE_ENV no está definido, pero APP_URL usa https con un dominio público o DATABASE_URL apunta a otro servidor, así que Jarvis arranca en modo producción. Si de verdad es un entorno de pruebas, pon NODE_ENV=development en el .env.';
 
 let productionWasInferred = false;
 
@@ -191,9 +191,9 @@ export type TrustProxy = false | string | ((address: string, hop: number) => boo
  * Valor de `trustProxy` para Fastify. Nunca `true`: confiar en cualquier X-Forwarded-For permitiría
  * falsificar la IP y saltarse los límites de peticiones. Opciones de TRUST_PROXY:
  *  - vacío: en producción, proxies de redes privadas (PRIVATE_PROXIES); en desarrollo, ninguno.
- *  - false/0: ninguno (KAI recibe las conexiones directamente).
+ *  - false/0: ninguno (Jarvis recibe las conexiones directamente).
  *  - true: igual que vacío en producción (proxies de redes privadas).
- *  - un número N: confiar en los N saltos más cercanos (solo si KAI no es accesible sin pasar por el proxy).
+ *  - un número N: confiar en los N saltos más cercanos (solo si Jarvis no es accesible sin pasar por el proxy).
  *  - IPs o rangos separados por comas (p. ej. "10.0.0.0/8,173.245.48.0/20").
  */
 export function trustProxySetting(value: string | undefined = env.TRUST_PROXY, production = isProduction()): TrustProxy {
@@ -229,7 +229,7 @@ export function startupWarnings(): string[] {
     out.push('Email sin configurar (EMAIL_PROVIDER=resend y RESEND_API_KEY): no se enviarán emails de recuperación de contraseña ni invitaciones.');
   if (env.META_APP_SECRET && !env.META_APP_ID)
     out.push(
-      'Falta META_APP_ID (identificador de la app de Meta): KAI no puede comprobar al conectar que los tokens de WhatsApp, Instagram y Lead Ads son de su app. Con un token de otra app, los mensajes de esa cuenta no llegarían.',
+      'Falta META_APP_ID (identificador de la app de Meta): Jarvis no puede comprobar al conectar que los tokens de WhatsApp, Instagram y Lead Ads son de su app. Con un token de otra app, los mensajes de esa cuenta no llegarían.',
     );
   return out;
 }

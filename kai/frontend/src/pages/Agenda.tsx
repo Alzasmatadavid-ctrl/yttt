@@ -110,7 +110,7 @@ function WeekView({ timezone, weekly, offset, onPick }: { timezone: string; week
           </span>
           <span className="legend-item">
             <span className="legend-swatch" style={{ background: 'var(--accent)' }} />
-            Agendada por KAI
+            Agendada por Jarvis
           </span>
           <span className="legend-item">
             <span className="legend-swatch" style={{ background: 'var(--info)' }} />
@@ -140,7 +140,7 @@ function WeekView({ timezone, weekly, offset, onPick }: { timezone: string; week
                       {a.lead.isTest && <span className="badge">Prueba</span>}
                     </span>
                     <span className="subtle xs">
-                      {a.appointment.bookedBy === 'kai' ? 'Agendada por KAI' : 'Agendada por ti o por el lead'}
+                      {a.appointment.bookedBy === 'kai' ? 'Agendada por Jarvis' : 'Agendada por ti o por el lead'}
                       {a.appointment.status !== 'scheduled' && ` · ${STATUS_TEXT[a.appointment.status]}`}
                     </span>
                   </span>
@@ -224,7 +224,7 @@ function AvailabilityEditor({ config, connections, onDirtyChange }: { config: Av
       }),
     onSuccess: (_r, sent) => {
       markSaved(sent);
-      toast('Disponibilidad guardada. KAI solo ofrecerá estos horarios.');
+      toast('Disponibilidad guardada. Jarvis solo ofrecerá estos horarios.');
       void qc.invalidateQueries({ queryKey: ['availability'] });
       void qc.invalidateQueries({ queryKey: ['slots'] });
     },
@@ -261,7 +261,7 @@ function AvailabilityEditor({ config, connections, onDirtyChange }: { config: Av
       {calendly && <p className="callout callout-info small" style={{ marginBottom: 12 }}>Tienes Calendly conectado: los huecos reales salen de tu Calendly. Este horario se usa solo si lo desconectas.</p>}
       <fieldset disabled={!canEdit} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <p className="muted small" style={{ marginBottom: 14 }}>
-          KAI solo ofrecerá huecos dentro de este horario, descontando tus citas{connections.some((c) => c.provider === 'google') ? ' y lo que tengas ocupado en Google Calendar' : ''}. Zona horaria: <strong>{config.timezone}</strong>.
+          Jarvis solo ofrecerá huecos dentro de este horario, descontando tus citas{connections.some((c) => c.provider === 'google') ? ' y lo que tengas ocupado en Google Calendar' : ''}. Zona horaria: <strong>{config.timezone}</strong>.
         </p>
         {/* Clases .avail-* (layout.css): en el móvil el día va en su línea, cada franja cabe en el ancho y «Franja» baja debajo. */}
         <div className="col" style={{ gap: 10 }}>
@@ -358,7 +358,7 @@ export default function Agenda() {
   const pending = useQuery({ queryKey: ['appointments', 'past'], queryFn: () => api.get<{ appointments: ApptRow[] }>('/agenda/appointments', pastRange) });
 
   // Con cambios sin guardar en el horario: aviso al cerrar o recargar y «¿Salir sin guardar?» al ir a otra pantalla
-  // (menú, enlaces, avisos de la campana, Copilot o «Ver lead»).
+  // (menú, enlaces, avisos de la campana, Jarvis o «Ver lead»).
   const leave = useLeaveGuard(availabilityDirty);
 
   if (availability.isLoading) return <PageLoading />;
@@ -382,7 +382,7 @@ export default function Agenda() {
   const now = new Date();
   // Las citas de prueba (simulador) no se registran: no son leads reales ni cuentan en las estadísticas.
   const needOutcome = (pending.data?.appointments ?? []).filter((a) => !a.lead.isTest && a.appointment.status === 'scheduled' && new Date(a.appointment.endsAt) < now);
-  // El resultado solo se registra cuando la llamada ya ha empezado: en una futura, «no se presentó» haría que KAI
+  // El resultado solo se registra cuando la llamada ya ha empezado: en una futura, «no se presentó» haría que Jarvis
   // le escribiera al lead como si hubiera faltado.
   const pickedStarted = picked ? new Date(picked.appointment.startsAt) <= now : false;
 
@@ -390,7 +390,7 @@ export default function Agenda() {
     <div className="page">
       <PageHeader
         title="Agenda"
-        description="Tus llamadas de valoración. KAI agenda solo en huecos reales de tu disponibilidad."
+        description="Tus llamadas de valoración. Jarvis agenda solo en huecos reales de tu disponibilidad."
         actions={
           tab === 'semana' && (
             <div className="row">

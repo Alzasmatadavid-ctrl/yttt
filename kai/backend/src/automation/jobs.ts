@@ -173,7 +173,7 @@ function isUniqueViolation(err: unknown): boolean {
 
 /**
  * Devuelve un trabajo a la cola. Si mientras tanto se programó otro igual (misma `dedupeKey`, p. ej. una
- * respuesta nueva de KAI para la misma conversación), el nuevo lo sustituye y este se cancela.
+ * respuesta nueva de Jarvis para la misma conversación), el nuevo lo sustituye y este se cancela.
  */
 async function requeueJob(job: Job, runAt: Date, error: string | null) {
   const db = getDb();

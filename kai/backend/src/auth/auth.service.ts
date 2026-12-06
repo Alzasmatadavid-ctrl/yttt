@@ -133,7 +133,7 @@ export async function requestPasswordReset(emailRaw: string) {
   const email = normalizeEmail(emailRaw);
   const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   if (!user || !user.isActive) return;
-  // Como mucho unos pocos emails por hora a la misma dirección (evita usar KAI para bombardear un buzón).
+  // Como mucho unos pocos emails por hora a la misma dirección (evita usar Jarvis para bombardear un buzón).
   if (resetRequests.isBlocked(email)) return;
   resetRequests.hit(email);
   runInBackground('auth.password_reset_email', () => deliverPasswordReset(user), { userId: user.id });
@@ -147,8 +147,8 @@ async function deliverPasswordReset(user: { id: string; email: string; name: str
   const link = `${publicAppUrl()}/restablecer?token=${encodeURIComponent(token)}`;
   await sendEmail({
     to: user.email,
-    subject: 'Restablece tu contraseña de KAI',
-    text: `Hola ${user.name},\n\nPara crear una nueva contraseña abre este enlace (válido 1 hora):\n${link}\n\nSi no lo has pedido tú, ignora este mensaje.\n\n— KAI`,
+    subject: 'Restablece tu contraseña de Jarvis',
+    text: `Hola ${user.name},\n\nPara crear una nueva contraseña abre este enlace (válido 1 hora):\n${link}\n\nSi no lo has pedido tú, ignora este mensaje.\n\n— Jarvis`,
   });
   await audit({ actorType: 'user', actorUserId: user.id, action: 'auth.password_reset_requested', entityType: 'user', entityId: user.id });
 }
@@ -220,8 +220,8 @@ export async function inviteMember(businessId: string, invitedBy: string, emailR
   // Solo cuenta como enviado si hay un proveedor real (en desarrollo el email solo sale en la consola).
   const emailed = (await sendEmail({
     to: email,
-    subject: `Te han invitado a ${biz?.name ?? 'un equipo'} en KAI`,
-    text: `Hola,\n\nTe han invitado a unirte a ${biz?.name ?? 'un equipo'} en KAI.\nAcepta la invitación aquí (válida 7 días):\n${link}\n\n— KAI`,
+    subject: `Te han invitado a ${biz?.name ?? 'un equipo'} en Jarvis`,
+    text: `Hola,\n\nTe han invitado a unirte a ${biz?.name ?? 'un equipo'} en Jarvis.\nAcepta la invitación aquí (válida 7 días):\n${link}\n\n— Jarvis`,
   })) && emailConfigured();
   await audit({ businessId, actorType: 'user', actorUserId: invitedBy, action: 'team.invited', entityType: 'invitation', entityId: invite.id, metadata: { email, role } });
   // El enlace solo se devuelve si no se ha podido enviar por email (para copiarlo a mano):

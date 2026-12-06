@@ -35,7 +35,7 @@ export interface CreateBusinessInput {
 
 /**
  * Crea un negocio (tenant) con toda su configuración inicial:
- * perfil de entrenador, ajustes de KAI, cualificación, objeciones, agenda y automatizaciones.
+ * perfil de entrenador, ajustes de Jarvis, cualificación, objeciones, agenda y automatizaciones.
  */
 export async function createBusiness(input: CreateBusinessInput, database: Database = getDb()) {
   return database.transaction(async (tx) => {

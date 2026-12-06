@@ -1,7 +1,7 @@
 /*
  * Pantallas de trabajo diario (revisión p4, grupo r2-pantallas). La lógica vive en frontend/src/pages; aquí se prueba
  * con datos sueltos y, cuando importa lo que manda el servidor, con la API real.
- *  - leave-guard: «¿Salir sin guardar?» retiene también las navegaciones hechas desde código (campana, Copilot,
+ *  - leave-guard: «¿Salir sin guardar?» retiene también las navegaciones hechas desde código (campana, Jarvis,
  *    botones) y Atrás/Adelante del navegador, no solo los <a>; cambiar de pestaña (?tab=) no pregunta.
  *  - agenda-days: la lista por días del móvil agrupa las citas por el día del negocio y las ordena por hora.
  *  - Las vistas móviles previstas en layout.css (tarjetas de Leads, lista de la Agenda, barra de etapas del Pipeline,
@@ -56,7 +56,7 @@ describe('«¿Salir sin guardar?»: qué navegaciones se retienen', () => {
 
   it('con cambios sin guardar retiene toda navegación a otra pantalla (también Atrás/Adelante) y deja pasar el resto', () => {
     const from = { pathname: '/app/agenda' };
-    // Aviso de la campana o tarjeta de Copilot (navigate), menú lateral (<Link>) o Atrás del navegador: con un router
+    // Aviso de la campana o tarjeta de Jarvis (navigate), menú lateral (<Link>) o Atrás del navegador: con un router
     // de datos todas pasan por useBlocker con la ubicación de destino.
     expect(guard.shouldHoldNavigation(true, { currentLocation: from, nextLocation: { pathname: '/app/inbox/abc', search: '', hash: '' } })).toBe(true);
     expect(guard.shouldHoldNavigation(true, { currentLocation: from, nextLocation: { pathname: '/app/leads', search: '', hash: '' } })).toBe(true);
@@ -81,7 +81,7 @@ describe('«¿Salir sin guardar?»: qué navegaciones se retienen', () => {
       expect(src, file).toMatch(/useLeaveGuard\(/);
       expect(src, file).toMatch(/open=\{leave\.leaving\}/);
       expect(src, file).toContain('¿Salir sin guardar?');
-      // El aviso antiguo solo miraba los clics en <a href>: no cubría navigate() de la campana ni de Copilot.
+      // El aviso antiguo solo miraba los clics en <a href>: no cubría navigate() de la campana ni de Jarvis.
       expect(src, file).not.toContain("closest<HTMLAnchorElement>('a[href]')");
     }
   });

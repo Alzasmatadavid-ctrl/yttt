@@ -1,5 +1,5 @@
 /**
- * Esquema de base de datos de KAI (PostgreSQL, vía Drizzle ORM).
+ * Esquema de base de datos de Jarvis (PostgreSQL, vía Drizzle ORM).
  *
  * Regla multi-tenant: toda tabla con datos de un entrenador lleva `business_id`.
  * Ningún servicio consulta estas tablas sin filtrar por el negocio activo de la sesión.
@@ -173,7 +173,7 @@ export const invitations = pgTable('invitations', {
   createdAt: createdAt(),
 });
 
-/** Perfil del entrenador: lo que KAI necesita saber para hablar en su nombre. */
+/** Perfil del entrenador: lo que Jarvis necesita saber para hablar en su nombre. */
 export const trainers = pgTable('trainers', {
   id: uuid('id').primaryKey().defaultRandom(),
   businessId: businessRef().unique(),
@@ -185,7 +185,7 @@ export const trainers = pgTable('trainers', {
   methodName: text('method_name').notNull().default(''),
   methodDescription: text('method_description').notNull().default(''),
   modality: text('modality').$type<'online' | 'presencial' | 'hibrido'>().notNull().default('online'),
-  /** Datos de autoridad reales (formación, años de experiencia…). KAI solo usa lo que está aquí. */
+  /** Datos de autoridad reales (formación, años de experiencia…). Jarvis solo usa lo que está aquí. */
   credentials: text('credentials').notNull().default(''),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -218,9 +218,9 @@ export const services = pgTable(
 export const aiSettings = pgTable('ai_settings', {
   id: uuid('id').primaryKey().defaultRandom(),
   businessId: businessRef().unique(),
-  /** Interruptor global: si está apagado KAI no responde automáticamente a nadie. */
+  /** Interruptor global: si está apagado Jarvis no responde automáticamente a nadie. */
   autopilotEnabled: boolean('autopilot_enabled').notNull().default(true),
-  assistantName: text('assistant_name').notNull().default('KAI'),
+  assistantName: text('assistant_name').notNull().default('Jarvis'),
   /** Cómo se presenta: como el propio entrenador o como alguien de su equipo. */
   persona: text('persona').$type<'team_member' | 'trainer'>().notNull().default('team_member'),
   tone: jsonb('tone').$type<AiTone>().notNull(),
@@ -233,9 +233,9 @@ export const aiSettings = pgTable('ai_settings', {
   extraInstructions: text('extra_instructions').notNull().default(''),
   pricePolicy: text('price_policy').$type<'contextualize_first' | 'share_directly'>().notNull().default('contextualize_first'),
   /**
-   * Transparencia: cómo indica KAI que es un asistente automatizado.
+   * Transparencia: cómo indica Jarvis que es un asistente automatizado.
    * `first_message` (recomendado; Reglamento europeo de IA, art. 50) o `on_request` (solo si se lo preguntan).
-   * En cualquier caso, si el lead pregunta si habla con un bot, KAI nunca lo niega.
+   * En cualquier caso, si el lead pregunta si habla con un bot, Jarvis nunca lo niega.
    */
   disclosureMode: text('disclosure_mode').$type<'first_message' | 'on_request'>().notNull().default('first_message'),
   callLabel: text('call_label').notNull().default('llamada de valoración'),
@@ -320,7 +320,7 @@ export const leads = pgTable(
     assignedUserId: uuid('assigned_user_id').references(() => users.id, { onDelete: 'set null' }),
     tags: jsonb('tags').$type<string[]>().notNull().default([]),
     notes: text('notes').notNull().default(''),
-    /** El lead pidió no recibir más mensajes: KAI nunca vuelve a escribirle. */
+    /** El lead pidió no recibir más mensajes: Jarvis nunca vuelve a escribirle. */
     optedOut: boolean('opted_out').notNull().default(false),
     isTest: boolean('is_test').notNull().default(false),
     lastInboundAt: ts('last_inbound_at'),
@@ -396,7 +396,7 @@ export const conversations = pgTable(
     channel: text('channel').$type<ChannelKey>().notNull(),
     channelConnectionId: uuid('channel_connection_id'),
     status: text('status').$type<'open' | 'closed'>().notNull().default('open'),
-    /** KAI activo en esta conversación concreta. */
+    /** Jarvis activo en esta conversación concreta. */
     aiEnabled: boolean('ai_enabled').notNull().default(true),
     handoffActive: boolean('handoff_active').notNull().default(false),
     handoffReason: text('handoff_reason'),
@@ -582,7 +582,7 @@ export const followUps = pgTable(
   (t) => [index('follow_ups_lead_idx').on(t.leadId, t.status), index('follow_ups_business_idx').on(t.businessId, t.scheduledFor)],
 );
 
-/** Cola de trabajos programados (recordatorios, seguimientos, respuestas de KAI…). */
+/** Cola de trabajos programados (recordatorios, seguimientos, respuestas de Jarvis…). */
 export const scheduledJobs = pgTable(
   'scheduled_jobs',
   {
@@ -606,7 +606,7 @@ export const scheduledJobs = pgTable(
   ],
 );
 
-// ───────────────────────────── KAI Copilot ─────────────────────────────
+// ───────────────────────────── Jarvis ─────────────────────────────
 
 export const copilotMessages = pgTable(
   'copilot_messages',
@@ -624,7 +624,7 @@ export const copilotMessages = pgTable(
   (t) => [index('copilot_messages_user_idx').on(t.businessId, t.userId, t.createdAt)],
 );
 
-/** Acciones sensibles propuestas por Copilot que esperan confirmación humana. */
+/** Acciones sensibles propuestas por Jarvis que esperan confirmación humana. */
 export const pendingActions = pgTable(
   'pending_actions',
   {
@@ -643,7 +643,7 @@ export const pendingActions = pgTable(
   (t) => [index('pending_actions_business_idx').on(t.businessId, t.status)],
 );
 
-/** Avisos al entrenador: “KAI necesita tu intervención”, “registra el resultado”… */
+/** Avisos al entrenador: “Jarvis necesita tu intervención”, “registra el resultado”… */
 export const alerts = pgTable(
   'alerts',
   {

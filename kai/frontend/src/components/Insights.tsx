@@ -12,10 +12,10 @@ export interface Insight {
 
 const TONE_ICON = { positive: TrendingUp, warning: CircleAlert, info: Info } as const;
 
-/** “Lo que KAI ha aprendido”: recomendaciones calculadas con los datos reales del negocio. */
+/** “Lo que Jarvis ha aprendido”: recomendaciones calculadas con los datos reales del negocio. */
 export function InsightsCard({ insights, locked, className }: { insights: Insight[]; locked?: boolean; className?: string }) {
   return (
-    <Card title="Lo que KAI ha aprendido" icon={Lightbulb} className={className}>
+    <Card title="Lo que Jarvis ha aprendido" icon={Lightbulb} className={className}>
       {locked ? (
         <div className="row" style={{ alignItems: 'flex-start', gap: 10 }}>
           <Lock size={16} className="subtle" aria-hidden style={{ marginTop: 2, flexShrink: 0 }} />

@@ -117,7 +117,7 @@ async function handleWhatsApp(value: WaValue): Promise<number> {
   await touchConnection(connection.id);
   let n = 0;
   for (const m of value.messages ?? []) {
-    // Reacciones (👍 a un mensaje de KAI…) y avisos del sistema (cambio de número…) no son mensajes del lead:
+    // Reacciones (👍 a un mensaje de Jarvis…) y avisos del sistema (cambio de número…) no son mensajes del lead:
     // no se contestan ni cuentan como respuesta. La reacción se guarda en el mensaje al que reacciona.
     if (m.type === 'reaction') {
       await saveWhatsAppReaction(connection.businessId, m);
@@ -201,8 +201,8 @@ async function handleInstagram(accountId: string, events: IgMessaging[]): Promis
 }
 
 /**
- * Mensaje enviado desde la propia cuenta (eco). Si no lo envió KAI, es el entrenador escribiendo
- * desde la app de Instagram: se registra y KAI se pausa en esa conversación para no pisarle.
+ * Mensaje enviado desde la propia cuenta (eco). Si no lo envió Jarvis, es el entrenador escribiendo
+ * desde la app de Instagram: se registra y Jarvis se pausa en esa conversación para no pisarle.
  */
 const ECHO_WAIT_STEPS = 4;
 const ECHO_WAIT_MS = 500;
@@ -210,7 +210,7 @@ const ECHO_WAIT_MS = 500;
 async function handleInstagramEcho(connection: ChannelConnection, ev: IgMessaging) {
   const msg = ev.message!;
   const db = getDb();
-  // Enviado desde la app de KAI (Meta indica qué app lo envió): no es el entrenador.
+  // Enviado desde la app de Jarvis (Meta indica qué app lo envió): no es el entrenador.
   if (msg.app_id != null && env.META_APP_ID && String(msg.app_id) === env.META_APP_ID) return;
   const isOurs = async () =>
     (
@@ -221,7 +221,7 @@ async function handleInstagramEcho(connection: ChannelConnection, ev: IgMessagin
         .limit(1)
     ).length > 0;
   if (await isOurs()) return;
-  // El eco puede llegar antes de que KAI termine de guardar su propio envío: se espera un momento.
+  // El eco puede llegar antes de que Jarvis termine de guardar su propio envío: se espera un momento.
   if (Date.now() - ev.timestamp < 60_000) {
     for (let i = 0; i < ECHO_WAIT_STEPS; i++) {
       await new Promise((r) => setTimeout(r, ECHO_WAIT_MS));
@@ -245,21 +245,21 @@ async function handleInstagramEcho(connection: ChannelConnection, ev: IgMessagin
     content: msg.text ?? '[📎 Adjunto]',
     externalId: msg.mid,
     status: 'sent',
-    // Estado de la conversación antes del eco: si al final resulta ser un envío de KAI que tardó en
-    // confirmarse, se restaura tal cual (ver recordSentMessage), sin reactivar a KAI ni reabrir nada de más.
+    // Estado de la conversación antes del eco: si al final resulta ser un envío de Jarvis que tardó en
+    // confirmarse, se restaura tal cual (ver recordSentMessage), sin reactivar a Jarvis ni reabrir nada de más.
     metadata: { via: 'instagram_app', before: { aiEnabled: conv.aiEnabled, handoffActive: conv.handoffActive, handoffReason: conv.handoffReason } },
     createdAt: new Date(ev.timestamp),
   });
-  // Solo si el mensaje sigue siendo del entrenador (KAI no lo ha reclamado como suyo mientras tanto).
+  // Solo si el mensaje sigue siendo del entrenador (Jarvis no lo ha reclamado como suyo mientras tanto).
   const stillHuman = sql`exists (select 1 from ${messages} where ${messages.id} = ${echo.id} and ${messages.senderType} = 'human')`;
   await db
     .update(conversations)
     .set({ aiEnabled: false, updatedAt: new Date() })
     .where(and(eq(conversations.id, conv.id), stillHuman));
-  // Si KAI había escalado la conversación, la respuesta del entrenador la deja atendida.
+  // Si Jarvis había escalado la conversación, la respuesta del entrenador la deja atendida.
   await markHandoffAttended(connection.businessId, conv.id, { type: 'integration' }, stillHuman);
-  // Igual que al contestar desde KAI: se cierran los avisos «Tu cliente te ha escrito» / «contacto manual» y se
-  // cancelan los seguimientos por falta de respuesta. (Si al final era un envío de KAI, recordSentMessage reabre los avisos.)
+  // Igual que al contestar desde Jarvis: se cierran los avisos «Tu cliente te ha escrito» / «contacto manual» y se
+  // cancelan los seguimientos por falta de respuesta. (Si al final era un envío de Jarvis, recordSentMessage reabre los avisos.)
   const [row] = await db.select({ senderType: messages.senderType }).from(messages).where(eq(messages.id, echo.id)).limit(1);
   if (row?.senderType !== 'human') return;
   await cancelPendingAutomationsForLead(connection.businessId, lead.id, ['no_reply']);
@@ -354,7 +354,7 @@ async function handleLeadgen(value: LeadgenValue): Promise<number> {
       title: 'No se ha podido recibir un lead de Meta Lead Ads',
       body:
         `Meta avisó de un lead nuevo (ID ${value.leadgen_id}), pero no hemos podido descargar sus datos. Motivo: ${friendlyMetaError(err, 'Meta Lead Ads')} ` +
-        'KAI volverá a intentarlo solo. Si el lead no aparece en unas horas, revisa la conexión de Lead Ads en Integraciones o descárgalo desde Meta Business Suite.',
+        'Jarvis volverá a intentarlo solo. Si el lead no aparece en unas horas, revisa la conexión de Lead Ads en Integraciones o descárgalo desde Meta Business Suite.',
       dedupeByTitle: true,
     });
     throw err;

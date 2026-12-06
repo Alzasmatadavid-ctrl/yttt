@@ -3,7 +3,7 @@
  *                              npm run db:seed -- --reset (la borra y la vuelve a crear)
  *
  * Crea una cuenta con un negocio de ejemplo ("Demo · David Alzas Coach", método Kaizen) con leads en
- * todas las etapas, conversaciones, citas, memoria y avisos, para enseñar KAI sin datos reales.
+ * todas las etapas, conversaciones, citas, memoria y avisos, para enseñar Jarvis sin datos reales.
  *
  * Seguridad: los leads demo NO tienen teléfono, WhatsApp ni ID de Instagram reales, así que aunque
  * conectes un canal real a este negocio nunca se enviará un mensaje a una persona de verdad.
@@ -105,7 +105,7 @@ interface DemoLead {
   notes?: string;
 }
 
-const DISCLOSURE = 'Soy KAI, el asistente automatizado del equipo de David';
+const DISCLOSURE = 'Soy Jarvis, el asistente automatizado del equipo de David';
 
 const DEMO_LEADS: DemoLead[] = [
   {
@@ -117,7 +117,7 @@ const DEMO_LEADS: DemoLead[] = [
     status: 'conversing',
     daysAgo: 0,
     startHour: 9,
-    // Cada hilo termina como lo dejaría KAI con los canales conectados: el lead escribe y KAI le contesta al momento.
+    // Cada hilo termina como lo dejaría Jarvis con los canales conectados: el lead escribe y Jarvis le contesta al momento.
     // Así «Pendientes» solo muestra lo que de verdad necesita al entrenador (el escalado de Andrés Vidal).
     thread: [
       ['lead', 'Buenas! Vi tu reel de los errores al perder grasa y me sentí muy identificado', 0],
@@ -473,7 +473,7 @@ const DEMO_LEADS: DemoLead[] = [
     ],
     handoff: {
       reason: 'medical',
-      title: 'KAI necesita tu intervención',
+      title: 'Jarvis necesita tu intervención',
       body: 'Andrés Vidal menciona una lesión de rodilla. Último mensaje: “Perder grasa, pero tengo una lesión de rodilla. ¿Qué ejercicios puedo hacer?”',
     },
     state: { medicalFlag: true },
@@ -532,7 +532,7 @@ async function removeExistingDemo(): Promise<boolean> {
 }
 
 async function seed() {
-  // Con KAI arrancado, la base local está en uso (ver local-lock.ts): la demo creada aquí se perdería.
+  // Con Jarvis arrancado, la base local está en uso (ver local-lock.ts): la demo creada aquí se perdería.
   const lock = localDbInUseBy();
   if (lock) {
     console.error(localDbInUseMessage(lock));
@@ -609,7 +609,7 @@ async function seed() {
   await db
     .update(aiSettings)
     .set({
-      assistantName: 'KAI',
+      assistantName: 'Jarvis',
       persona: 'team_member',
       tone: { ...DEFAULT_TONE },
       wordsToUse: ['progresivo', 'sostenible', 'paso a paso'],
@@ -798,7 +798,7 @@ async function createDemoLead(businessId: string, userId: string, spec: DemoLead
         type: 'call_outcome',
         severity: 'info',
         title: '¿Cómo fue la llamada?',
-        body: `Registra el resultado de la llamada con ${spec.name} para que KAI sepa cómo seguir.`,
+        body: `Registra el resultado de la llamada con ${spec.name} para que Jarvis sepa cómo seguir.`,
         leadId: lead.id,
         conversationId: conversation.id,
         appointmentId: appt.id,
@@ -828,7 +828,7 @@ async function createDemoLead(businessId: string, userId: string, spec: DemoLead
 }
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log(`Datos demo de KAI (solo para tu ordenador).
+  console.log(`Datos demo de Jarvis (solo para tu ordenador).
 
   npm run db:seed                 Crea la cuenta demo si no existe
   npm run db:seed -- --reset      Borra la demo anterior y la vuelve a crear

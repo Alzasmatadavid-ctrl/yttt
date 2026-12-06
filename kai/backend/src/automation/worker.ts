@@ -1,6 +1,6 @@
 /**
  * Trabajador de automatizaciones. Ejecuta los trabajos vencidos de la cola:
- * respuestas de KAI, seguimientos, confirmaciones, recordatorios, no-shows, avisos post-llamada,
+ * respuestas de Jarvis, seguimientos, confirmaciones, recordatorios, no-shows, avisos post-llamada,
  * métricas diarias y mantenimiento.
  *
  * Puede funcionar de dos formas (ambas seguras a la vez):
@@ -80,7 +80,7 @@ const REMINDER_1H_MIN_LEAD_MS = 15 * 60_000;
 
 /**
  * La confirmación o un recordatorio de la llamada no se pueden enviar porque el lead no tiene ninguna conversación con
- * KAI (p. ej. se creó a mano y se le agendó desde la Agenda): se avisa al entrenador para que se lo diga él. Un solo
+ * Jarvis (p. ej. se creó a mano y se le agendó desde la Agenda): se avisa al entrenador para que se lo diga él. Un solo
  * aviso por llamada. Con Calendly no hace falta: Calendly ya le envía sus emails.
  */
 async function alertNoConversation(businessId: string, ctx: NonNullable<Awaited<ReturnType<typeof appointmentContext>>>) {
@@ -90,8 +90,8 @@ async function alertNoConversation(businessId: string, ctx: NonNullable<Awaited<
     type: 'delivery_blocked',
     title: 'Mensaje no enviado',
     body:
-      `KAI no puede enviar a ${ctx.lead.name || 'este lead'} la confirmación ni los recordatorios de la ${ctx.textCtx.callLabel} del ` +
-      `${formatInZone(ctx.appointment.startsAt, ctx.textCtx.timezone)}: no tiene ninguna conversación con KAI (WhatsApp, Instagram o el chat). Avísale tú.`,
+      `Jarvis no puede enviar a ${ctx.lead.name || 'este lead'} la confirmación ni los recordatorios de la ${ctx.textCtx.callLabel} del ` +
+      `${formatInZone(ctx.appointment.startsAt, ctx.textCtx.timezone)}: no tiene ninguna conversación con Jarvis (WhatsApp, Instagram o el chat). Avísale tú.`,
     leadId: ctx.lead.id,
     appointmentId: ctx.appointment.id,
     dedupeByTitle: true,
@@ -172,8 +172,8 @@ const handlers: Record<string, Handler> = {
     if (CLOSED_STATUSES.includes(lead.status) || CALL_STATUSES.includes(lead.status)) return markFollowUp(fu.id, 'cancelled', { note: `Etapa ${lead.status}` });
     // Programado antes de saberse que no encaja (p. ej. dijo después que es menor): no se le persigue.
     if (lead.signals.fit === 'no') return markFollowUp(fu.id, 'cancelled', { note: 'El lead no encaja' });
-    if (!(await conversationIsActiveForKai(businessId, fu.conversationId))) return markFollowUp(fu.id, 'skipped', { note: 'KAI pausado en la conversación' });
-    // Piloto automático en pausa: KAI no escribe a nadie por su cuenta (ni se encadena el siguiente paso).
+    if (!(await conversationIsActiveForKai(businessId, fu.conversationId))) return markFollowUp(fu.id, 'skipped', { note: 'Jarvis pausado en la conversación' });
+    // Piloto automático en pausa: Jarvis no escribe a nadie por su cuenta (ni se encadena el siguiente paso).
     if (!(await autopilotEnabled(businessId))) return markFollowUp(fu.id, 'skipped', { note: 'Piloto automático en pausa' });
     // Antes de redactar con IA: si el canal ya no deja escribir (ventana de 24 h cerrada y sin plantilla), no se envía.
     if (!(await canSendFollowUpNow(businessId, fu.conversationId))) {
@@ -242,7 +242,7 @@ const handlers: Record<string, Handler> = {
     }
     // Borrada o movida en Google Calendar: no se confirma la hora antigua (si se movió, se reprograma con la nueva).
     if ((await syncAppointmentWithCalendar(businessId, ctx.appointment)) !== 'unchanged') return;
-    // Sin conversación con KAI no hay por dónde escribirle: que lo sepa el entrenador.
+    // Sin conversación con Jarvis no hay por dónde escribirle: que lo sepa el entrenador.
     if (!ctx.conversationId) return alertNoConversation(businessId, ctx);
     const sent = await sendMessage({
       businessId,
@@ -317,7 +317,7 @@ const handlers: Record<string, Handler> = {
     }
     if (ctx.lead.lastInboundAt && ctx.lead.lastInboundAt > ctx.appointment.updatedAt) return; // ya escribió
     if (!(await conversationIsActiveForKai(businessId, ctx.conversationId))) return;
-    // Es un mensaje de KAI (y arranca seguimientos): con el piloto automático en pausa no se envía.
+    // Es un mensaje de Jarvis (y arranca seguimientos): con el piloto automático en pausa no se envía.
     if (!(await autopilotEnabled(businessId))) {
       logger.info('no_show_message.autopilot_off', { appointmentId: ctx.appointment.id });
       return;
@@ -412,7 +412,7 @@ async function housekeeping(force = false) {
   lastHousekeepingAt = Date.now();
   try {
     // Antes de liberar los trabajos: los envíos que cortó un reinicio dejan de contar como respuesta, y así la
-    // respuesta de KAI que se repite tiene algo que contestar.
+    // respuesta de Jarvis que se repite tiene algo que contestar.
     await failInterruptedSends();
     await releaseStaleJobs();
     await ensureSystemJobs();

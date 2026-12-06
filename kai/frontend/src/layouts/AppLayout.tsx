@@ -102,7 +102,7 @@ function AlertsMenu() {
             <strong>Avisos</strong>
             <span className="subtle small">{alerts.length === 1 ? '1 pendiente' : `${alerts.length} pendientes`}</span>
           </div>
-          {alerts.length === 0 && <p className="muted small" style={{ padding: '8px 8px 12px' }}>Todo en orden. KAI te avisará aquí cuando necesite tu intervención.</p>}
+          {alerts.length === 0 && <p className="muted small" style={{ padding: '8px 8px 12px' }}>Todo en orden. Jarvis te avisará aquí cuando necesite tu intervención.</p>}
           {alerts.map((row) => (
             <div key={row.alert.id} className="alerts-row">
               <span className={`badge ${row.alert.severity === 'critical' ? 'badge-danger' : row.alert.severity === 'warning' ? 'badge-warning' : 'badge-info'}`} style={{ marginTop: 2 }}>
@@ -174,8 +174,8 @@ export default function AppLayout() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
-  // Cajón de Copilot: es un diálogo. Al abrirlo, el foco va al campo de la pregunta; se cierra con Escape (salvo que haya
-  // un modal abierto encima, que se cierra primero) y, al cerrarlo, el foco vuelve al botón «Copilot» que lo abrió.
+  // Cajón de Jarvis: es un diálogo. Al abrirlo, el foco va al campo de la pregunta; se cierra con Escape (salvo que haya
+  // un modal abierto encima, que se cierra primero) y, al cerrarlo, el foco vuelve al botón «Jarvis» que lo abrió.
   const copilotRef = useRef<HTMLElement>(null);
   const copilotWasOpen = useRef(false);
   useEffect(() => {
@@ -191,7 +191,7 @@ export default function AppLayout() {
     if (copilotWasOpen.current) document.querySelector<HTMLElement>('.topbar .copilot-btn')?.focus();
     copilotWasOpen.current = false;
   }, [copilotOpen]);
-  // Al ir a otra pantalla (p. ej. al pulsar un lead de una respuesta de Copilot), el cajón se cierra.
+  // Al ir a otra pantalla (p. ej. al pulsar un lead de una respuesta de Jarvis), el cajón se cierra.
   useEffect(() => setCopilotOpen(false), [location.pathname]);
 
   // Con la cuenta suspendida el servidor rechaza todas las peticiones del negocio: no se piden datos.
@@ -199,17 +199,17 @@ export default function AppLayout() {
   const settings = useQuery({ queryKey: ['settings'], queryFn: () => api.get<SettingsResponse>('/settings'), staleTime: 30_000, enabled: !suspended });
   const inbox = useQuery({ queryKey: ['inbox-counts'], queryFn: () => api.get<{ counts: Record<string, number> }>('/inbox', { filter: 'pending', limit: 1 }), refetchInterval: 20_000, enabled: !suspended });
   const autopilot = settings.data?.aiSettings.autopilotEnabled ?? true;
-  // Pausar o reactivar a KAI cambia la configuración del negocio: solo la persona titular (rol Entrenador) puede hacerlo.
+  // Pausar o reactivar a Jarvis cambia la configuración del negocio: solo la persona titular (rol Entrenador) puede hacerlo.
   const canToggleAutopilot = useCan('settings:write') && !suspended;
   const toggleAutopilot = useMutation({
     mutationFn: (enabled: boolean) => api.put('/settings/ai', { autopilotEnabled: enabled }),
     onSuccess: (_d, enabled) => {
       void qc.invalidateQueries({ queryKey: ['settings'] });
-      // Lo que «necesita tu respuesta» depende de si KAI está contestando.
+      // Lo que «necesita tu respuesta» depende de si Jarvis está contestando.
       void qc.invalidateQueries({ queryKey: ['inbox'] });
       void qc.invalidateQueries({ queryKey: ['inbox-counts'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
-      toast(enabled ? 'KAI vuelve a responder automáticamente' : 'KAI en pausa: no responderá automáticamente');
+      toast(enabled ? 'Jarvis vuelve a responder automáticamente' : 'Jarvis en pausa: no responderá automáticamente');
       setConfirmAutopilot(false);
     },
     onError: (e) => toast(errorText(e), 'error'),
@@ -236,7 +236,7 @@ export default function AppLayout() {
     { to: '/app/leads', label: 'Leads', icon: Users },
     { to: '/app/agenda', label: 'Agenda', icon: CalendarDays },
     { to: '/app/analitica', label: 'Analítica', icon: ChartColumn },
-    { to: '/app/copilot', label: 'KAI Copilot', icon: Sparkles },
+    { to: '/app/copilot', label: 'Jarvis', icon: Sparkles },
   ];
   const navKai = [
     { to: '/app/simulador', label: 'Simulador', icon: FlaskConical },
@@ -264,7 +264,7 @@ export default function AppLayout() {
             style={hasBizMenu ? undefined : { cursor: 'default' }}
             title={hasBizMenu ? 'Cambiar de negocio' : activeBusiness?.name}
           >
-            <span className="biz-mark">{(activeBusiness?.name ?? 'K').slice(0, 2).toUpperCase()}</span>
+            <span className="biz-mark">{(activeBusiness?.name ?? 'J').slice(0, 2).toUpperCase()}</span>
             <span className="grow">
               <span className="ellipsis" style={{ display: 'block', fontWeight: 600 }}>
                 {activeBusiness?.name}
@@ -308,7 +308,7 @@ export default function AppLayout() {
             {n.count ? <span className="nav-count">{n.count}</span> : null}
           </NavLink>
         ))}
-        <div className="nav-section">KAI</div>
+        <div className="nav-section">Jarvis</div>
         {navKai.map((n) => (
           <NavLink key={n.to} to={n.to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <n.icon aria-hidden />
@@ -326,15 +326,15 @@ export default function AppLayout() {
             <button className="kai-status" onClick={() => setConfirmAutopilot(true)} style={{ cursor: 'pointer', textAlign: 'left', color: 'inherit' }}>
               <span className={`pulse ${autopilot ? '' : 'off'}`} />
               <span className="grow">
-                <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>{autopilot ? 'KAI está activo' : 'KAI en pausa'}</span>
+                <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>{autopilot ? 'Jarvis está activo' : 'Jarvis en pausa'}</span>
                 <span className="subtle xs">{mode === 'simulated' ? 'Modo simulación (sin IA externa)' : autopilot ? 'Respondiendo a tus leads' : 'No responde automáticamente'}</span>
               </span>
             </button>
           ) : (
-            <div className="kai-status" title={suspended ? undefined : 'Solo la persona titular del negocio puede pausar o reactivar a KAI.'}>
+            <div className="kai-status" title={suspended ? undefined : 'Solo la persona titular del negocio puede pausar o reactivar a Jarvis.'}>
               <span className={`pulse ${autopilot && !suspended ? '' : 'off'}`} />
               <span className="grow">
-                <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>{suspended ? 'KAI detenido' : autopilot ? 'KAI está activo' : 'KAI en pausa'}</span>
+                <span style={{ display: 'block', fontWeight: 600, fontSize: 13 }}>{suspended ? 'Jarvis detenido' : autopilot ? 'Jarvis está activo' : 'Jarvis en pausa'}</span>
                 <span className="subtle xs">{suspended ? 'La cuenta está suspendida' : autopilot ? 'Respondiendo a los leads' : 'Pausado por la persona titular'}</span>
               </span>
             </div>
@@ -375,7 +375,7 @@ export default function AppLayout() {
           {!suspended && <AlertsMenu />}
           {!suspended && (
             <Button variant="primary" size="sm" icon={Sparkles} className="copilot-btn" onClick={() => setCopilotOpen(true)} aria-haspopup="dialog" aria-expanded={copilotOpen}>
-              Copilot
+              Jarvis
             </Button>
           )}
         </header>
@@ -405,7 +405,7 @@ export default function AppLayout() {
             <EmptyState
               icon={Ban}
               title="Esta cuenta está suspendida"
-              description={`KAI no está respondiendo a los leads de «${activeBusiness?.name ?? 'este negocio'}» y no puedes consultar ni cambiar sus datos mientras dure la suspensión. Contacta con el equipo de soporte de KAI para reactivarla.`}
+              description={`Jarvis no está respondiendo a los leads de «${activeBusiness?.name ?? 'este negocio'}» y no puedes consultar ni cambiar sus datos mientras dure la suspensión. Contacta con el equipo de soporte de Jarvis para reactivarla.`}
               action={
                 <Button icon={LogOut} onClick={() => void logout()}>
                   Cerrar sesión
@@ -427,7 +427,7 @@ export default function AppLayout() {
             <div className="row-between" style={{ padding: '14px 16px', borderBottom: '1px solid var(--border)' }}>
               <div className="row">
                 <Sparkles size={18} style={{ color: 'var(--accent-text)' }} aria-hidden />
-                <strong id="copilot-drawer-title">KAI Copilot</strong>
+                <strong id="copilot-drawer-title">Jarvis</strong>
               </div>
               <Button variant="ghost" size="sm" iconOnly icon={X} onClick={() => setCopilotOpen(false)}>
                 Cerrar
@@ -456,7 +456,7 @@ export default function AppLayout() {
         }
       >
         <p className="muted small" style={{ marginTop: 0 }}>
-          Cada negocio tiene sus propios leads, conversaciones, agenda y configuración de KAI. Después te guiaremos para configurarlo.
+          Cada negocio tiene sus propios leads, conversaciones, agenda y configuración de Jarvis. Después te guiaremos para configurarlo.
         </p>
         <Field label="Nombre del negocio" htmlFor="new-business-name">
           <Input id="new-business-name" value={newBizName} onChange={(e) => setNewBizName(e.target.value)} placeholder="Ej.: Estudio Kaizen Madrid" autoFocus maxLength={120} />
@@ -465,13 +465,13 @@ export default function AppLayout() {
 
       <ConfirmDialog
         open={confirmAutopilot}
-        title={autopilot ? '¿Pausar a KAI?' : '¿Reactivar a KAI?'}
+        title={autopilot ? '¿Pausar a Jarvis?' : '¿Reactivar a Jarvis?'}
         message={
           autopilot
-            ? 'KAI dejará de responder automáticamente a todos los leads hasta que lo reactives. Los mensajes seguirán llegando a tu bandeja.'
-            : 'KAI volverá a responder automáticamente a los leads en las conversaciones donde esté activo.'
+            ? 'Jarvis dejará de responder automáticamente a todos los leads hasta que lo reactives. Los mensajes seguirán llegando a tu bandeja.'
+            : 'Jarvis volverá a responder automáticamente a los leads en las conversaciones donde esté activo.'
         }
-        confirmLabel={autopilot ? 'Pausar KAI' : 'Reactivar KAI'}
+        confirmLabel={autopilot ? 'Pausar Jarvis' : 'Reactivar Jarvis'}
         danger={autopilot}
         loading={toggleAutopilot.isPending}
         onConfirm={() => toggleAutopilot.mutate(!autopilot)}

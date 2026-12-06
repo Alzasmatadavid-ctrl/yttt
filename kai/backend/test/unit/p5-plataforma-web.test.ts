@@ -1,7 +1,7 @@
 /**
  * Revisión nº5 — grupo «plataforma», piezas de la web (frontend/src) que se pueden probar con datos sueltos.
- *  - Agendar a mano: el aviso de «Llamada agendada» no promete confirmación ni recordatorios que KAI no va a enviar
- *    (lead sin conversación con KAI, dado de baja o con la confirmación y los recordatorios desactivados).
+ *  - Agendar a mano: el aviso de «Llamada agendada» no promete confirmación ni recordatorios que Jarvis no va a enviar
+ *    (lead sin conversación con Jarvis, dado de baja o con la confirmación y los recordatorios desactivados).
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,18 +35,18 @@ const reminders = (enabled: boolean, config: Automation['config'] = {}): Automat
   { type: 'appointment_reminders', enabled, config },
 ];
 
-describe('Agendar una llamada a mano: el aviso dice lo que KAI enviará de verdad', () => {
+describe('Agendar una llamada a mano: el aviso dice lo que Jarvis enviará de verdad', () => {
   it('con conversación y recordatorios activos, promete la confirmación y los recordatorios', () => {
     const r = n.bookedCallNotice({ start: inDays(3), now, hasConversation: true, optedOut: false, automations: reminders(true) });
-    expect(r).toEqual({ text: 'Llamada agendada. KAI le enviará la confirmación y los recordatorios.', tone: 'success' });
+    expect(r).toEqual({ text: 'Llamada agendada. Jarvis le enviará la confirmación y los recordatorios.', tone: 'success' });
   });
 
-  it('lead creado a mano, sin conversación con KAI: no promete nada y pide avisarle', () => {
+  it('lead creado a mano, sin conversación con Jarvis: no promete nada y pide avisarle', () => {
     const r = n.bookedCallNotice({ start: inDays(3), now, hasConversation: false, optedOut: false, automations: reminders(true) });
     expect(r.tone).toBe('info');
     expect(r.text).toMatch(/no tiene ninguna conversación/);
     expect(r.text).toMatch(/Avísale tú/);
-    expect(r.text).not.toMatch(/KAI le enviará/);
+    expect(r.text).not.toMatch(/Jarvis le enviará/);
     expect(n.cannotNotifyReason({ hasConversation: false, optedOut: false })).toMatch(/no puede enviarle/);
   });
 
@@ -68,14 +68,14 @@ describe('Agendar una llamada a mano: el aviso dice lo que KAI enviará de verda
   it('solo promete lo que está activo y lo que da tiempo a enviar', () => {
     const base = { now, hasConversation: true, optedOut: false };
     expect(n.bookedCallNotice({ ...base, start: inDays(3), automations: reminders(true, { confirmation: false }) }).text).toBe(
-      'Llamada agendada. KAI le enviará los recordatorios.',
+      'Llamada agendada. Jarvis le enviará los recordatorios.',
     );
     expect(n.bookedCallNotice({ ...base, start: inDays(3), automations: reminders(true, { reminder24h: false, reminder1h: false }) }).text).toBe(
-      'Llamada agendada. KAI le enviará la confirmación.',
+      'Llamada agendada. Jarvis le enviará la confirmación.',
     );
     // Dentro de 3 horas: ya no hay recordatorio del día antes, sí el de una hora antes.
     expect(n.bookedCallNotice({ ...base, start: new Date(now.getTime() + 3 * 3600_000), automations: reminders(true) }).text).toBe(
-      'Llamada agendada. KAI le enviará la confirmación y un recordatorio una hora antes.',
+      'Llamada agendada. Jarvis le enviará la confirmación y un recordatorio una hora antes.',
     );
     // Dentro de 30 minutos y sin confirmación: no sale ningún mensaje.
     const soon = n.bookedCallNotice({ ...base, start: new Date(now.getTime() + 30 * 60_000), automations: reminders(true, { confirmation: false }) });

@@ -2,7 +2,7 @@
  * Revisión nº 1 (conversación), de extremo a extremo con base de datos en memoria:
  *  - cuenta desactivada y límites del plan en primer contacto, seguimientos, simulador y vista previa;
  *  - aviso sanitario obligatorio aunque el escalado médico esté desactivado;
- *  - presentación como asistente en mensajes fijos que son el primero de KAI;
+ *  - presentación como asistente en mensajes fijos que son el primero de Jarvis;
  *  - rechazo y cancelación de la llamada, precio y transparencia con la cita agendada;
  *  - reservas idempotentes (sin doble cita) y avisos de calidad en lenguaje claro.
  */
@@ -118,7 +118,7 @@ const FOLLOW_UP = { step: 1, totalSteps: 3, angle: 'Retomar la conversación', h
 // ───────────── Cuenta desactivada y límites del plan ─────────────
 
 describe('cuenta desactivada', () => {
-  it('KAI no hace el primer contacto ni redacta seguimientos', async () => {
+  it('Jarvis no hace el primer contacto ni redacta seguimientos', async () => {
     const t = await newTrainer();
     const { conversationId } = await formLead(t);
     await getDb().update(businesses).set({ status: 'suspended' }).where(eq(businesses.id, t.businessId));
@@ -152,7 +152,7 @@ describe('límites del plan', () => {
     expect(await runFirstContact(t.businessId, conversationId)).toMatchObject({ status: 'skipped', reason: 'limit_reached' });
     const manual = await getDb().select().from(alerts).where(and(eq(alerts.businessId, t.businessId), eq(alerts.type, 'new_lead_manual'), eq(alerts.leadId, leadId)));
     expect(manual).toHaveLength(1);
-    expect(manual[0].body).toMatch(/límite de mensajes de KAI/);
+    expect(manual[0].body).toMatch(/límite de mensajes de Jarvis/);
     expect((await composeFollowUp(t.businessId, conversationId, FOLLOW_UP)).skipped?.reason).toBe('limit_reached');
 
     // El simulador usa el mismo motor (y el mismo modelo): también respeta el límite.
@@ -164,7 +164,7 @@ describe('límites del plan', () => {
 
   it('la vista previa con IA cuenta como uso y se bloquea al llegar al límite', async () => {
     const t = await newTrainer();
-    const reply = '¡Hola Carlos! Soy KAI, el asistente virtual del equipo de Laura Gómez. ¿Qué te gustaría conseguir exactamente?';
+    const reply = '¡Hola Carlos! Soy Jarvis, el asistente virtual del equipo de Laura Gómez. ¿Qué te gustaría conseguir exactamente?';
     let chats = 0;
     const provider: LLMProvider = {
       id: 'fake',
@@ -197,7 +197,7 @@ describe('límites del plan', () => {
 // ───────────── Salud y transparencia ─────────────
 
 describe('aviso sanitario y presentación', () => {
-  it('con el escalado médico desactivado, el aviso sanitario se envía igualmente (una vez) y KAI sigue', async () => {
+  it('con el escalado médico desactivado, el aviso sanitario se envía igualmente (una vez) y Jarvis sigue', async () => {
     const t = await newTrainer();
     const put = await t.client.put('/api/settings/ai', { handoffRules: { ...DEFAULT_HANDOFF_RULES, medical: false } });
     expect(put.statusCode, put.body).toBe(200);
@@ -219,12 +219,12 @@ describe('aviso sanitario y presentación', () => {
     expect(out.filter((m) => m.content.includes(MEDICAL_MESSAGE))).toHaveLength(1);
   });
 
-  it('si el primer mensaje de KAI es el aviso sanitario o un traspaso, se presenta como asistente', async () => {
+  it('si el primer mensaje de Jarvis es el aviso sanitario o un traspaso, se presenta como asistente', async () => {
     const t = await newTrainer();
     const medical = await Sim.start(t, 'Elena');
     const r = await medical.say('Hola, tengo diabetes, ¿puedo entrenar?');
     expect(r).toMatchObject({ status: 'handoff', reason: 'medical' });
-    expect(r.text).toMatch(/^¡Hola Elena! Soy KAI, el asistente virtual del equipo de Laura Gómez\./);
+    expect(r.text).toMatch(/^¡Hola Elena! Soy Jarvis, el asistente virtual del equipo de Laura Gómez\./);
     expect(r.text).toContain(MEDICAL_MESSAGE);
 
     const human = await Sim.start(t, 'Luis');
@@ -237,7 +237,7 @@ describe('aviso sanitario y presentación', () => {
 // ───────────── Rechazo de la llamada ─────────────
 
 describe('rechazo de la llamada', () => {
-  it('tras rechazarla, KAI no vuelve a ofrecer horarios ni a proponerla (tampoco en el seguimiento)', async () => {
+  it('tras rechazarla, Jarvis no vuelve a ofrecer horarios ni a proponerla (tampoco en el seguimiento)', async () => {
     const t = await newTrainer();
     const sim = await Sim.start(t, 'Irene');
     await sim.qualifyUntilCallProposed();
@@ -290,7 +290,7 @@ describe('con la llamada agendada', () => {
     expect(appts).toHaveLength(1);
     expect(appts[0].status).toBe('cancelled');
 
-    // Canceló: KAI no le vuelve a ofrecer horarios por un simple “vale”.
+    // Canceló: Jarvis no le vuelve a ofrecer horarios por un simple “vale”.
     const after = await sim.say('Vale, gracias');
     expect(['offer_slots', 'propose_call', 'reassure_call']).not.toContain(after.directive);
   });
@@ -367,7 +367,7 @@ describe('avisos por control de calidad', () => {
       'Menciona el horario “a las 17”, que no ha salido de la agenda real. Usa get_available_slots y sus etiquetas exactas.',
       'Error al generar: 529 overloaded_error',
     ]);
-    expect(summary).toMatch(/^KAI no ha encontrado una respuesta segura: /);
+    expect(summary).toMatch(/^Jarvis no ha encontrado una respuesta segura: /);
     expect(summary).toMatch(/horario que no está en tu agenda/);
     expect(summary).toMatch(/problema técnico temporal/);
     expect(summary).not.toMatch(/get_available_slots|overloaded|529/);
@@ -382,7 +382,7 @@ describe('avisos por control de calidad', () => {
 
     const [event] = await getDb().select().from(leadEvents).where(and(eq(leadEvents.leadId, sim.leadId), eq(leadEvents.type, 'handoff')));
     const detail = String(event.data.detail);
-    expect(detail).toMatch(/KAI no ha encontrado una respuesta segura: la respuesta usaba una palabra que has prohibido/);
+    expect(detail).toMatch(/Jarvis no ha encontrado una respuesta segura: la respuesta usaba una palabra que has prohibido/);
     expect(detail).not.toMatch(/get_available_slots|Usa la palabra/);
     const logs = await getDb().select().from(errorLogs).where(and(eq(errorLogs.businessId, t.businessId), eq(errorLogs.source, 'ai.setter.quality_check')));
     expect(logs.length).toBeGreaterThan(0);

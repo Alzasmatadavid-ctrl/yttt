@@ -1,6 +1,6 @@
 /**
  * Revisión nº6 (análisis de horarios), de extremo a extremo con base de datos en memoria y sin IA:
- *  - tras dos «ninguna me va bien» seguidos, KAI no vuelve a ofrecer los días que ya descartó (y lo olvida al reservar);
+ *  - tras dos «ninguna me va bien» seguidos, Jarvis no vuelve a ofrecer los días que ya descartó (y lo olvida al reservar);
  *  - «no puedo antes de las 18:00» llega a la agenda: no se le ofrece ningún horario anterior;
  *  - la herramienta de agenda no ofrece las horas descartadas aunque la IA no las pase.
  */

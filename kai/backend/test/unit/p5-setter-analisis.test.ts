@@ -26,7 +26,7 @@ import {
 } from './factories.js';
 
 const analyze = (...args: Parameters<typeof makeAnalysisInput>) => analyzeHeuristically(makeAnalysisInput(...args));
-/** Mensaje de KAI con la directiva (o el tipo) con que se envió. */
+/** Mensaje de Jarvis con la directiva (o el tipo) con que se envió. */
 const kai = (content: string, metadata: Record<string, unknown> = {}) => makeMessage({ direction: 'outbound', content, metadata });
 
 const PROPOSAL = kai('Por lo que me cuentas, creo que tendría sentido verlo en una llamada de valoración de 20 minutos con Álex. ¿Te encaja?', {
@@ -67,7 +67,7 @@ const MONDAY_OFFER: ConversationState = {
 };
 const OFFER_MSG = kai('Perfecto. Tengo el lunes 12 a las 10:00 o a las 17:00. ¿Cuál te viene mejor?', { directive: 'offer_slots' });
 
-// ───────────── 1) Un “sí” solo acepta la llamada si KAI acababa de hablar de ella ─────────────
+// ───────────── 1) Un “sí” solo acepta la llamada si Jarvis acababa de hablar de ella ─────────────
 
 describe('análisis: aceptar o rechazar la llamada', () => {
   it.each(['No', 'No, gracias', 'Que no', 'Paso', 'Mejor no', 'De momento no', 'No, la verdad'])('un “no” corto a la propuesta es rechazarla: %j', (text) => {
@@ -106,7 +106,7 @@ describe('análisis: aceptar o rechazar la llamada', () => {
     },
   );
 
-  it('sigue aceptando la llamada cuando KAI acaba de proponerla, ofrecer horarios o el entrenador la menciona', () => {
+  it('sigue aceptando la llamada cuando Jarvis acaba de proponerla, ofrecer horarios o el entrenador la menciona', () => {
     expect(analyze('Sí', { history: [PROPOSAL], state: PROPOSED }).flags.wantsCall).toBe(true);
     expect(analyze('Vale', { history: [OFFER_MSG], state: MONDAY_OFFER }).flags.wantsCall).toBe(true);
     expect(analyze('Sí', { history: [kai('¿Te viene bien una llamada esta semana?')] }).flags.wantsCall).toBe(true);

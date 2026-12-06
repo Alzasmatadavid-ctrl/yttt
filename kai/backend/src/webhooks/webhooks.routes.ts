@@ -28,7 +28,7 @@ export function metaAccountIds(body: unknown): string[] {
 }
 
 // Avisos con firma no válida: se registran (una vez por hora y cuenta, y como mucho 30 por hora en total) para que
-// quien administra KAI vea qué cuenta tiene mal la app de Meta, sin que nadie pueda llenar los registros a propósito.
+// quien administra Jarvis vea qué cuenta tiene mal la app de Meta, sin que nadie pueda llenar los registros a propósito.
 const badSignaturePerAccount = new AttemptLimiter({ max: 1, windowMs: 3600_000, maxKeys: 1000 });
 const badSignatureTotal = new AttemptLimiter({ max: 30, windowMs: 3600_000 });
 
@@ -41,7 +41,7 @@ async function logBadMetaSignature(body: unknown, hasSignature: boolean) {
     'webhook.meta.invalid_signature',
     new Error(
       hasSignature
-        ? 'Aviso de Meta rechazado: su firma no coincide con META_APP_SECRET. Esa cuenta está conectada a otra app de Meta (o el secreto del servidor no es el de la app de KAI) y sus mensajes no llegan a KAI.'
+        ? 'Aviso de Meta rechazado: su firma no coincide con META_APP_SECRET. Esa cuenta está conectada a otra app de Meta (o el secreto del servidor no es el de la app de Jarvis) y sus mensajes no llegan a Jarvis.'
         : 'Aviso de Meta rechazado: llega sin firma (X-Hub-Signature-256).',
     ),
     { object: typeof object === 'string' ? object.slice(0, 40) : null, accounts },

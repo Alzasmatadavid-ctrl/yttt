@@ -1,5 +1,5 @@
 /**
- * Vocabulario de dominio de KAI, compartido por backend y frontend.
+ * Vocabulario de dominio de Jarvis, compartido por backend y frontend.
  * Este archivo NO debe importar nada de Node: el frontend lo reutiliza tal cual.
  */
 
@@ -25,10 +25,10 @@ export const LEAD_STATUS_KEYS = LEAD_STATUSES.map((s) => s.key) as LeadStatus[];
 export const leadStatusLabel = (s: LeadStatus) => LEAD_STATUSES.find((x) => x.key === s)?.label ?? s;
 export const isLeadStatus = (v: unknown): v is LeadStatus => typeof v === 'string' && (LEAD_STATUS_KEYS as string[]).includes(v);
 
-/** Etiqueta para leads que entraron con el límite de leads del plan superado (KAI no les responde solo). */
+/** Etiqueta para leads que entraron con el límite de leads del plan superado (Jarvis no les responde solo). */
 export const OVER_LIMIT_TAG = 'fuera_de_limite';
 
-/** Estados “cerrados”: KAI no debe intentar avanzar automáticamente a estos leads. */
+/** Estados “cerrados”: Jarvis no debe intentar avanzar automáticamente a estos leads. */
 export const CLOSED_STATUSES: LeadStatus[] = ['client', 'lost'];
 /** Estados en los que existe (o existió) una llamada. */
 export const CALL_STATUSES: LeadStatus[] = ['call_booked', 'reminder_sent'];
@@ -76,8 +76,8 @@ export const STANDARD_QUALIFICATION_KEYS = [
 ] as const;
 export type StandardQualificationKey = (typeof STANDARD_QUALIFICATION_KEYS)[number];
 
-/** KAI hace UNA sola pregunta por mensaje: cada pregunta de cualificación debe serlo. */
-export const ONE_QUESTION_MESSAGE = 'Escribe una sola pregunta: KAI hace solo una pregunta por mensaje.';
+/** Jarvis hace UNA sola pregunta por mensaje: cada pregunta de cualificación debe serlo. */
+export const ONE_QUESTION_MESSAGE = 'Escribe una sola pregunta: Jarvis hace solo una pregunta por mensaje.';
 
 /** ¿El texto contiene más de una pregunta? (más de un «?»). */
 /** Interrogativos con tilde (“qué”, “cuándo”…): sin tilde suelen ser conjunciones (“que”, “cuando”). */
@@ -160,7 +160,7 @@ export interface ChannelConfig {
   pageId?: string;
   /** Lead Ads: limitar a ciertos formularios (vacío = todos). */
   formIds?: string[];
-  /** Lead Ads: canal por el que KAI inicia la conversación con el lead. */
+  /** Lead Ads: canal por el que Jarvis inicia la conversación con el lead. */
   firstContactChannel?: 'whatsapp' | 'none';
 }
 
@@ -237,7 +237,7 @@ export interface HandoffRules {
   complexNegotiation: boolean;
   outOfScope: boolean;
   technicalIssue: boolean;
-  /** Mensaje que KAI envía al lead al pasar la conversación a una persona (vacío = no enviar nada). */
+  /** Mensaje que Jarvis envía al lead al pasar la conversación a una persona (vacío = no enviar nada). */
   handoffMessage: string;
 }
 
@@ -248,7 +248,7 @@ export const HANDOFF_REASONS = {
   complex_negotiation: 'Negociación compleja',
   out_of_scope: 'Conversación fuera del alcance',
   technical_issue: 'Problema técnico',
-  quality_check_failed: 'KAI no pudo generar una respuesta segura',
+  quality_check_failed: 'Jarvis no pudo generar una respuesta segura',
   exceptional_request: 'Petición excepcional',
   limit_reached: 'Límite del plan alcanzado',
 } as const;
@@ -277,7 +277,7 @@ export interface ConversationState {
   objectionsHandled?: string[];
   lastAnalysisAt?: string;
   medicalFlag?: boolean;
-  /** El lead rechazó (o canceló) la llamada: KAI no se la vuelve a proponer salvo que la pida él. */
+  /** El lead rechazó (o canceló) la llamada: Jarvis no se la vuelve a proponer salvo que la pida él. */
   callDeclinedAt?: string;
   /** Ya se resolvieron una vez sus dudas sobre la llamada (no se repite la misma explicación). */
   callReassuredAt?: string;
@@ -323,7 +323,7 @@ export interface AutomationConfig {
   reminder1h?: boolean;
   delayMinutes?: number;
   /**
-   * Textos editables (vacíos o ausentes = texto por defecto de KAI, adaptado al tono).
+   * Textos editables (vacíos o ausentes = texto por defecto de Jarvis, adaptado al tono).
    * Variables: {nombre}, {fecha}, {hora}, {llamada}, {entrenador}, {enlace}.
    * Los tres primeros son de “appointment_reminders”; `noShowMessage`, de “no_show_recovery”.
    */
@@ -358,5 +358,5 @@ export const BILLING_PERIOD_LABELS: Record<string, string> = {
   annual: 'al año',
 };
 
-/** Longitud máxima de cada palabra o expresión de «palabras a usar / a evitar» (Ajustes de KAI y Copilot). */
+/** Longitud máxima de cada palabra o expresión de «palabras a usar / a evitar» (Ajustes de Jarvis). */
 export const MAX_VOCAB_WORD_LENGTH = 40;

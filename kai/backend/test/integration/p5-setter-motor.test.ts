@@ -7,7 +7,7 @@
  *  - al lead que no encaja no se le programan seguimientos aunque se le dé el precio;
  *  - el juez recibe los mismos datos del negocio que la IA (lo que incluye el servicio, duración, la llamada…);
  *  - la IA no puede reservar ni cancelar por su cuenta (solo lo que pide el objetivo del turno);
- *  - si el lead escribe mientras KAI cancela o envía su respuesta, la acción se confirma y su mensaje no se pierde.
+ *  - si el lead escribe mientras Jarvis cancela o envía su respuesta, la acción se confirma y su mensaje no se pierde.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -169,7 +169,7 @@ function fakeProvider(chat: (req: ChatRequest, n: number) => ChatResponse | Prom
 // ───────────── Calendario caído ─────────────
 
 describe('calendario conectado que no responde', () => {
-  it('KAI no deja colgada la promesa de «te escribo con opciones»: pasa la conversación al entrenador y no programa seguimiento', async () => {
+  it('Jarvis no deja colgada la promesa de «te escribo con opciones»: pasa la conversación al entrenador y no programa seguimiento', async () => {
     const G = await registerTrainer(app, { name: 'Gonzalo Google', businessName: 'Gonzalo Coach' });
     await openAgenda(G.client);
     await saveCalendarConnection(G.businessId, G.userId, {
@@ -192,7 +192,7 @@ describe('calendario conectado que no responde', () => {
     expect(box.handoff?.reason).toBe('technical_issue');
     expect(box.handoff?.detail).toMatch(/Google Calendar.*Integraciones/);
 
-    // De extremo a extremo: el lead pide la llamada y KAI no puede consultar la agenda.
+    // De extremo a extremo: el lead pide la llamada y Jarvis no puede consultar la agenda.
     const sim = await Sim.start('Pablo Ruiz', G);
     let res = await sim.say('Hola, quiero hacer la llamada contigo, ¿cuándo podría ser?');
     for (let i = 0; i < 12 && res.status === 'sent' && !(await sim.conversation()).handoffActive; i++) {
@@ -246,7 +246,7 @@ describe('trato «de usted» en los textos fijos', () => {
 // ───────────── Juez con IA ─────────────
 
 describe('juez con IA', () => {
-  const AI_FIRST = '¡Hola Real! Soy KAI, el asistente virtual del equipo de Álex Romero. ¿Qué te gustaría conseguir exactamente?';
+  const AI_FIRST = '¡Hola Real! Soy Jarvis, el asistente virtual del equipo de Álex Romero. ¿Qué te gustaría conseguir exactamente?';
 
   it('también revisa el primer contacto', async () => {
     const calls = fakeProvider(() => textReply(AI_FIRST));
@@ -270,7 +270,7 @@ describe('juez con IA', () => {
       .from(errorLogs)
       .where(and(eq(errorLogs.businessId, T.businessId), eq(errorLogs.source, 'ai.setter.judge')));
     expect(logs.length).toBeGreaterThan(0);
-    expect(qualityIssueSummary(['El control de calidad con IA no respondió.'])).toBe('KAI no ha encontrado una respuesta segura: la IA no respondió por un problema técnico temporal.');
+    expect(qualityIssueSummary(['El control de calidad con IA no respondió.'])).toBe('Jarvis no ha encontrado una respuesta segura: la IA no respondió por un problema técnico temporal.');
   });
 
   it('recibe lo que incluye el servicio, su duración, la modalidad y los datos de la llamada', async () => {
@@ -371,10 +371,10 @@ describe('la IA no reserva ni cancela por su cuenta', () => {
   });
 });
 
-// ───────────── Mensajes que llegan mientras KAI responde ─────────────
+// ───────────── Mensajes que llegan mientras Jarvis responde ─────────────
 
-describe('mensajes del lead que llegan mientras KAI responde', () => {
-  it('si escribe mientras KAI cancela su llamada, la cancelación se le confirma y su mensaje se contesta después', async () => {
+describe('mensajes del lead que llegan mientras Jarvis responde', () => {
+  it('si escribe mientras Jarvis cancela su llamada, la cancelación se le confirma y su mensaje se contesta después', async () => {
     const sim = await Sim.start('Cancela Rápido');
     await sim.say('Hola');
     const appt = await sim.book(4, 11);
@@ -388,7 +388,7 @@ describe('mensajes del lead que llegan mientras KAI responde', () => {
     expect(r).toMatchObject({ status: 'sent', directive: 'cancel_booking', text: CONFIRM });
     const [row] = await getDb().select().from(appointments).where(eq(appointments.id, appt.id));
     expect(row.status).toBe('cancelled');
-    // El mensaje nuevo sigue pendiente y hay un turno de KAI programado para contestarlo.
+    // El mensaje nuevo sigue pendiente y hay un turno de Jarvis programado para contestarlo.
     const ctx = await loadConversationContext(T.businessId, sim.id);
     expect(ctx.pendingInbound.map((m) => m.content)).toEqual(['Perdona las molestias']);
     const jobs = await getDb()
@@ -403,7 +403,7 @@ describe('mensajes del lead que llegan mientras KAI responde', () => {
     expect((await loadConversationContext(T.businessId, sim.id)).pendingInbound).toHaveLength(0);
   });
 
-  it('un mensaje que el canal fecha antes que la respuesta de KAI no se da por contestado', async () => {
+  it('un mensaje que el canal fecha antes que la respuesta de Jarvis no se da por contestado', async () => {
     const sim = await Sim.start('Meta Lento');
     expect((await sim.say('Hola, quiero perder 10 kilos')).status).toBe('sent');
     const all = await sim.messages();

@@ -1,5 +1,5 @@
 /**
- * Despliegue de un clic (render.yaml en la raíz del repositorio): sin APP_URL, KAI toma la dirección pública que
+ * Despliegue de un clic (render.yaml en la raíz del repositorio): sin APP_URL, Jarvis toma la dirección pública que
  * publica el hosting (Render: RENDER_EXTERNAL_URL; Railway: RAILWAY_PUBLIC_DOMAIN), así que el entrenador no tiene
  * que copiarla a mano. Un APP_URL definido (su propio dominio) siempre manda.
  */
@@ -86,10 +86,10 @@ describe('render.yaml (botón «Deploy to Render»)', () => {
   });
 
   it('crea la base de datos, genera la clave de cifrado y solo pide la clave de Claude y la cuenta de administración', () => {
-    expect(yaml).toMatch(/key: DATABASE_URL\s+fromDatabase:\s+name: kai-db\s+property: connectionString/);
+    expect(yaml).toMatch(/key: DATABASE_URL\s+fromDatabase:\s+name: jarvis-db\s+property: connectionString/);
     expect(yaml).toMatch(/key: ENCRYPTION_KEY\s+generateValue: true/);
     const asked = [...yaml.matchAll(/key: (\w+)\s+sync: false/g)].map((m) => m[1]).sort();
     expect(asked).toEqual(['ADMIN_EMAIL', 'ADMIN_PASSWORD', 'ANTHROPIC_API_KEY']);
-    expect(yaml).toMatch(/databases:\s+- name: kai-db/);
+    expect(yaml).toMatch(/databases:\s+- name: jarvis-db/);
   });
 });

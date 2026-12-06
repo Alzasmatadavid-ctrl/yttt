@@ -1,6 +1,6 @@
 /**
  * Límites de plan que afectan a la interfaz (negocios adicionales, analítica avanzada)
- * y recomendaciones “Lo que KAI ha aprendido” calculadas con datos reales.
+ * y recomendaciones “Lo que Jarvis ha aprendido” calculadas con datos reales.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -70,7 +70,7 @@ describe('negocios adicionales', () => {
     const created = me.businesses.find((b: { businessId: string }) => b.businessId === newId);
     expect(created.role).toBe('trainer');
     expect(created.onboardingCompletedAt).toBeNull();
-    expect(created.planName).toBe('KAI Agency');
+    expect(created.planName).toBe('Jarvis Agency');
 
     const [original] = await getDb().select().from(businesses).where(eq(businesses.id, businessId));
     const [copy] = await getDb().select().from(businesses).where(eq(businesses.id, newId));
@@ -113,7 +113,7 @@ describe('analítica avanzada', () => {
   });
 });
 
-describe('Lo que KAI ha aprendido', () => {
+describe('Lo que Jarvis ha aprendido', () => {
   it('no saca conclusiones sin datos suficientes', async () => {
     const { businessId } = await register('empty@example.com', 'Negocio Vacío');
     const a = await getAnalytics(businessId, '30d', undefined, { advanced: true });

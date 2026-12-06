@@ -81,7 +81,7 @@ export async function saveCalendarConnection(
   },
 ) {
   const db = getDb();
-  // Solo un calendario activo a la vez: conectar uno desconecta el otro (y Calendly deja de avisar a KAI).
+  // Solo un calendario activo a la vez: conectar uno desconecta el otro (y Calendly deja de avisar a Jarvis).
   const replaced = await db
     .select()
     .from(calendarConnections)
@@ -127,14 +127,14 @@ export async function markCalendarError(id: string, error: string) {
 }
 
 /** Título del aviso de calendario caído (se busca por él para cerrarlo cuando vuelve a funcionar). */
-export const CALENDAR_DOWN_ALERT_TITLE = 'Tu calendario no responde: KAI no puede ofrecer horarios';
+export const CALENDAR_DOWN_ALERT_TITLE = 'Tu calendario no responde: Jarvis no puede ofrecer horarios';
 
 const CALENDAR_LABEL: Record<CalendarConnection['provider'], string> = { google: 'Google Calendar', calendly: 'Calendly' };
 
 /**
  * El calendario conectado ha fallado (token caducado o revocado, permisos retirados, servicio caído…).
  * Además de marcar la conexión con el error (que solo se ve en Integraciones), avisa al entrenador: mientras
- * no lo arregle, KAI no puede ofrecer horarios ni reservar llamadas a sus leads. Un solo aviso abierto a la vez.
+ * no lo arregle, Jarvis no puede ofrecer horarios ni reservar llamadas a sus leads. Un solo aviso abierto a la vez.
  */
 export async function reportCalendarFailure(conn: CalendarConnection, error: string) {
   await markCalendarError(conn.id, error);
@@ -146,8 +146,8 @@ export async function reportCalendarFailure(conn: CalendarConnection, error: str
     title: CALENDAR_DOWN_ALERT_TITLE,
     body:
       conn.provider === 'calendly' && !conn.calendarId
-        ? 'Falta elegir qué tipo de evento de Calendly usa KAI para tus llamadas. Entra en Integraciones y selecciónalo: hasta entonces KAI no puede ofrecer horarios a tus leads.'
-        : `KAI no ha podido consultar tu ${label}, así que ahora mismo no puede ofrecer horarios ni reservar llamadas a tus leads. ` +
+        ? 'Falta elegir qué tipo de evento de Calendly usa Jarvis para tus llamadas. Entra en Integraciones y selecciónalo: hasta entonces Jarvis no puede ofrecer horarios a tus leads.'
+        : `Jarvis no ha podido consultar tu ${label}, así que ahora mismo no puede ofrecer horarios ni reservar llamadas a tus leads. ` +
           `Entra en Integraciones y vuelve a conectar ${label}. Mientras tanto, escribe tú a los leads que te pidan una llamada.`,
     dedupeByTitle: true,
   });

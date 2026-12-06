@@ -61,12 +61,12 @@ describe('Candado de la base de datos local (PGlite) al arrancar', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('un segundo KAI con otro ya arrancado no toca su candado (y no abre la base de datos)', () => {
+  it('un segundo Jarvis con otro ya arrancado no toca su candado (y no abre la base de datos)', () => {
     const lock = localDbLockPath()!;
-    const other = String(process.ppid); // Un proceso vivo distinto de este (el «primer KAI»).
+    const other = String(process.ppid); // Un proceso vivo distinto de este (el «primer Jarvis»).
     writeFileSync(lock, other);
     expect(() => writeLocalDbLock()).toThrow(LocalDbInUseError);
-    expect(() => writeLocalDbLock()).toThrow(/KAI ya está arrancado en otra terminal/);
+    expect(() => writeLocalDbLock()).toThrow(/Jarvis ya está arrancado en otra terminal/);
     expect(readFileSync(lock, 'utf8')).toBe(other);
     // Y al salir este proceso no lo borra: no es suyo.
     releaseLocalDbLock(lock);

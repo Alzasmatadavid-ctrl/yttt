@@ -21,7 +21,7 @@ const SERVICE = {
   includes: ['Plan de entrenamiento personalizado', 'Pautas de nutrición flexibles', 'Seguimiento semanal por WhatsApp'],
 };
 
-/** Respuestas del lead según la variable que KAI le acaba de preguntar. */
+/** Respuestas del lead según la variable que Jarvis le acaba de preguntar. */
 const ANSWERS: Record<string, string> = {
   goal: 'Quiero perder unos 10 kilos, sobre todo la barriga',
   current_situation: 'Trabajo en oficina, ahora mismo no entreno y como bastante mal',
@@ -83,7 +83,7 @@ class Sim {
     return getDb().select().from(appointments).where(eq(appointments.leadId, this.leadId));
   }
 
-  /** Responde a lo que KAI pregunte hasta que proponga la llamada. */
+  /** Responde a lo que Jarvis pregunte hasta que proponga la llamada. */
   async qualify() {
     let r = await this.say('Hola, vi tu anuncio en Instagram');
     for (let i = 0; i < 12 && r.directive !== 'propose_call'; i++) {

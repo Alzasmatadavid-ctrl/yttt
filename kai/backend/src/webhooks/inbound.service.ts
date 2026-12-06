@@ -58,7 +58,7 @@ export async function replyDelaySeconds(businessId: string): Promise<number> {
 }
 
 /**
- * ¿Puede KAI escribir en nombre de este negocio? Con la cuenta desactivada los leads y sus mensajes
+ * ¿Puede Jarvis escribir en nombre de este negocio? Con la cuenta desactivada los leads y sus mensajes
  * se siguen guardando (no se pierde nada), pero no se programa ninguna respuesta ni primer contacto.
  */
 async function businessIsActive(businessId: string): Promise<boolean> {
@@ -66,7 +66,7 @@ async function businessIsActive(businessId: string): Promise<boolean> {
   return biz?.status === 'active';
 }
 
-/** Registra un mensaje entrante y programa la respuesta de KAI (con retardo humano y agrupando ráfagas). */
+/** Registra un mensaje entrante y programa la respuesta de Jarvis (con retardo humano y agrupando ráfagas). */
 export async function receiveInboundMessage(input: InboundMessageInput) {
   const db = getDb();
   if (input.externalMessageId) {
@@ -120,16 +120,16 @@ export async function receiveInboundMessage(input: InboundMessageInput) {
   await recordLeadEvent(input.businessId, lead.id, 'message_in', { type: 'lead' }, { messageId: message.id, channel: input.channel });
   await applyPipelineEvent(input.businessId, lead.id, 'inbound_received', { type: 'lead' });
 
-  // Baja pedida mientras KAI no va a contestar (entrenador al mando, piloto automático apagado…):
-  // se registra igualmente para que nadie le vuelva a escribir. Si KAI está activo, lo hace KAI al responder.
+  // Baja pedida mientras Jarvis no va a contestar (entrenador al mando, piloto automático apagado…):
+  // se registra igualmente para que nadie le vuelva a escribir. Si Jarvis está activo, lo hace Jarvis al responder.
   let optedOutNow = false;
   if (!lead.optedOut && !input.isTest && isOptOutRequest(input.text) && !(await kaiWillHandle(input.businessId, conversation, lead))) {
     await registerOptOutFromInbound(input.businessId, lead, conversation, message);
     optedOutNow = true;
   }
-  // Ya estaba dado de baja y vuelve a escribir: KAI no le contesta, pero el entrenador tiene que enterarse
+  // Ya estaba dado de baja y vuelve a escribir: Jarvis no le contesta, pero el entrenador tiene que enterarse
   // (sale en «Pendientes» y con un aviso). Si solo repite que no le escriban, se renueva la baja y nada más.
-  // Lo mismo si solo es cortesía («Gracias», «👍»… a la despedida de KAI): no hay nada que contestar. Salvo que
+  // Lo mismo si solo es cortesía («Gracias», «👍»… a la despedida de Jarvis): no hay nada que contestar. Salvo que
   // tenga sin atender algo que escribió antes tras la baja: entonces sigue pendiente (con su aviso).
   if (lead.optedOut && !input.isTest) {
     if (isOptOutRequest(input.text)) await markOptedOut(input.businessId, lead.id, { type: 'lead' }, { messageId: message.id, detectedBy: 'inbound', repeated: true });
@@ -155,8 +155,8 @@ export async function receiveInboundMessage(input: InboundMessageInput) {
 /**
  * Hora con la que se guarda un mensaje entrante: la que da el canal (nunca en el futuro), pero siempre DESPUÉS de
  * cualquier mensaje enviado que ya estuviera guardado al recibirlo. Ese envío no pudo tener en cuenta este mensaje:
- * si quedara antes (WhatsApp da la hora en segundos, o el lead escribió mientras KAI enviaba su respuesta), se daría
- * por contestado sin que nadie lo haya leído (ni KAI le respondería ni saldría en «Pendientes»).
+ * si quedara antes (WhatsApp da la hora en segundos, o el lead escribió mientras Jarvis enviaba su respuesta), se daría
+ * por contestado sin que nadie lo haya leído (ni Jarvis le respondería ni saldría en «Pendientes»).
  */
 async function inboundTimestamp(conversationId: string, sentAt?: Date): Promise<Date> {
   const now = new Date();
@@ -170,7 +170,7 @@ async function inboundTimestamp(conversationId: string, sentAt?: Date): Promise<
   return lastOut && lastOut.at.getTime() >= at.getTime() ? new Date(lastOut.at.getTime() + 1) : at;
 }
 
-/** ¿Va a responder KAI a este mensaje? (mismas condiciones que comprueba antes de analizarlo). */
+/** ¿Va a responder Jarvis a este mensaje? (mismas condiciones que comprueba antes de analizarlo). */
 async function kaiWillHandle(businessId: string, conversation: Conversation, lead: Lead): Promise<boolean> {
   if (!conversation.aiEnabled || conversation.handoffActive || lead.optedOut || lead.status === 'client' || lead.tags.includes(OVER_LIMIT_TAG)) return false;
   const [row] = await getDb()
@@ -211,7 +211,7 @@ async function alertOptedOutLeadWrote(businessId: string, lead: Lead, conversati
     type: 'client_message',
     title: 'Un lead dado de baja te ha vuelto a escribir',
     body:
-      `${lead.name || 'Un lead'} pidió no recibir más mensajes y ahora ha escrito «${truncate(message.content.replace(/\s+/g, ' '), 120)}». KAI no le contesta y sigue dado de baja. ` +
+      `${lead.name || 'Un lead'} pidió no recibir más mensajes y ahora ha escrito «${truncate(message.content.replace(/\s+/g, ' '), 120)}». Jarvis no le contesta y sigue dado de baja. ` +
       'Si te pide volver a hablar, pulsa «Volver a permitir mensajes» en su ficha y respóndele. Si no hace falta hacer nada, descarta este aviso y la conversación dejará de salir en «Pendientes».',
     leadId: lead.id,
     conversationId: conversation.id,
@@ -229,7 +229,7 @@ export interface ExternalLeadInput {
   goal?: string | null;
   message?: string | null;
   extra?: Record<string, string>;
-  /** Canal por el que KAI debe iniciar la conversación (si es posible). */
+  /** Canal por el que Jarvis debe iniciar la conversación (si es posible). */
   firstContactChannel?: 'whatsapp' | 'web' | 'none';
   whatsappConnectionId?: string | null;
   isTest?: boolean;
@@ -265,7 +265,7 @@ export async function ingestExternalLead(input: ExternalLeadInput): Promise<{ le
 
   let conversationId: string | null = null;
   const channel = input.firstContactChannel ?? 'none';
-  // Cuenta desactivada: el lead queda guardado, pero KAI no le escribe.
+  // Cuenta desactivada: el lead queda guardado, pero Jarvis no le escribe.
   if (created && channel !== 'none' && (channel === 'web' || lead.phone) && (await businessIsActive(input.businessId))) {
     const conversation = await getOrCreateConversation(input.businessId, lead.id, channel, input.whatsappConnectionId ?? null);
     conversationId = conversation.id;

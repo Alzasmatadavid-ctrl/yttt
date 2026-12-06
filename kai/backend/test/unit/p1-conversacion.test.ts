@@ -192,7 +192,7 @@ describe('alertas: sin falsos positivos habituales', () => {
 
 // ───────────── Rechazo de la llamada ─────────────
 
-describe('si el lead rechaza la llamada, KAI no insiste', () => {
+describe('si el lead rechaza la llamada, Jarvis no insiste', () => {
   const declined: SetterState = { callProposedAt: NOW.toISOString(), callDeclinedAt: NOW.toISOString() };
   const qualifiedLead = makeLead({ score: 70, qualification: qualificationOf(REQUIRED) });
   const decide = (text: string, state: SetterState = declined, lead = qualifiedLead) =>
@@ -328,7 +328,7 @@ describe('motor de reglas', () => {
   it('el seguimiento a un lead que nunca contestó no dice “lo que me contaste”', async () => {
     const out = await new RuleBasedSetterAgent().respond(
       agentInput({
-        convCtx: { conversation: makeConversation(), history: [outbound('¡Hola Laura! Soy KAI…')], pendingInbound: [], kaiHasSpoken: true },
+        convCtx: { conversation: makeConversation(), history: [outbound('¡Hola Laura! Soy Jarvis…')], pendingInbound: [], kaiHasSpoken: true },
         directive: { kind: 'ask_qualification', instruction: '', question: '¿Qué te gustaría conseguir exactamente?' },
         mode: 'follow_up',
         followUp: { step: 1, totalSteps: 3, angle: 'Retomar', hoursSilent: 5 },

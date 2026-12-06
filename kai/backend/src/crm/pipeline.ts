@@ -1,5 +1,5 @@
 /**
- * Máquina de estados del pipeline. KAI mueve los leads automáticamente según eventos reales;
+ * Máquina de estados del pipeline. Jarvis mueve los leads automáticamente según eventos reales;
  * el entrenador puede moverlos a mano en cualquier momento (eso no pasa por aquí).
  */
 import { LEAD_STATUSES, type LeadStatus } from '../lib/domain.js';
@@ -56,7 +56,7 @@ export function nextStatus(current: LeadStatus, event: PipelineEvent, ctx?: Pipe
     case 'followup_sent':
       return ['contacted', 'conversing', 'interested', 'qualified', 'call_proposed', 'no_show'].includes(current) ? 'follow_up' : null;
     case 'appointment_cancelled':
-      // Una cancelación (p. ej. desde Calendly) no reabre un lead cerrado: KAI no debe volver a escribirle.
+      // Una cancelación (p. ej. desde Calendly) no reabre un lead cerrado: Jarvis no debe volver a escribirle.
       return current === 'client' || current === 'lost' ? null : 'follow_up';
     case 'call_follow_up':
       // Decisión explícita del entrenador tras la llamada: sí puede reabrir un lead perdido.

@@ -182,7 +182,7 @@ describe('Envío interrumpido (el proceso se para mientras se llama al canal)', 
     if (r.duplicate) throw new Error('inesperado');
     const db = getDb();
     const tenMinAgo = new Date(Date.now() - 10 * 60_000);
-    // El entrenador lleva la conversación (KAI en pausa) y su respuesta se cortó a medias hace 5 minutos.
+    // El entrenador lleva la conversación (Jarvis en pausa) y su respuesta se cortó a medias hace 5 minutos.
     await db.update(conversations).set({ aiEnabled: false, lastInboundAt: tenMinAgo }).where(eq(conversations.id, r.conversation.id));
     await db.update(messages).set({ createdAt: tenMinAgo }).where(eq(messages.conversationId, r.conversation.id));
     const [stuck] = await db
@@ -256,7 +256,7 @@ describe('Seguimiento de Instagram colocado justo antes del descanso', () => {
     await db.update(conversations).set({ lastInboundAt: lastInbound }).where(eq(conversations.id, r.conversation.id));
     await db.update(leads).set({ lastInboundAt: lastInbound }).where(eq(leads.id, r.lead.id));
     await db.update(messages).set({ createdAt: lastInbound }).where(eq(messages.conversationId, r.conversation.id));
-    // La respuesta de KAI al mensaje ya no hace falta en esta prueba.
+    // La respuesta de Jarvis al mensaje ya no hace falta en esta prueba.
     await db.update(scheduledJobs).set({ status: 'cancelled' }).where(eq(scheduledJobs.dedupeKey, `reply:${r.conversation.id}`));
     return { leadId: r.lead.id, conversationId: r.conversation.id };
   }

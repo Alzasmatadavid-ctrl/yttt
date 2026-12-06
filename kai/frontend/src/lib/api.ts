@@ -1,5 +1,5 @@
 /**
- * Cliente de la API de KAI.
+ * Cliente de la API de Jarvis.
  * - Envía siempre la cookie de sesión (mismo dominio) y la cabecera anti-CSRF.
  * - Indica en cada petición para qué negocio es (cabecera X-KAI-Business): ver setRequestBusiness.
  * - Convierte los errores del servidor en mensajes legibles (en español).

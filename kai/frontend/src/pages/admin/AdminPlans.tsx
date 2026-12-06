@@ -1,4 +1,4 @@
-/* Planes de KAI: precio, límites y funciones. Los límites viven en la base de datos y se aplican al instante. */
+/* Planes de Jarvis: precio, límites y funciones. Los límites viven en la base de datos y se aplican al instante. */
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CreditCard, Info, Minus, Pencil, Plus, Save } from 'lucide-react';
@@ -19,15 +19,15 @@ const LIMIT_FIELDS: { key: LimitKey; label: string; short: string; hint: string;
     key: 'maxLeadsPerMonth',
     label: 'Leads nuevos al mes',
     short: 'Leads/mes',
-    hint: 'Leads nuevos que puede recibir cada mes. Los que lleguen por encima se guardan igualmente, pero KAI no les responde y pasa la conversación al equipo.',
+    hint: 'Leads nuevos que puede recibir cada mes. Los que lleguen por encima se guardan igualmente, pero Jarvis no les responde y pasa la conversación al equipo.',
     min: 0,
     fallback: 100,
   },
   {
     key: 'maxAiMessagesPerMonth',
-    label: 'Mensajes de KAI al mes',
-    short: 'Mensajes de KAI/mes',
-    hint: 'Respuestas que KAI puede enviar al mes (las consultas a Copilot también cuentan aquí). Al llegar al límite, KAI deja de responder y avisa al entrenador.',
+    label: 'Mensajes de Jarvis al mes',
+    short: 'Mensajes de Jarvis/mes',
+    hint: 'Respuestas que Jarvis puede enviar al mes (las consultas a Jarvis también cuentan aquí). Al llegar al límite, Jarvis deja de responder y avisa al entrenador.',
     min: 0,
     fallback: 1000,
   },
@@ -58,8 +58,8 @@ const LIMIT_FIELDS: { key: LimitKey; label: string; short: string; hint: string;
 ];
 
 const FEATURE_FIELDS: { key: FeatureKey; label: string; hint: string }[] = [
-  { key: 'copilot', label: 'KAI Copilot', hint: 'Asistente al que el entrenador puede preguntar por sus leads, su agenda y sus datos.' },
-  { key: 'advancedAnalytics', label: 'Analítica avanzada', hint: 'En Analítica, permite elegir fechas personalizadas (hasta un año; por ejemplo, los últimos 90 días) y ver las recomendaciones de KAI.' },
+  { key: 'copilot', label: 'Jarvis', hint: 'Asistente al que el entrenador puede preguntar por sus leads, su agenda y sus datos.' },
+  { key: 'advancedAnalytics', label: 'Analítica avanzada', hint: 'En Analítica, permite elegir fechas personalizadas (hasta un año; por ejemplo, los últimos 90 días) y ver las recomendaciones de Jarvis.' },
 ];
 
 const KEY_RE = /^[a-z][a-z0-9_-]{1,30}$/;
@@ -270,7 +270,7 @@ function PlanEditor({ plan, plans, onClose }: { plan: AdminPlan | null; plans: A
       <div className="adm-form-section">
         <h3 className="section-title">Límites</h3>
         <Callout tone="accent" icon={Info}>
-          Los límites se aplican <strong>al instante</strong> a todos los negocios con este plan y nunca están fijados en el código: KAI los consulta aquí cada vez que los necesita. Reducir un límite no borra datos; solo frena lo nuevo a partir de ahora.
+          Los límites se aplican <strong>al instante</strong> a todos los negocios con este plan y nunca están fijados en el código: Jarvis los consulta aquí cada vez que los necesita. Reducir un límite no borra datos; solo frena lo nuevo a partir de ahora.
         </Callout>
         <div className="mt-8">
           {LIMIT_FIELDS.map((l) => {

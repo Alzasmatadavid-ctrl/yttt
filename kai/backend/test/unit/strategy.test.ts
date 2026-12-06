@@ -76,7 +76,7 @@ describe('decideDirective', () => {
     expect(d.question).toBe('¿Qué te gustaría conseguir exactamente?');
   });
 
-  it('primer mensaje de KAI en una conversación: greet_and_ask con la siguiente regla', () => {
+  it('primer mensaje de Jarvis en una conversación: greet_and_ask con la siguiente regla', () => {
     const d = decide({ kaiHasSpoken: false, analysis: null });
     expect(d.kind).toBe('greet_and_ask');
     expect(d.questionKey).toBe('goal');

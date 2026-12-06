@@ -41,8 +41,8 @@ const ChannelConfigSchema = z.object({
 
 /**
  * Comprueba con Meta que el token y el identificador son válidos antes de guardar nada, que el token es de la app de
- * Meta de KAI (los avisos de otra app no se pueden recibir: llegarían firmados con otro secreto) y suscribe la cuenta
- * a la app para que Meta envíe sus mensajes al webhook de KAI.
+ * Meta de Jarvis (los avisos de otra app no se pueden recibir: llegarían firmados con otro secreto) y suscribe la cuenta
+ * a la app para que Meta envíe sus mensajes al webhook de Jarvis.
  */
 async function verifyMetaAccount(
   channel: 'whatsapp' | 'instagram' | 'meta_lead_ads',
@@ -57,7 +57,7 @@ async function verifyMetaAccount(
   if (otherApp) throw badRequest(otherApp);
   if (channel === 'whatsapp') {
     const r = await graphRequest<{ display_phone_number?: string; verified_name?: string }>('graph.facebook.com', id, token, { query: { fields: 'display_phone_number,verified_name' } });
-    // Sin esta suscripción, Meta no avisa a KAI de los mensajes de un número que no es de la propia app.
+    // Sin esta suscripción, Meta no avisa a Jarvis de los mensajes de un número que no es de la propia app.
     const wabaId = await whatsappBusinessAccountFor(id, token, info, config.wabaId);
     if (wabaId) await subscribeWhatsAppAccount(wabaId, token);
     else logger.warn('integrations.whatsapp_waba_unknown', { phoneNumberId: id });
@@ -88,7 +88,7 @@ export async function integrationsRoutes(app: FastifyInstance) {
       endpoints: {
         metaWebhookUrl: `${api}/api/webhooks/meta`,
         metaVerifyTokenConfigured: Boolean(env.META_VERIFY_TOKEN),
-        /** Identificador de la app de Meta de KAI (es público): el que hay que elegir al generar los tokens. */
+        /** Identificador de la app de Meta de Jarvis (es público): el que hay que elegir al generar los tokens. */
         metaAppId: env.META_APP_ID ?? null,
         leadsWebhookUrl: `${api}/api/webhooks/leads/${biz.publicKey}`,
         publicFormUrl: `${api}/api/public/forms/${biz.publicKey}`,
@@ -118,7 +118,7 @@ export async function integrationsRoutes(app: FastifyInstance) {
         verified = await verifyMetaAccount(body.channel, body.externalAccountId, body.accessToken, body.config);
       } catch (err) {
         await logError('integrations.verify_meta', err, { channel: body.channel }, ctx.businessId, 'warn');
-        // Las comprobaciones de KAI (p. ej. token de otra app) ya traen su explicación.
+        // Las comprobaciones de Jarvis (p. ej. token de otra app) ya traen su explicación.
         if (err instanceof AppError) throw err;
         throw badRequest(`Meta no ha aceptado los datos: ${friendlyMetaError(err)}`);
       }

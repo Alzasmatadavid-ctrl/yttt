@@ -7,7 +7,7 @@ let cached: LLMProvider | null | undefined;
 
 /**
  * Devuelve el proveedor de IA configurado o `null` en modo simulación
- * (sin API key: KAI funciona con un motor de reglas para poder probar todo el sistema).
+ * (sin API key: Jarvis funciona con un motor de reglas para poder probar todo el sistema).
  */
 export function getLLMProvider(): LLMProvider | null {
   if (override !== undefined) return override;

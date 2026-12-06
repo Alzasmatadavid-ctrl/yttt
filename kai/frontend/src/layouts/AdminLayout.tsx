@@ -1,4 +1,4 @@
-/* Estructura del panel de administración (propietario de KAI): barra lateral propia + contenido. */
+/* Estructura del panel de administración (propietario de Jarvis): barra lateral propia + contenido. */
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { ArrowLeft, Building2, CreditCard, LayoutDashboard, LogOut, Menu, Moon, ScrollText, Shield, Sun, Users, X } from 'lucide-react';
@@ -63,7 +63,7 @@ export default function AdminLayout() {
             </Button>
           </div>
         </div>
-        <p className="subtle xs adm-sidebar-intro">Panel del propietario de KAI: negocios, usuarios, planes y salud del sistema.</p>
+        <p className="subtle xs adm-sidebar-intro">Panel del propietario de Jarvis: negocios, usuarios, planes y salud del sistema.</p>
 
         <nav className="adm-nav" aria-label="Secciones de administración">
           <div className="nav-section">Administración</div>

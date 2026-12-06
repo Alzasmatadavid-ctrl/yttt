@@ -255,7 +255,7 @@ export const BUSINESS_STATUS: Record<BusinessStatus, { label: string; tone: stri
 };
 
 export const SUBSCRIPTION_STATUS: Record<SubscriptionStatus, { label: string; tone: string; hint: string }> = {
-  trialing: { label: 'En prueba', tone: 'badge-info', hint: 'Está probando KAI y todavía no paga.' },
+  trialing: { label: 'En prueba', tone: 'badge-info', hint: 'Está probando Jarvis y todavía no paga.' },
   active: { label: 'De pago', tone: 'badge-success', hint: 'Suscripción activa: cuenta para los ingresos mensuales (MRR).' },
   past_due: { label: 'Pago pendiente', tone: 'badge-warning', hint: 'Tiene un pago sin completar.' },
   canceled: { label: 'Cancelada', tone: 'badge-danger', hint: 'Ha cancelado su suscripción.' },
@@ -280,7 +280,7 @@ export const CALENDAR_PROVIDER_LABELS: Record<CalendarProvider, string> = {
 
 export const ACTOR_LABELS: Record<ActorType, string> = {
   user: 'Usuario',
-  kai: 'KAI',
+  kai: 'Jarvis',
   system: 'Sistema',
   integration: 'Integración',
   admin: 'Administrador',
@@ -295,7 +295,7 @@ export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
 };
 
 export const JOB_TYPE_LABELS: Record<string, string> = {
-  kai_reply: 'Respuesta de KAI',
+  kai_reply: 'Respuesta de Jarvis',
   followup: 'Seguimiento automático',
   appointment_confirmation: 'Confirmación de llamada',
   appointment_reminder: 'Recordatorio de llamada',
@@ -327,11 +327,11 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'lead.status_changed': 'Cambio de etapa del lead',
   'lead.opted_out': 'El lead pidió no recibir más mensajes',
   'lead.deleted': 'Lead eliminado',
-  'kai.reply_sent': 'Respuesta enviada por KAI',
+  'kai.reply_sent': 'Respuesta enviada por Jarvis',
   'conversation.handoff': 'Conversación pasada a una persona',
   'conversation.taken_over': 'Conversación tomada por el equipo',
-  'conversation.released_to_kai': 'Conversación devuelta a KAI',
-  'conversation.release': 'Conversación devuelta a KAI',
+  'conversation.released_to_kai': 'Conversación devuelta a Jarvis',
+  'conversation.release': 'Conversación devuelta a Jarvis',
   'appointment.booked': 'Llamada agendada',
   'appointment.cancelled': 'Llamada cancelada',
   'appointment.outcome': 'Resultado de llamada registrado',
@@ -346,7 +346,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'calendar.disconnected': 'Calendario desconectado',
   'settings.business_updated': 'Datos del negocio modificados',
   'settings.trainer_updated': 'Perfil del entrenador modificado',
-  'settings.ai_updated': 'Ajustes de KAI modificados',
+  'settings.ai_updated': 'Ajustes de Jarvis modificados',
   'settings.qualification_updated': 'Preguntas de cualificación modificadas',
   'settings.objections_updated': 'Objeciones modificadas',
   'settings.score_bands_updated': 'Rangos de puntuación modificados',
@@ -358,15 +358,15 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   'team.invitation_accepted': 'Invitación al equipo aceptada',
   'team.role_changed': 'Rol de un miembro cambiado',
   'team.member_removed': 'Miembro del equipo eliminado',
-  'copilot.query': 'Consulta a KAI Copilot',
-  // Acciones que el entrenador confirma desde KAI Copilot (copilot.<tipo>).
-  'copilot.send_message': 'Mensaje enviado desde KAI Copilot',
-  'copilot.change_lead_status': 'Etapa de un lead cambiada desde KAI Copilot',
-  'copilot.delete_lead': 'Lead eliminado desde KAI Copilot',
-  'copilot.update_tone': 'Tono de KAI cambiado desde KAI Copilot',
-  'copilot.toggle_automation': 'Automatización activada o desactivada desde KAI Copilot',
-  'copilot.toggle_kai_conversation': 'KAI activado o pausado en una conversación desde KAI Copilot',
-  'copilot.toggle_autopilot': 'Respuestas automáticas de KAI activadas o pausadas desde KAI Copilot',
+  'copilot.query': 'Consulta a Jarvis',
+  // Acciones que el entrenador confirma desde Jarvis (copilot.<tipo>).
+  'copilot.send_message': 'Mensaje enviado desde Jarvis',
+  'copilot.change_lead_status': 'Etapa de un lead cambiada desde Jarvis',
+  'copilot.delete_lead': 'Lead eliminado desde Jarvis',
+  'copilot.update_tone': 'Tono de Jarvis cambiado desde Jarvis',
+  'copilot.toggle_automation': 'Automatización activada o desactivada desde Jarvis',
+  'copilot.toggle_kai_conversation': 'Jarvis activado o pausado en una conversación desde Jarvis',
+  'copilot.toggle_autopilot': 'Respuestas automáticas de Jarvis activadas o pausadas desde Jarvis',
 };
 export const auditActionLabel = (a: string) => AUDIT_ACTION_LABELS[a] ?? a;
 
@@ -380,7 +380,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   invitation: 'Invitación al equipo',
   job: 'Trabajo programado',
   lead: 'Lead',
-  pending_action: 'Acción de KAI Copilot',
+  pending_action: 'Acción de Jarvis',
   plan: 'Plan',
   service: 'Servicio',
   user: 'Usuario',
@@ -395,7 +395,7 @@ export const AUDIT_ACTION_GROUPS: { value: string; label: string }[] = [
   { value: 'business.', label: 'Negocios' },
   { value: 'onboarding.', label: 'Configuración inicial' },
   { value: 'lead.', label: 'Leads' },
-  { value: 'kai.', label: 'Respuestas de KAI' },
+  { value: 'kai.', label: 'Respuestas de Jarvis' },
   { value: 'conversation.', label: 'Conversaciones' },
   { value: 'appointment.', label: 'Llamadas' },
   { value: 'availability.', label: 'Disponibilidad' },
@@ -404,13 +404,13 @@ export const AUDIT_ACTION_GROUPS: { value: string; label: string }[] = [
   { value: 'calendar.', label: 'Calendarios' },
   { value: 'settings.', label: 'Ajustes' },
   { value: 'team.', label: 'Equipo' },
-  { value: 'copilot.', label: 'KAI Copilot' },
+  { value: 'copilot.', label: 'Jarvis' },
 ];
 
 /** Orígenes de error para filtrar (el servidor filtra por prefijo). */
 export const ERROR_SOURCE_GROUPS: { value: string; label: string }[] = [
   { value: '', label: 'Todos los orígenes' },
-  { value: 'ai', label: 'Inteligencia artificial (KAI y Copilot)' },
+  { value: 'ai', label: 'Inteligencia artificial (Jarvis)' },
   { value: 'channel', label: 'Envío de mensajes (WhatsApp, Instagram)' },
   { value: 'webhook', label: 'Avisos entrantes (webhooks)' },
   { value: 'calendar', label: 'Calendarios (Google, Calendly)' },
@@ -448,7 +448,7 @@ export function usageText(used: number, limit: number | null | undefined) {
 /** Resumen corto de los límites de un plan. */
 export function limitsSummary(l: PlanLimits): string {
   const n = (v: number | null, unit: string) => (v === null ? `${unit} ilimitados` : `${num(v)} ${unit}`);
-  return [n(l.maxLeadsPerMonth, 'leads/mes'), n(l.maxAiMessagesPerMonth, 'mensajes de KAI/mes'), n(l.maxTeamMembers, 'usuarios'), n(l.maxChannels, 'canales'), `Copilot ${l.copilot ? 'sí' : 'no'}`].join(' · ');
+  return [n(l.maxLeadsPerMonth, 'leads/mes'), n(l.maxAiMessagesPerMonth, 'mensajes de Jarvis/mes'), n(l.maxTeamMembers, 'usuarios'), n(l.maxChannels, 'canales'), `Jarvis ${l.copilot ? 'sí' : 'no'}`].join(' · ');
 }
 
 // ───────────── Piezas visuales ─────────────

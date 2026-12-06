@@ -8,8 +8,8 @@ import { getConversation } from './conversations.service.js';
 import { recordLeadEvent } from './leads.service.js';
 
 /**
- * Escalado a humano: KAI deja de actuar en la conversación y avisa al entrenador
- * con el mensaje “KAI necesita tu intervención”.
+ * Escalado a humano: Jarvis deja de actuar en la conversación y avisa al entrenador
+ * con el mensaje “Jarvis necesita tu intervención”.
  */
 export async function triggerHandoff(businessId: string, conversationId: string, reason: HandoffReason, detail = '') {
   const conv = await getConversation(businessId, conversationId);
@@ -24,7 +24,7 @@ export async function triggerHandoff(businessId: string, conversationId: string,
     businessId,
     type: 'handoff',
     severity: reason === 'medical' || reason === 'angry' ? 'critical' : 'warning',
-    title: 'KAI necesita tu intervención',
+    title: 'Jarvis necesita tu intervención',
     body: `${lead?.name || 'Un lead'}: ${HANDOFF_REASONS[reason]}${detail ? ` — ${detail}` : ''}`,
     leadId: conv.leadId,
     conversationId,

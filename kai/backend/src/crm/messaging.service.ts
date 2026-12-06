@@ -143,7 +143,7 @@ export async function sendMessage(input: SendMessageInput): Promise<SendMessageR
       ({ externalId } = await adapter.sendText(ctx, text, { humanAgent: humanAgentTag }));
     }
     const message = await recordSentMessage(queued, { content, contentType, externalId, metadata });
-    // Los leads del simulador no consumen el cupo mensual de mensajes de KAI.
+    // Los leads del simulador no consumen el cupo mensual de mensajes de Jarvis.
     if (input.sender.type === 'kai' && !lead.isTest) await incrementUsage(input.businessId, 'ai_messages');
     if (input.sender.type === 'human') {
       await cancelPendingAutomationsForLead(input.businessId, lead.id, ['no_reply']);
@@ -191,12 +191,12 @@ export const INTERRUPTED_SEND_AFTER_MS = 2 * 60_000;
 /**
  * Envíos que se quedaron «en cola» porque el proceso se detuvo mientras se llamaba al canal (despliegue, caída…):
  * ya nadie los va a terminar y, mientras sigan así, cuentan como respuesta al lead. Se dan por no enviados: al
- * repetirse el trabajo, KAI vuelve a contestar, o la conversación sale en «Pendientes» con el mensaje «no enviado».
+ * repetirse el trabajo, Jarvis vuelve a contestar, o la conversación sale en «Pendientes» con el mensaje «no enviado».
  */
 export async function failInterruptedSends(olderThanMs = INTERRUPTED_SEND_AFTER_MS): Promise<number> {
   const rows = await getDb()
     .update(messages)
-    .set({ status: 'failed', error: 'Envío interrumpido: KAI se reinició mientras lo enviaba y puede que no le haya llegado al lead.' })
+    .set({ status: 'failed', error: 'Envío interrumpido: Jarvis se reinició mientras lo enviaba y puede que no le haya llegado al lead.' })
     .where(and(eq(messages.direction, 'outbound'), eq(messages.status, 'queued'), lt(messages.createdAt, new Date(Date.now() - olderThanMs))))
     .returning({ id: messages.id });
   return rows.length;
@@ -205,7 +205,7 @@ export async function failInterruptedSends(olderThanMs = INTERRUPTED_SEND_AFTER_
 /**
  * Da por enviado el mensaje que se guardó en cola antes de llamar al canal. Si el eco de Instagram llegó antes y se
  * registró como escrito por el entrenador desde la app (mismo id de Meta), ese eco sobra: se borra, y la conversación
- * vuelve a quedar como estaba antes del eco: ni se queda KAI en pausa por su propio mensaje, ni se reactiva en una
+ * vuelve a quedar como estaba antes del eco: ni se queda Jarvis en pausa por su propio mensaje, ni se reactiva en una
  * conversación que llevaba el entrenador, ni se da por atendido un escalado o un aviso.
  */
 async function recordSentMessage(

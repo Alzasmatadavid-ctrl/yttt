@@ -1,5 +1,5 @@
 /**
- * Simulador: el entrenador prueba a KAI escribiendo como si fuera un lead.
+ * Simulador: el entrenador prueba a Jarvis escribiendo como si fuera un lead.
  * Usa exactamente el mismo motor que en producción (análisis, estrategia, agenda real,
  * control de calidad, CRM), pero el canal es interno y los leads se marcan como “de prueba”
  * para no ensuciar las métricas.
@@ -44,7 +44,7 @@ export async function simulatorRoutes(app: FastifyInstance) {
     return { conversationId: conv.id, leadId: lead.id };
   });
 
-  /** Simula un lead que deja sus datos en un formulario: KAI le escribe primero. */
+  /** Simula un lead que deja sus datos en un formulario: Jarvis le escribe primero. */
   app.post('/simulator/form-lead', aiLimit, async (request) => {
     const ctx = await requireTenant(request, 'conversations:reply');
     const body = parse(z.object({ name: z.string().trim().min(1).max(80), goal: z.string().trim().max(300).optional() }), request.body);
@@ -69,7 +69,7 @@ export async function simulatorRoutes(app: FastifyInstance) {
     return { ...detail, scoreBreakdown: profile.scoreBreakdown, qualificationRules: profile.qualificationRules, events: profile.events.slice(0, 30), pendingFollowUps };
   });
 
-  /** El “lead” escribe y KAI responde al instante (sin el retardo humano). */
+  /** El “lead” escribe y Jarvis responde al instante (sin el retardo humano). */
   app.post('/simulator/conversations/:id/messages', aiLimit, async (request) => {
     const ctx = await requireTenant(request, 'conversations:reply');
     const { id } = parse(uuidParam, request.params);

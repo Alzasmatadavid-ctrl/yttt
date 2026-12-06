@@ -68,7 +68,7 @@ async function detailMessages(T: Trainer, conversationId: string) {
 }
 
 describe('Bandeja: «Respuesta no enviada» también en la lista (replyUnsent)', () => {
-  it('KAI contestó pero no había WhatsApp conectado: replyUnsent y el texto de la lista lo dicen', async () => {
+  it('Jarvis contestó pero no había WhatsApp conectado: replyUnsent y el texto de la lista lo dicen', async () => {
     const T = await registerTrainer(app);
     const { lead } = await createLead(T.businessId, { name: 'Sergio Navarro', source: 'manual', phone: '+34600111222' }, { type: 'user', userId: T.userId });
     const conv = await getOrCreateConversation(T.businessId, lead.id, 'whatsapp');

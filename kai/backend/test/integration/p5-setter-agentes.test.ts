@@ -20,7 +20,7 @@ const SERVICE = {
   includes: ['Plan de entrenamiento personalizado', 'Pautas de nutrición flexibles', 'Seguimiento semanal por WhatsApp'],
 };
 
-/** Respuestas del lead según la variable que KAI le acaba de preguntar. */
+/** Respuestas del lead según la variable que Jarvis le acaba de preguntar. */
 const ANSWERS: Record<string, string> = {
   goal: 'Quiero perder unos 10 kilos, sobre todo la barriga',
   current_situation: 'Trabajo en oficina, ahora mismo no entreno y como bastante mal',
@@ -73,7 +73,7 @@ class Sim {
     return res.json().result as SetterResult;
   }
 
-  /** Lo dice y comprueba que KAI le responde (no escala por el control de calidad). */
+  /** Lo dice y comprueba que Jarvis le responde (no escala por el control de calidad). */
   async answered(text: string): Promise<SetterResult> {
     const r = await this.say(text);
     expect(r.reason, `«${text}» → ${r.status} (${r.directive ?? ''})`).not.toBe('quality_check_failed');
@@ -90,7 +90,7 @@ class Sim {
     return getDb().select().from(appointments).where(eq(appointments.leadId, this.leadId));
   }
 
-  /** Responde a lo que KAI pregunte hasta que proponga la llamada. */
+  /** Responde a lo que Jarvis pregunte hasta que proponga la llamada. */
   async qualify() {
     let r = await this.answered('Hola, vi tu anuncio en Instagram');
     for (let i = 0; i < 12 && r.directive !== 'propose_call'; i++) {

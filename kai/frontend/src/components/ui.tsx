@@ -1,4 +1,4 @@
-/* Componentes base de la interfaz de KAI. */
+/* Componentes base de la interfaz de Jarvis. */
 import { cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactElement, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { AlertTriangle, CheckCircle2, Info, X, XCircle, type LucideIcon } from 'lucide-react';
 import { focusTrapTarget } from '../lib/focus';

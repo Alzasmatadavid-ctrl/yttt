@@ -146,14 +146,14 @@ function BusinessCard({ settings, canEdit, onDirtyChange }: { settings: Settings
     <Card title="Tu negocio" icon={Building2}>
       <div className="col gap-16">
         <div className="grid-2">
-          <Field label="Nombre del negocio" htmlFor={ids.name} error={errors.name} hint="Es el nombre que ves en KAI y el que aparece en las invitaciones a tu equipo.">
+          <Field label="Nombre del negocio" htmlFor={ids.name} error={errors.name} hint="Es el nombre que ves en Jarvis y el que aparece en las invitaciones a tu equipo.">
             <Input id={ids.name} value={draft.name} maxLength={120} disabled={!canEdit} aria-invalid={Boolean(errors.name) || undefined} placeholder="Ej.: Estudio Kaizen Madrid" onChange={(e) => set('name', e.target.value)} />
           </Field>
           <Field
             label="Zona horaria"
             htmlFor={ids.tz}
             error={errors.timezone}
-            hint={`KAI la usa para proponer llamadas a tu hora y para tus horarios de disponibilidad.${tzNow ? ` Hora actual en esta zona: ${tzNow}.` : ''}`}
+            hint={`Jarvis la usa para proponer llamadas a tu hora y para tus horarios de disponibilidad.${tzNow ? ` Hora actual en esta zona: ${tzNow}.` : ''}`}
           >
             <Select id={ids.tz} value={draft.timezone} options={tzOptions} disabled={!canEdit} onChange={(e) => set('timezone', e.target.value)} />
           </Field>
@@ -183,7 +183,7 @@ function BusinessCard({ settings, canEdit, onDirtyChange }: { settings: Settings
 
         {draft.timezone !== base.timezone && !errors.timezone && (
           <Callout tone="info">
-            Con la nueva zona horaria, KAI calculará los huecos para llamadas según la hora de esa zona. Las llamadas ya agendadas no cambian. Revisa tus horarios en la <Link to="/app/agenda">Agenda</Link> después de guardar.
+            Con la nueva zona horaria, Jarvis calculará los huecos para llamadas según la hora de esa zona. Las llamadas ya agendadas no cambian. Revisa tus horarios en la <Link to="/app/agenda">Agenda</Link> después de guardar.
           </Callout>
         )}
         {adSpendCents !== null && adSpendCents > 0 && !errors.adSpend && (
@@ -213,7 +213,7 @@ type TrainerErrors = Partial<Record<keyof Trainer, string>>;
 
 function validateTrainer(d: Trainer): TrainerErrors {
   const e: TrainerErrors = {};
-  if (!d.displayName.trim()) e.displayName = 'Escribe tu nombre: KAI lo necesita para hablar de ti con los leads.';
+  if (!d.displayName.trim()) e.displayName = 'Escribe tu nombre: Jarvis lo necesita para hablar de ti con los leads.';
   for (const [key, max] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
     if (!e[key] && d[key].trim().length > max) e[key] = `Máximo ${max.toLocaleString('es-ES')} caracteres.`;
   }
@@ -277,11 +277,11 @@ function TrainerCard({ settings, canEdit, onDirtyChange }: { settings: SettingsR
   return (
     <Card title="Tu perfil profesional" icon={UserRound}>
       <p className="muted small" style={{ marginTop: -6, marginBottom: 16 }}>
-        KAI usa esta información para presentarte y explicar tu servicio a los leads con tus palabras. Cuanto más concreta sea, mejor encajarán sus respuestas.
+        Jarvis usa esta información para presentarte y explicar tu servicio a los leads con tus palabras. Cuanto más concreta sea, mejor encajarán sus respuestas.
       </p>
       <div className="col gap-16">
         <div className="grid-2">
-          <Field label="Tu nombre profesional" htmlFor={ids.displayName} error={errors.displayName} hint="El nombre con el que KAI te menciona ante los leads.">
+          <Field label="Tu nombre profesional" htmlFor={ids.displayName} error={errors.displayName} hint="El nombre con el que Jarvis te menciona ante los leads.">
             <Input id={ids.displayName} value={draft.displayName} maxLength={LIMITS.displayName} disabled={!canEdit} aria-invalid={Boolean(errors.displayName) || undefined} placeholder="Ej.: Laura Gómez" onChange={(e) => set('displayName', e.target.value)} />
           </Field>
           <Field label="Tu especialidad" htmlFor={ids.specialty} error={errors.specialty} hint="En una frase: a quién ayudas y con qué.">
@@ -308,7 +308,7 @@ function TrainerCard({ settings, canEdit, onDirtyChange }: { settings: SettingsR
             placeholder="Ej.: Mujeres de 35 a 50 años que trabajan fuera de casa y quieren perder grasa sin dietas extremas."
             onChange={(e) => set('idealClient', e.target.value)}
           />
-          <FieldFoot hint="Cuanto más concreto, mejor sabrá KAI con quién merece la pena proponer una llamada." value={draft.idealClient} max={LIMITS.idealClient} />
+          <FieldFoot hint="Cuanto más concreto, mejor sabrá Jarvis con quién merece la pena proponer una llamada." value={draft.idealClient} max={LIMITS.idealClient} />
         </Field>
 
         <Field label="El cambio que consiguen tus clientes" htmlFor={ids.transformation} error={errors.transformation}>
@@ -322,7 +322,7 @@ function TrainerCard({ settings, canEdit, onDirtyChange }: { settings: SettingsR
             placeholder="Ej.: Que pierdan grasa de forma sostenible, ganen energía y aprendan a comer sin depender de una dieta."
             onChange={(e) => set('transformation', e.target.value)}
           />
-          <FieldFoot hint="Descríbelo sin cifras garantizadas: KAI nunca promete resultados." value={draft.transformation} max={LIMITS.transformation} />
+          <FieldFoot hint="Descríbelo sin cifras garantizadas: Jarvis nunca promete resultados." value={draft.transformation} max={LIMITS.transformation} />
         </Field>
 
         <div className="grid-2">
@@ -378,8 +378,8 @@ function TrainerCard({ settings, canEdit, onDirtyChange }: { settings: SettingsR
             <FieldFoot hint="Escribe solo datos reales y comprobables: titulaciones, certificaciones, años de experiencia…" value={draft.credentials} max={LIMITS.credentials} />
           </Field>
           <Callout tone="accent" icon={ShieldCheck}>
-            <strong>KAI nunca se inventa tu trayectoria.</strong> Cuando quiera transmitir confianza, solo usará lo que escribas en este campo, tal cual. No añadirá títulos, años de experiencia, número de clientes ni resultados que no estén aquí.
-            {!draft.credentials.trim() && ' Si lo dejas vacío, KAI no hablará de tu experiencia.'}
+            <strong>Jarvis nunca se inventa tu trayectoria.</strong> Cuando quiera transmitir confianza, solo usará lo que escribas en este campo, tal cual. No añadirá títulos, años de experiencia, número de clientes ni resultados que no estén aquí.
+            {!draft.credentials.trim() && ' Si lo dejas vacío, Jarvis no hablará de tu experiencia.'}
           </Callout>
         </div>
       </div>

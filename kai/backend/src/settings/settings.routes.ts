@@ -138,7 +138,7 @@ const ObjectionSchema = z.object({
 
 const StepSchema = z.object({ delayHours: z.number().min(0.25).max(24 * 30), angle: z.string().trim().min(3).max(300) });
 const QuietSchema = z.object({ start: z.string().regex(/^\d{2}:\d{2}$/), end: z.string().regex(/^\d{2}:\d{2}$/) });
-/** Texto editable de confirmación, recordatorio o no-show. Vacío ('') = usar el texto por defecto de KAI. */
+/** Texto editable de confirmación, recordatorio o no-show. Vacío ('') = usar el texto por defecto de Jarvis. */
 const MessageTemplateSchema = z.string().trim().max(MESSAGE_TEMPLATE_MAX_LENGTH).optional();
 const AutomationConfigSchema = z
   .object({
@@ -219,7 +219,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     const body = parse(
       z.object({
         leadMessage: z.string().trim().min(1).max(500).default('Hola! Vi tu anuncio, quiero perder grasa'),
-        /** Cambios todavía sin guardar: permiten ver cómo sonaría KAI antes de guardarlos. */
+        /** Cambios todavía sin guardar: permiten ver cómo sonaría Jarvis antes de guardarlos. */
         overrides: AiSettingsSchema.partial().optional(),
       }),
       request.body ?? {},
@@ -255,7 +255,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     const keys = body.rules.map((r) => r.key);
     if (new Set(keys).size !== keys.length) throw badRequest('Hay variables de cualificación repetidas.');
     if (!body.rules.some((r) => r.enabled && r.weight > 0)) throw badRequest('Activa al menos una variable con peso mayor que 0.');
-    // KAI hace UNA sola pregunta por mensaje: una “pregunta” con dos «?» acabaría en dos preguntas seguidas.
+    // Jarvis hace UNA sola pregunta por mensaje: una “pregunta” con dos «?» acabaría en dos preguntas seguidas.
     const several = body.rules.findIndex((r) => hasSeveralQuestions(r.question));
     if (several >= 0) {
       throw badRequest(ONE_QUESTION_MESSAGE, [{ path: `rules.${several}.question`, message: ONE_QUESTION_MESSAGE, label: body.rules[several].label }]);
@@ -480,7 +480,7 @@ export async function settingsRoutes(app: FastifyInstance) {
     if (missing.length) throw badRequest(`Completa antes: ${missing.join(', ')}.`);
     await db.update(businesses).set({ onboardingCompletedAt: new Date(), onboardingStep: 15, updatedAt: new Date() }).where(eq(businesses.id, ctx.businessId));
     await audit({ businessId: ctx.businessId, actorType: 'user', actorUserId: ctx.userId, action: 'onboarding.completed' });
-    return { ok: true, message: 'KAI ya está listo para trabajar.' };
+    return { ok: true, message: 'Jarvis ya está listo para trabajar.' };
   });
 
 }

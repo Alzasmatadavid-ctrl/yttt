@@ -266,7 +266,7 @@ export interface PlanTemplate {
 export const DEFAULT_PLANS: PlanTemplate[] = [
   {
     key: 'starter',
-    name: 'KAI Starter',
+    name: 'Jarvis Starter',
     description: 'Para entrenadores que empiezan a recibir leads de forma constante.',
     priceMonthlyCents: 9700,
     sortOrder: 1,
@@ -282,7 +282,7 @@ export const DEFAULT_PLANS: PlanTemplate[] = [
   },
   {
     key: 'pro',
-    name: 'KAI Pro',
+    name: 'Jarvis Pro',
     description: 'Para entrenadores con anuncios activos y un volumen alto de conversaciones.',
     priceMonthlyCents: 19700,
     sortOrder: 2,
@@ -298,7 +298,7 @@ export const DEFAULT_PLANS: PlanTemplate[] = [
   },
   {
     key: 'agency',
-    name: 'KAI Agency',
+    name: 'Jarvis Agency',
     description: 'Para equipos y agencias que gestionan varios entrenadores.',
     priceMonthlyCents: 49700,
     sortOrder: 3,

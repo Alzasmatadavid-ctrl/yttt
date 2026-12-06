@@ -1,10 +1,10 @@
 /**
- * Revisión nº 3 · Copilot y analítica (con base de datos PGlite y la app real, Copilot en modo reglas salvo
+ * Revisión nº 3 · Jarvis y analítica (con base de datos PGlite y la app real, Jarvis en modo reglas salvo
  * donde se inyecta un proveedor falso):
  * - «Escribe un seguimiento para este lead» usa el lead abierto detrás del panel (`context`), solo del propio negocio.
- * - «Reactivar a KAI» desde Copilot cierra también el escalado y su aviso (igual que «Devolver a KAI»).
- * - «¿A quién debería responder ahora?» nombra a los leads escalados aunque KAI ya les haya respondido.
- * - La nota del ROI no dice «frente a el coste de KAI».
+ * - «Reactivar a Jarvis» desde Jarvis cierra también el escalado y su aviso (igual que «Devolver a Jarvis»).
+ * - «¿A quién debería responder ahora?» nombra a los leads escalados aunque Jarvis ya les haya respondido.
+ * - La nota del ROI no dice «frente a el coste de Jarvis».
  * - En «Hoy», un recordatorio automático no da por contestado el mensaje del lead (igual que «Pendientes»).
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -60,7 +60,7 @@ const pendingOf = (t: Trainer) =>
 
 // ───────────── «Este lead» ─────────────
 
-describe('Copilot entiende «este lead» (contexto de pantalla)', () => {
+describe('Jarvis entiende «este lead» (contexto de pantalla)', () => {
   let T: Trainer;
   let carlos: { leadId: string; conversationId: string };
   beforeAll(async () => {
@@ -158,10 +158,10 @@ describe('Copilot entiende «este lead» (contexto de pantalla)', () => {
   });
 });
 
-// ───────────── Reactivar a KAI ─────────────
+// ───────────── Reactivar a Jarvis ─────────────
 
-describe('Copilot «Reactivar a KAI» cierra el escalado', () => {
-  it('quita el escalado, su motivo y el aviso «KAI necesita tu intervención» (también en Hoy)', async () => {
+describe('Jarvis «Reactivar a Jarvis» cierra el escalado', () => {
+  it('quita el escalado, su motivo y el aviso «Jarvis necesita tu intervención» (también en Hoy)', async () => {
     const T = await registerTrainer(app, { name: 'Laura Gómez', businessName: 'Laura Fit Reactivar' });
     const l = await newLead(T, 'Raúl Iglesias');
     await triggerHandoff(T.businessId, l.conversationId, 'human_request');
@@ -173,7 +173,7 @@ describe('Copilot «Reactivar a KAI» cierra el escalado', () => {
     expect(await openHandoffs()).toHaveLength(1);
 
     const action = await createPendingAction(ctxOf(T), 'toggle_kai_conversation', { leadId: l.leadId, enabled: true });
-    expect(action.summary).toMatch(/^Reactivar a KAI/);
+    expect(action.summary).toMatch(/^Reactivar a Jarvis/);
     const res = await T.client.post(`/api/copilot/actions/${action.id}/confirm`);
     expect(res.statusCode, res.body).toBe(200);
 
@@ -184,7 +184,7 @@ describe('Copilot «Reactivar a KAI» cierra el escalado', () => {
     expect(dash.attention.alerts.map((a: { alert: { type: string } }) => a.alert.type)).not.toContain('handoff');
   });
 
-  it('pausar a KAI sigue funcionando y no toca los avisos', async () => {
+  it('pausar a Jarvis sigue funcionando y no toca los avisos', async () => {
     const T = await registerTrainer(app, { name: 'Laura Gómez', businessName: 'Laura Fit Pausar' });
     const l = await newLead(T, 'Óscar Pausa');
     await triggerHandoff(T.businessId, l.conversationId, 'medical');
@@ -198,11 +198,11 @@ describe('Copilot «Reactivar a KAI» cierra el escalado', () => {
 
 // ───────────── ¿A quién debería responder ahora? ─────────────
 
-describe('Copilot «¿A quién debería responder ahora?»', () => {
-  it('nombra al lead escalado aunque KAI ya le haya respondido (no dice que nadie espera)', async () => {
+describe('Jarvis «¿A quién debería responder ahora?»', () => {
+  it('nombra al lead escalado aunque Jarvis ya le haya respondido (no dice que nadie espera)', async () => {
     const T = await registerTrainer(app, { name: 'Laura Gómez', businessName: 'Laura Fit Atención' });
     const l = await newLead(T, 'Andrés Vidal', 'Tengo una lesión de rodilla. ¿Qué ejercicios puedo hacer?');
-    // KAI contesta con el mensaje de salud y escala: ya no sale en «esperando respuesta», sino como aviso.
+    // Jarvis contesta con el mensaje de salud y escala: ya no sale en «esperando respuesta», sino como aviso.
     await insertMessage({ businessId: T.businessId, conversationId: l.conversationId, leadId: l.leadId, direction: 'outbound', senderType: 'kai', content: 'Gracias por contármelo, Andrés. Se lo paso a Laura para que te responda ella.', metadata: { purpose: 'handoff' } });
     await triggerHandoff(T.businessId, l.conversationId, 'medical', 'Lesión de rodilla');
     const dash = (await T.client.get('/api/dashboard')).json();
@@ -211,7 +211,7 @@ describe('Copilot «¿A quién debería responder ahora?»', () => {
     const res = await ask(T, '¿A quién debería responder ahora?');
     expect(res.statusCode, res.body).toBe(200);
     const text = res.json().text as string;
-    expect(text).toContain('Te necesitan: Andrés Vidal (KAI necesita tu intervención)');
+    expect(text).toContain('Te necesitan: Andrés Vidal (Jarvis necesita tu intervención)');
     expect(text).not.toMatch(/Ningún lead está esperando/);
   });
 
@@ -230,7 +230,7 @@ describe('Copilot «¿A quién debería responder ahora?»', () => {
 // ───────────── ROI ─────────────
 
 describe('nota del ROI', () => {
-  it('dice «frente al coste de KAI y a la inversión en anuncios», nunca «frente a el»', async () => {
+  it('dice «frente al coste de Jarvis y a la inversión en anuncios», nunca «frente a el»', async () => {
     const T = await registerTrainer(app, { name: 'Laura Gómez', businessName: 'Laura Fit ROI' });
     const [biz] = await getDb().select({ planId: businesses.planId }).from(businesses).where(eq(businesses.id, T.businessId));
     const [plan] = await getDb().select().from(plans).where(eq(plans.id, biz.planId!));
@@ -239,23 +239,23 @@ describe('nota del ROI', () => {
     const range = { from: new Date(Date.now() - 30 * 86_400_000), to: new Date() };
 
     const soloPlan = await getRoi(T.businessId, range, 0, 'EUR');
-    expect(soloPlan.note).toBe('Estimación: ingresos de clientes cerrados en el periodo frente al coste de KAI.');
+    expect(soloPlan.note).toBe('Estimación: ingresos de clientes cerrados en el periodo frente al coste de Jarvis.');
 
     await getDb().update(businesses).set({ monthlyAdSpendCents: 30_000 }).where(eq(businesses.id, T.businessId));
     const ambos = await getRoi(T.businessId, range, 0, 'EUR');
-    expect(ambos.note).toBe('Estimación: ingresos de clientes cerrados en el periodo frente al coste de KAI y a la inversión en anuncios indicada.');
+    expect(ambos.note).toBe('Estimación: ingresos de clientes cerrados en el periodo frente al coste de Jarvis y a la inversión en anuncios indicada.');
 
     const dash = (await T.client.get('/api/dashboard')).json();
     const analytics = (await T.client.get('/api/analytics?period=30d')).json();
     for (const note of [dash.value.roi30d.note, analytics.roi.note] as string[]) {
       expect(note).not.toMatch(/\ba el\b/);
-      expect(note).toContain('frente al coste de KAI');
+      expect(note).toContain('frente al coste de Jarvis');
     }
 
     // Solo anuncios (el plan se cobra en otra moneda): «frente a la inversión…».
     await getDb().update(plans).set({ currency: 'USD' }).where(eq(plans.id, plan.id));
     const soloAnuncios = await getRoi(T.businessId, range, 0, 'EUR').finally(() => getDb().update(plans).set({ currency: plan.currency }).where(eq(plans.id, plan.id)));
-    expect(soloAnuncios.note).toMatch(/^Estimación: ingresos de clientes cerrados en el periodo frente a la inversión en anuncios indicada\. No incluye el coste de KAI/);
+    expect(soloAnuncios.note).toMatch(/^Estimación: ingresos de clientes cerrados en el periodo frente a la inversión en anuncios indicada\. No incluye el coste de Jarvis/);
   });
 });
 

@@ -1,8 +1,8 @@
 /**
- * Revisión nº5 — grupo «plataforma»: una sola app de Meta (la de KAI).
+ * Revisión nº5 — grupo «plataforma»: una sola app de Meta (la de Jarvis).
  *  - Al conectar un canal, un token de otra app de Meta se rechaza con una explicación (antes quedaba «Conectado» y
  *    los avisos de Meta, firmados con el secreto de esa otra app, se rechazaban con 401 sin dejar rastro).
- *  - La cuenta de WhatsApp Business y la de Instagram se suscriben solas a la app de KAI (el entrenador no configura
+ *  - La cuenta de WhatsApp Business y la de Instagram se suscriben solas a la app de Jarvis (el entrenador no configura
  *    ningún webhook).
  *  - Los avisos con firma no válida quedan registrados (con la cuenta y el negocio), sin llenar los registros.
  */
@@ -58,7 +58,7 @@ function fakeGraph(routes: Record<string, (c: Call) => Response>) {
 
 const connectionsOf = (businessId: string) => getDb().select().from(channelConnections).where(eq(channelConnections.businessId, businessId));
 
-describe('Conectar WhatsApp con la app de Meta de KAI', () => {
+describe('Conectar WhatsApp con la app de Meta de Jarvis', () => {
   let T: Trainer;
   beforeAll(async () => {
     T = await registerTrainer(app, { businessName: 'Negocio Meta P5' });
@@ -74,7 +74,7 @@ describe('Conectar WhatsApp con la app de Meta de KAI', () => {
     expect(res.json().message).toMatch(/otra app de Meta \(identificador 999888777\)/);
     expect(res.json().message).toMatch(/no te llegaría ningún mensaje/);
     expect(res.json().message).not.toMatch(/^Meta no ha aceptado/);
-    // Se consulta con el token de la app de KAI (id|secreto), nunca con el del entrenador.
+    // Se consulta con el token de la app de Jarvis (id|secreto), nunca con el del entrenador.
     const debug = calls.find((c) => c.path === 'debug_token')!;
     expect(debug.auth).toBe(`Bearer ${KAI_APP}|test-app-secret`);
     expect(debug.query.input_token).toBe('EAAG-token-de-otra-app-0123456789');
@@ -82,7 +82,7 @@ describe('Conectar WhatsApp con la app de Meta de KAI', () => {
     expect(await connectionsOf(T.businessId)).toHaveLength(0);
   });
 
-  it('con un token de la app de KAI suscribe su cuenta de WhatsApp Business a la app y la guarda', async () => {
+  it('con un token de la app de Jarvis suscribe su cuenta de WhatsApp Business a la app y la guarda', async () => {
     const calls = fakeGraph({
       'GET graph.facebook.com/debug_token': () =>
         json({ data: { app_id: KAI_APP, is_valid: true, granular_scopes: [{ scope: 'whatsapp_business_messaging', target_ids: ['330000000000001'] }] } }),
@@ -153,7 +153,7 @@ describe('Conectar WhatsApp con la app de Meta de KAI', () => {
     }
   });
 
-  it('la pantalla de Integraciones recibe el identificador de la app de KAI (para elegirla al generar los tokens)', async () => {
+  it('la pantalla de Integraciones recibe el identificador de la app de Jarvis (para elegirla al generar los tokens)', async () => {
     const res = await T.client.get('/api/integrations');
     expect(res.statusCode).toBe(200);
     expect(res.json().endpoints.metaAppId).toBe(KAI_APP);
@@ -214,7 +214,7 @@ describe('Avisos de Meta con firma no válida', () => {
     });
     expect(res.statusCode, res.body).toBe(200);
 
-    // Firmado con el secreto de la app que se creó el entrenador (no la de KAI).
+    // Firmado con el secreto de la app que se creó el entrenador (no la de Jarvis).
     const r1 = await post(waPayload('330000000000077', '551000000000077'), 'secreto-de-otra-app');
     expect(r1.statusCode).toBe(401);
     const logs = await badSignatureLogs(T.businessId);

@@ -56,7 +56,7 @@ function SessionUnreachable() {
     <div className="page-loading">
       <EmptyState
         icon={WifiOff}
-        title="No hemos podido conectar con KAI"
+        title="No hemos podido conectar con Jarvis"
         description="No se ha podido comprobar tu sesión. Revisa tu conexión a internet y vuelve a intentarlo en unos segundos."
         action={
           <Button icon={RotateCw} onClick={() => void refresh()}>

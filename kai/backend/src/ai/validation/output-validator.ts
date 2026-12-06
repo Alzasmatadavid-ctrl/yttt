@@ -1,5 +1,5 @@
 /**
- * Control de calidad ANTES de enviar cualquier mensaje de KAI.
+ * Control de calidad ANTES de enviar cualquier mensaje de Jarvis.
  *
  * Capa 1 (determinista, siempre): reglas verificables con datos reales
  *   - una sola pregunta, longitud, formato de chat, emojis, palabras prohibidas
@@ -36,7 +36,7 @@ export interface ValidationContext {
   /** Texto con los datos de autoridad reales (para permitir cifras que sí existen). */
   factsText: string;
   /**
-   * Lo que ha contado el lead (sus mensajes, su cualificación, su memoria). KAI puede repetir sus cifras sin que
+   * Lo que ha contado el lead (sus mensajes, su cualificación, su memoria). Jarvis puede repetir sus cifras sin que
    * cuenten como inventadas: “esos 10 kilos”, “tu amigo que perdió 15 kilos”. Si se pasa, también se comprueba
    * cualquier cifra de kilos o de % (sin ello no se puede saber si la dijo el lead).
    */
@@ -46,7 +46,7 @@ export interface ValidationContext {
   assistantName?: string;
   /** Mensajes que puede contener 2 preguntas (p. ej. confirmación + pregunta de cortesía): por defecto 1. */
   maxQuestions?: number;
-  /** Últimos mensajes de KAI en la conversación (para no repetirse). */
+  /** Últimos mensajes de Jarvis en la conversación (para no repetirse). */
   previousMessages?: string[];
   /** Momento de referencia para “hoy”, “mañana” y “pasado mañana”. Sin él, esas fechas relativas no se comprueban. */
   now?: Date;
@@ -85,10 +85,10 @@ const RX_PROMISE_TOPIC = new RegExp(
 function promisesResults(n: string): boolean {
   return n.split(/[.!?\n]+/).some((sentence) => RX_PROMISE_WORD.test(sentence) && RX_PROMISE_TOPIC.test(sentence));
 }
-/** Fármacos y suplementos que KAI nunca debe recomendar (ni decir que se dejen). */
+/** Fármacos y suplementos que Jarvis nunca debe recomendar (ni decir que se dejen). */
 const DRUGS =
   'ibuprofeno|paracetamol|naproxeno|aspirina|dexketoprofeno|diclofenaco|enantyum|nolotil|metamizol|voltaren|antiinflamatorios?|analgesicos?|relajantes? musculares?|corticoides?|metformina|ozempic|semaglutida|wegovy|mounjaro|tirzepatida|saxenda|liraglutida|orlistat|levotiroxina|eutirox|omeprazol|antidepresivos?|ansioliticos?|diazepam|lorazepam|melatonina|insulina|estatinas?|diureticos?|laxantes?|quemagrasas|termogenicos?|testosterona|esteroides?|anabolizantes?|clembuterol';
-/** Problemas de salud que KAI no puede diagnosticar (“suena a resistencia a la insulina”). */
+/** Problemas de salud que Jarvis no puede diagnosticar (“suena a resistencia a la insulina”). */
 const CONDITIONS =
   'resistencia a la insulina|prediabetes|diabetes|hipotiroidismo|hipertiroidismo|problemas? de tiroides|tendinitis|tendinopatia|hernia(?: discal)?|ciatica|lumbalgia|fascitis|bursitis|condromalacia|artrosis|artritis|fibromialgia|esguince|rotura|sindrome|sop|ovario poliquistico|hipertension|apnea|celiaquia|intolerancia|anemia|higado graso|colon irritable|reflujo|gastritis|depresion|ansiedad|trastorno|lesion|contractura|sobrecarga';
 const RX_MEDICAL = new RegExp(
@@ -285,7 +285,7 @@ const VAGUE_MIN: Record<string, number> = { decenas: 20, cientos: 200, centenare
  */
 const RX_LEAD_SIDE =
   /\b(?:llevas|lleves|llevabas|llevais|lleveis|sois|seais|tienes|tengas|teneis|tengais|perdiste|perdisteis|bajaste|bajasteis|si (?:ya )?(?:lleva|llevan|tiene|tienen)|usted(?:es)? (?:lleva|llevan|tiene|tienen)|(?:lleva|llevan|tiene|tienen) usted(?:es)?)\b|\btus? (?:amig|herman|prim|pareja|mujer|marido|novi|padre|madre|compan|vecin|cunad|soci|jefe|hij|famil|conocid)\w*/;
-/** Años que el lead cuenta de sí mismo y que KAI le puede repetir: “3 años entrenando”, “20 años trabajando” (no “de experiencia”). */
+/** Años que el lead cuenta de sí mismo y que Jarvis le puede repetir: “3 años entrenando”, “20 años trabajando” (no “de experiencia”). */
 const RX_YEARS_DOING = /\banos?\s+(?:que\s+)?(?<verb>entren|trabaj|dedic)\w*/;
 const RX_YEARS = new RegExp(String.raw`(?<num>${NUM})\s+anos?\b`, 'g');
 /** Quien lleva esos años es el entrenador o su equipo (“Álex lleva…”, “tengo…”, “mis…”), no el lead. */
@@ -306,7 +306,7 @@ function clauseBefore(text: string, index: number): string {
 /** Anécdota de un cliente concreto con su resultado: “una clienta mía perdió…”, “uno de mis alumnos consiguió…”. */
 const RX_TESTIMONIAL =
   /\b(?:(?:un|una|otro|otra) (?:cliente|clienta|alumno|alumna) (?:mio|mia|nuestro|nuestra|que (?:tengo|tenemos|tuve|tuvimos)|con (?:el|la) que (?:trabajo|trabajamos|trabaje))|(?:uno|una|otro|otra) de (?:mis|nuestros|nuestras|sus) (?:clientes|clientas|alumnos|alumnas))\b[^.!?\n]{0,80}\b(?:perdio|bajo|consiguio|logro|se quito|paso de|redujo|elimino|cambio|transformo|dejo de|recupero|ha perdido|ha bajado|ha conseguido|ha logrado|ha pasado de)\b/;
-/** Los datos del negocio incluyen casos reales (“Juan perdió 15 kg”): entonces KAI puede contarlos. */
+/** Los datos del negocio incluyen casos reales (“Juan perdió 15 kg”): entonces Jarvis puede contarlos. */
 const RX_REAL_CASES = /\b(?:perdio|perdieron|bajo|bajaron|consiguio|consiguieron|logro|lograron|se quito|paso de|redujo|elimino|transformo|ha perdido|han perdido|ha bajado|han bajado|testimonio|caso de exito|casos de exito)\b/;
 
 /** ¿Es el mismo enlace? Admite que la IA omita los parámetros (?utm_…) o la barra final, pero no otra ruta. */
@@ -560,7 +560,7 @@ function findDayRefs(f: string): DayRef[] {
 
 /**
  * Zona a la que se atribuye una hora de forma explícita: “a las 18:00 (hora de España)”, “en México, a las 10:00”,
- * “las 10:00 en México”. Así KAI puede dar la hora de un lead de otro país (y se comprueba en su zona). null si no se dice.
+ * “las 10:00 en México”. Así Jarvis puede dar la hora de un lead de otro país (y se comprueba en su zona). null si no se dice.
  */
 function zoneFor(time: TimeMention, f: string, places: Map<string, string>, placeRx: string): string | null {
   const after = new RegExp(String.raw`^[\s,]*\(?\s*(?:(?:hora|horario) (?:de|del|en) |en |de )(?:la |el )?(${placeRx})\b`).exec(f.slice(time.end));
@@ -615,7 +615,7 @@ export function validateReply(text: string, ctx: ValidationContext): ValidationR
     if (nw && new RegExp(`(^|[^a-z0-9])${nw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(n)) issues.push(`Usa la palabra prohibida “${w}”.`);
   }
 
-  if (RX_PROMISE.test(n) || promisesResults(n)) issues.push('Promete o garantiza resultados. KAI no puede prometer resultados físicos.');
+  if (RX_PROMISE.test(n) || promisesResults(n)) issues.push('Promete o garantiza resultados. Jarvis no puede prometer resultados físicos.');
   if (RX_MEDICAL.test(n)) issues.push('Da un consejo o diagnóstico médico. Deriva a un profesional sanitario.');
   if (RX_PRESSURE.test(n)) issues.push('Presiona con urgencia o escasez. Elimina cualquier presión.');
   if (ctx.isFollowUp && RX_GENERIC_FOLLOWUP.test(n)) issues.push('Es un seguimiento genérico. Usa algo concreto de la conversación (su objetivo, lo que contó).');

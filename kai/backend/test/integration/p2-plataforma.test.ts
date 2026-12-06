@@ -96,7 +96,7 @@ describe('Cuenta suspendida y reactivada', () => {
   });
 });
 
-describe('Instagram: el eco del propio envío de KAI no se toma como respuesta del entrenador', () => {
+describe('Instagram: el eco del propio envío de Jarvis no se toma como respuesta del entrenador', () => {
   async function igLead(igAccount: string, igsid: string) {
     const T = await registerTrainer(app);
     const conn = await T.client.post('/api/integrations/channels', {
@@ -123,7 +123,7 @@ describe('Instagram: el eco del propio envío de KAI no se toma como respuesta d
       entry: [{ id: igAccount, messaging: [{ sender: { id: igAccount }, recipient: { id: igsid }, timestamp: Date.now(), message: { mid, text: 'Mensaje', is_echo: true, ...extra } }] }],
     });
 
-  it('un eco con el app_id de KAI se ignora', async () => {
+  it('un eco con el app_id de Jarvis se ignora', async () => {
     const { T, conversationId } = await igLead('178414000000301', '9001001');
     const saved = env.META_APP_ID;
     env.META_APP_ID = '123456789';
@@ -138,25 +138,25 @@ describe('Instagram: el eco del propio envío de KAI no se toma como respuesta d
     expect(T.businessId).toBeTruthy();
   });
 
-  it('si el eco llega antes de que KAI guarde su envío, el mensaje queda como de KAI y KAI no se pausa', async () => {
+  it('si el eco llega antes de que Jarvis guarde su envío, el mensaje queda como de Jarvis no se pausa', async () => {
     const { T, conversationId } = await igLead('178414000000302', '9001002');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input: string | URL | Request) => {
       const url = new URL(input instanceof Request ? input.url : String(input));
       if (url.hostname !== 'graph.instagram.com') throw new Error(`Red no permitida en tests: ${url}`);
-      // Meta avisa del eco mientras KAI aún espera la respuesta del envío.
+      // Meta avisa del eco mientras Jarvis aún espera la respuesta del envío.
       await echo('178414000000302', '9001002', 'mid.echo.race');
       return new Response(JSON.stringify({ recipient_id: '9001002', message_id: 'mid.echo.race' }), { status: 200, headers: { 'content-type': 'application/json' } });
     });
-    const res = await sendMessage({ businessId: T.businessId, conversationId, text: '¡Hola! Soy el asistente virtual de KAI.', sender: { type: 'kai' }, purpose: 'reply' });
+    const res = await sendMessage({ businessId: T.businessId, conversationId, text: '¡Hola! Soy el asistente virtual de Jarvis.', sender: { type: 'kai' }, purpose: 'reply' });
     expect(res.delivered).toBe(true);
     const rows = await getDb().select().from(messages).where(eq(messages.externalId, 'mid.echo.race'));
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ senderType: 'kai', status: 'sent', content: '¡Hola! Soy el asistente virtual de KAI.' });
+    expect(rows[0]).toMatchObject({ senderType: 'kai', status: 'sent', content: '¡Hola! Soy el asistente virtual de Jarvis.' });
     const [conv] = await getDb().select().from(conversations).where(eq(conversations.id, conversationId));
     expect(conv.aiEnabled).toBe(true);
   }, 15_000);
 
-  it('un eco que no es de KAI (el entrenador escribe desde la app) se registra y pausa a KAI', async () => {
+  it('un eco que no es de Jarvis (el entrenador escribe desde la app) se registra y pausa a Jarvis', async () => {
     const { conversationId } = await igLead('178414000000303', '9001003');
     await echo('178414000000303', '9001003', 'mid.echo.human');
     const rows = await getDb().select().from(messages).where(eq(messages.externalId, 'mid.echo.human'));
@@ -166,7 +166,7 @@ describe('Instagram: el eco del propio envío de KAI no se toma como respuesta d
   }, 15_000);
 });
 
-describe('Mensajes que KAI no va a contestar', () => {
+describe('Mensajes que Jarvis no va a contestar', () => {
   const openAlerts = (businessId: string, leadId: string) =>
     getDb()
       .select()

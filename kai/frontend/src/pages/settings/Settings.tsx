@@ -23,10 +23,10 @@ const TAB_KEYS = TABS.map((t) => t.value) as TabKey[];
 const isTabKey = (v: string | null): v is TabKey => v !== null && (TAB_KEYS as string[]).includes(v);
 
 const DESCRIPTIONS: Record<TabKey, string> = {
-  negocio: 'Los datos básicos de tu negocio y tu perfil profesional, que KAI usa para presentarte ante los leads.',
+  negocio: 'Los datos básicos de tu negocio y tu perfil profesional, que Jarvis usa para presentarte ante los leads.',
   equipo: 'Quién tiene acceso a este negocio y qué puede hacer cada persona.',
   plan: 'Tu plan, cuánto has usado este mes y qué incluye cada plan.',
-  cuenta: 'Tus datos de acceso, tu contraseña y cómo ves KAI.',
+  cuenta: 'Tus datos de acceso, tu contraseña y cómo ves Jarvis.',
 };
 
 export default function Settings() {
@@ -45,7 +45,7 @@ export default function Settings() {
   const onBusinessDirty = useCallback((d: boolean) => setBusinessDirty(d), []);
 
   // Con cambios sin guardar en «Negocio»: aviso al cerrar o recargar y «¿Salir sin guardar?» al ir a otra pantalla
-  // (menú, enlaces, avisos de la campana, Copilot o «Configurar el setter»). Antes solo avisaba al cerrar la pestaña.
+  // (menú, enlaces, avisos de la campana, Jarvis o «Configurar el setter»). Antes solo avisaba al cerrar la pestaña.
   const leave = useLeaveGuard(businessDirty);
 
   const selectTab = (next: TabKey) => {

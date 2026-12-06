@@ -43,7 +43,7 @@ export default function Login() {
   return (
     <AuthShell
       docTitle="Entrar"
-      title="Entra en KAI"
+      title="Entra en Jarvis"
       subtitle="Accede a tu bandeja, tus leads y tu agenda."
       footer={
         <>

@@ -1,10 +1,10 @@
 /**
  * Calendly — API v2 oficial (https://developer.calendly.com/api-docs).
- * Flujo de KAI con Calendly:
- *  1. KAI consulta los huecos reales: GET /event_type_available_times (máx. 7 días por consulta).
- *  2. Ofrece 2–3 horarios. Cuando el lead elige, KAI le envía el enlace directo de ese hueco
+ * Flujo de Jarvis con Calendly:
+ *  1. Jarvis consulta los huecos reales: GET /event_type_available_times (máx. 7 días por consulta).
+ *  2. Ofrece 2–3 horarios. Cuando el lead elige, Jarvis le envía el enlace directo de ese hueco
  *     (`scheduling_url`) con su nombre/email precargados y un identificador en utm_content.
- *  3. Calendly avisa por webhook (invitee.created / invitee.canceled) y KAI registra la cita.
+ *  3. Calendly avisa por webhook (invitee.created / invitee.canceled) y Jarvis registra la cita.
  * (Los webhooks de Calendly requieren un plan de pago de Calendly.)
  */
 import { hmacSha256Hex, safeEqual } from '../../lib/crypto.js';

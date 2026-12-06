@@ -481,7 +481,7 @@ export default function TeamTab({ canEdit }: SettingsTabProps) {
         message={
           roleChange
             ? roleChange.role === 'trainer'
-              ? `${roleChange.member.name || roleChange.member.email} pasará a ser «Entrenador»: podrá cambiar cualquier ajuste de KAI, conectar canales, gestionar el plan, eliminar leads y gestionar el equipo (incluido quitarte acceso).`
+              ? `${roleChange.member.name || roleChange.member.email} pasará a ser «Entrenador»: podrá cambiar cualquier ajuste de Jarvis, conectar canales, gestionar el plan, eliminar leads y gestionar el equipo (incluido quitarte acceso).`
               : `${roleChange.member.name || roleChange.member.email} pasará a ser «Miembro del equipo»: seguirá trabajando con leads, conversaciones y agenda, pero ya no podrá cambiar la configuración, las integraciones, el equipo ni el plan, ni eliminar leads.`
             : ''
         }

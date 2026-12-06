@@ -122,7 +122,7 @@ export interface CreateLeadOptions {
   /**
    * Datos de contacto que nadie ha verificado (formularios, Lead Ads, webhooks externos): cualquiera puede escribir
    * el email o el teléfono de otra persona. Si el lead ya existe, NO se le añaden email, teléfono, WhatsApp ni
-   * Instagram (si no, otro podría quedarse con sus mensajes y con lo que KAI sabe de él); se avisa al entrenador.
+   * Instagram (si no, otro podría quedarse con sus mensajes y con lo que Jarvis sabe de él); se avisa al entrenador.
    * Los mensajes reales de WhatsApp o Instagram (webhook firmado por Meta) sí completan la ficha.
    */
   unverifiedContact?: boolean;
@@ -145,7 +145,7 @@ async function reportUnverifiedContact(businessId: string, existing: Lead, input
     title: 'Datos de contacto sin confirmar',
     body:
       `Ha llegado un formulario con datos de ${existing.name || 'un lead que ya tienes'} y otros datos de contacto (${differs.join(', ')}). ` +
-      'Por seguridad no se han añadido a su ficha y KAI no escribirá a esos datos: cualquiera puede poner en un formulario el email o el teléfono de otra persona. ' +
+      'Por seguridad no se han añadido a su ficha y Jarvis no escribirá a esos datos: cualquiera puede poner en un formulario el email o el teléfono de otra persona. ' +
       'Si confirmas que son suyos, añádelos tú desde su ficha.',
     leadId: existing.id,
   });
@@ -237,13 +237,13 @@ export async function createLead(
   if (!input.isTest) await incrementUsage(businessId, 'leads');
   await recordLeadEvent(businessId, lead.id, 'created', actor, { source: input.source, sourceDetail: input.sourceDetail });
   if (!usage.allowed && !input.isTest) {
-    // Nunca se pierde un lead: se guarda, pero KAI no responde automáticamente.
+    // Nunca se pierde un lead: se guarda, pero Jarvis no responde automáticamente.
     await createAlert({
       businessId,
       type: 'limit_reached',
       severity: 'critical',
       title: 'Has alcanzado el límite de leads de tu plan',
-      body: `Este lead se ha guardado, pero KAI no responderá automáticamente hasta que amplíes el plan (${usage.used}/${usage.limit}).`,
+      body: `Este lead se ha guardado, pero Jarvis no responderá automáticamente hasta que amplíes el plan (${usage.used}/${usage.limit}).`,
       leadId: lead.id,
     });
   }
@@ -336,7 +336,7 @@ export interface UpdateLeadInput {
 
 /**
  * WhatsApp del lead tras cambiarle el teléfono a mano (undefined = se queda como está). Su WhatsApp es su teléfono:
- * si no, KAI y el equipo seguirían escribiendo (con todo su contexto) al número antiguo, que puede ser ya de otra persona.
+ * si no, Jarvis y el equipo seguirían escribiendo (con todo su contexto) al número antiguo, que puede ser ya de otra persona.
  */
 async function whatsappIdForNewPhone(businessId: string, current: Lead, phone: string | null): Promise<string | null | undefined> {
   // Sin WhatsApp guardado ya se le escribe a su teléfono, sea cual sea.
@@ -531,7 +531,7 @@ export async function mergeQualification(
 const LEAD_MESSAGE_JOBS = ['kai_reply', 'first_contact', 'followup', 'appointment_confirmation', 'appointment_reminder', 'no_show_message'];
 
 /**
- * Baja: el lead pidió no recibir más mensajes. KAI se pausa en todas sus conversaciones y se cancelan
+ * Baja: el lead pidió no recibir más mensajes. Jarvis se pausa en todas sus conversaciones y se cancelan
  * seguimientos, primeros contactos, confirmaciones y recordatorios de cita pendientes.
  */
 export async function markOptedOut(businessId: string, leadId: string, actor: Actor = { type: 'lead' }, meta: Record<string, unknown> = {}) {
@@ -560,7 +560,7 @@ export async function markOptedOut(businessId: string, leadId: string, actor: Ac
 }
 
 /**
- * Alta manual (el lead vuelve a aceptar mensajes). KAI sigue pausado hasta que el entrenador lo reactive.
+ * Alta manual (el lead vuelve a aceptar mensajes). Jarvis sigue pausado hasta que el entrenador lo reactive.
  * La baja canceló los recordatorios de sus llamadas: los de las que siguen en pie se vuelven a programar
  * (sin repetir la confirmación; los que ya se enviaron no se repiten porque se comprueban antes de enviar).
  */

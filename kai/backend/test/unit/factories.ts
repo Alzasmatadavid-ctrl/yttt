@@ -110,7 +110,7 @@ export function makeSettings(overrides: Partial<AiSettingsRow> = {}): AiSettings
     id: uuid(),
     businessId: BUSINESS_ID,
     autopilotEnabled: true,
-    assistantName: 'KAI',
+    assistantName: 'Jarvis',
     persona: 'team_member',
     tone: makeTone(),
     wordsToUse: [],

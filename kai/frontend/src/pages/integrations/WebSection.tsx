@@ -47,7 +47,7 @@ export function buildFormHtml(endpoint: string, o: FormOptions, uid: string): st
   const policy = privacy ? `<a href="${escHtml(privacy)}" target="_blank" rel="noopener">política de privacidad</a>` : 'política de privacidad';
   const id = `kai-form-${uid}`;
   const lines = [
-    `<!-- Formulario de contacto conectado con KAI. Pégalo donde quieras que aparezca. -->`,
+    `<!-- Formulario de contacto conectado con Jarvis. Pégalo donde quieras que aparezca. -->`,
     `<div class="kai-lead-form" id="${id}">`,
     `<style>`,
     `#${id}{max-width:480px;color:inherit;font-family:inherit}`,
@@ -189,10 +189,10 @@ function FormGenerator({ endpoint, publicKey }: { endpoint: string; publicKey: s
         </Field>
         <div className="col gap-12 intg-switches">
           <Switch checked={o.askGoal} onChange={(v) => set('askGoal', v)} label="Preguntar su objetivo" />
-          <Switch checked={o.whatsapp} onChange={(v) => set('whatsapp', v)} label="Que KAI le escriba por WhatsApp" />
+          <Switch checked={o.whatsapp} onChange={(v) => set('whatsapp', v)} label="Que Jarvis le escriba por WhatsApp" />
           <span className="xs subtle">
-            Si tienes WhatsApp conectado y la persona deja su teléfono, KAI le envía el primer mensaje con tu plantilla de «Primer contacto». Si la
-            desactivas, el lead entra igual en KAI pero nadie le escribe por WhatsApp: en este formulario KAI solo escribe si esta opción está activada.
+            Si tienes WhatsApp conectado y la persona deja su teléfono, Jarvis le envía el primer mensaje con tu plantilla de «Primer contacto». Si la
+            desactivas, el lead entra igual en Jarvis pero nadie le escribe por WhatsApp: en este formulario Jarvis solo escribe si esta opción está activada.
           </span>
         </div>
       </div>
@@ -239,7 +239,7 @@ function FormGenerator({ endpoint, publicKey }: { endpoint: string; publicKey: s
           </li>
         </Steps>
         <p className="xs subtle mt-12">
-          Incluye una casilla oculta (llamada «website») que las personas no ven: si un robot de spam la rellena, KAI ignora el envío. Revisa el texto legal
+          Incluye una casilla oculta (llamada «website») que las personas no ven: si un robot de spam la rellena, Jarvis ignora el envío. Revisa el texto legal
           con tu asesor si tienes dudas.
         </p>
       </Guide>
@@ -252,14 +252,14 @@ function FormGenerator({ endpoint, publicKey }: { endpoint: string; publicKey: s
 const FIELDS: { name: string; text: string }[] = [
   { name: 'name', text: 'Nombre de la persona.' },
   { name: 'email', text: 'Email (tiene que ser válido).' },
-  { name: 'phone', text: 'Teléfono, mejor con prefijo de país (+34…). Es el que KAI usa para WhatsApp.' },
+  { name: 'phone', text: 'Teléfono, mejor con prefijo de país (+34…). Es el que Jarvis usa para WhatsApp.' },
   { name: 'instagram', text: 'Usuario de Instagram, con o sin @.' },
   { name: 'goal', text: 'Objetivo que ha indicado (hasta 500 caracteres).' },
   { name: 'message', text: 'Mensaje o comentario libre (hasta 2000 caracteres).' },
   { name: 'source_detail', text: 'De dónde viene, para reconocerlo luego. Ej.: «Typeform» (hasta 120 caracteres).' },
   {
     name: 'contact_via_whatsapp',
-    text: 'true o false, sin comillas. En este webhook (con tu clave secreta), si no lo envías se considera true: si tienes WhatsApp conectado, KAI le escribe. Envía false si no quieres que le escriba.',
+    text: 'true o false, sin comillas. En este webhook (con tu clave secreta), si no lo envías se considera true: si tienes WhatsApp conectado, Jarvis le escribe. Envía false si no quieres que le escriba.',
   },
   { name: 'extra', text: 'Otros datos, como un objeto con pares «nombre»: «texto». Ej.: {"edad": "34"}.' },
 ];
@@ -351,7 +351,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
       <section className="card" aria-labelledby="intg-form">
         <IntegrationHead logo={<Globe />} title={<span id="intg-form">Formulario de tu web</span>} subtitle="Para tu landing o página de captación" status={<span className="badge badge-dot badge-success">Siempre disponible</span>} />
         <p className="intg-desc">
-          Los contactos que dejen sus datos en tu web entran directamente en KAI. No necesitas contraseñas: está pensado para formularios públicos y tiene
+          Los contactos que dejen sus datos en tu web entran directamente en Jarvis. No necesitas contraseñas: está pensado para formularios públicos y tiene
           protección contra el spam. Tienes dos opciones: usar el formulario que generamos aquí abajo o enviar los datos de tu propio formulario a esta
           dirección.
         </p>
@@ -391,7 +391,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
         <IntegrationHead logo={<Webhook />} title={<span id="intg-hook">Webhook para Zapier o Make</span>} subtitle="Para conectar otras herramientas" status={<span className="badge badge-dot badge-success">Siempre disponible</span>} />
         <p className="intg-desc">
           Zapier y Make son herramientas que conectan aplicaciones entre sí sin programar. Úsalas si tus contactos llegan por otra vía (Typeform, Google
-          Forms, Tally, tu CRM…) y quieres que entren solos en KAI. Este acceso sí está protegido con un secreto (empieza por{' '}
+          Forms, Tally, tu CRM…) y quieres que entren solos en Jarvis. Este acceso sí está protegido con un secreto (empieza por{' '}
           <code className="code-inline">kai_sk_</code>).
         </p>
         <div className="grid-2 intg-grid-top mt-16">
@@ -399,7 +399,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
             <CopyField label="Dirección del webhook (URL)" value={endpoints.leadsWebhookUrl} what="Dirección del webhook copiada" hint="Método POST · Cabecera Content-Type: application/json" />
             <SecretBox canManage={canManage} />
             <Callout tone="info" icon={KeyRound}>
-              Cada petición debe llevar la cabecera <code className="code-inline">X-KAI-Key</code> con tu secreto. Si no la lleva o no coincide, KAI la
+              Cada petición debe llevar la cabecera <code className="code-inline">X-KAI-Key</code> con tu secreto. Si no la lleva o no coincide, Jarvis la
               rechaza.
             </Callout>
           </div>
@@ -413,7 +413,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
             </pre>
             <p className="xs subtle">
               Hace falta al menos uno de estos datos: <code className="code-inline">name</code>, <code className="code-inline">email</code>,{' '}
-              <code className="code-inline">phone</code> o <code className="code-inline">instagram</code>. KAI responde{' '}
+              <code className="code-inline">phone</code> o <code className="code-inline">instagram</code>. Jarvis responde{' '}
               <code className="code-inline">{'{"ok": true, "leadId": "…", "created": true}'}</code> (<code className="code-inline">created</code> es false si ese
               lead ya existía).
             </p>
@@ -460,7 +460,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
               <li>
                 En <UiLabel>Headers</UiLabel> añade <code className="code-inline">X-KAI-Key</code> con tu secreto como valor.
               </li>
-              <li>Prueba el paso: el lead aparecerá en KAI. Después, activa el Zap.</li>
+              <li>Prueba el paso: el lead aparecerá en Jarvis. Después, activa el Zap.</li>
             </Steps>
           </Guide>
           <Guide icon={BookOpen} title="Cómo configurarlo en Make">
@@ -476,7 +476,7 @@ export function WebSection({ data, canManage }: { data: IntegrationsResponse; ca
                 <UiLabel>Body type</UiLabel>: <UiLabel>Raw</UiLabel>; <UiLabel>Content type</UiLabel>: <UiLabel>JSON (application/json)</UiLabel>. En{' '}
                 <UiLabel>Request content</UiLabel> pega el ejemplo de cuerpo JSON y cambia los valores por los datos de tu formulario.
               </li>
-              <li>Ejecuta el escenario una vez para probarlo: el lead aparecerá en KAI.</li>
+              <li>Ejecuta el escenario una vez para probarlo: el lead aparecerá en Jarvis.</li>
             </Steps>
           </Guide>
           <p className="xs subtle">

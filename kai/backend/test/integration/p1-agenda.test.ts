@@ -1,11 +1,11 @@
 /**
- * Revisión nº 1 · agenda, automatizaciones y Copilot (con base de datos PGlite y la app real):
+ * Revisión nº 1 · agenda, automatizaciones y Jarvis (con base de datos PGlite y la app real):
  * - Reservas simultáneas del mismo hueco y reprogramaciones que fallan sin perder la cita original.
  * - Google Calendar: el evento nuevo se crea antes de borrar el viejo; el simulador no toca el calendario real.
  * - La conversación de una cita tiene que ser del mismo lead.
  * - No-show respetando el horario de silencio.
  * - Worker: cuenta suspendida, recordatorios a destiempo, textos personalizados y trabajos huérfanos.
- * - Copilot: acciones incompletas, texto completo en la confirmación, doble confirmación y acciones caducadas.
+ * - Jarvis: acciones incompletas, texto completo en la confirmación, doble confirmación y acciones caducadas.
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
@@ -87,7 +87,7 @@ const statusCodeOf = (r: PromiseSettledResult<unknown>) => (r.status === 'reject
 // ───────────── Reservas ─────────────
 
 describe('reservas sin dobles citas', () => {
-  it('dos reservas simultáneas de KAI en el mismo hueco: solo una sale adelante (409 para la otra)', async () => {
+  it('dos reservas simultáneas de Jarvis en el mismo hueco: solo una sale adelante (409 para la otra)', async () => {
     const a = await newLead(T, 'Ana Simultánea');
     const b = await newLead(T, 'Beto Simultáneo');
     const start = futureLocal(3, 10);
@@ -104,7 +104,7 @@ describe('reservas sin dobles citas', () => {
     expect(scheduled).toHaveLength(1);
   });
 
-  it('KAI y el entrenador a la vez en el mismo hueco: una sola cita', async () => {
+  it('Jarvis y el entrenador a la vez en el mismo hueco: una sola cita', async () => {
     const a = await newLead(T, 'Carla Simultánea');
     const b = await newLead(T, 'Dani Simultáneo');
     const start = futureLocal(3, 12);
@@ -480,13 +480,13 @@ describe('mensajes de la llamada', () => {
   });
 });
 
-// ───────────── Copilot ─────────────
+// ───────────── Jarvis ─────────────
 
-describe('Copilot: acciones pendientes', () => {
+describe('Jarvis: acciones pendientes', () => {
   const ctx = (): TenantContext => ({ businessId: T.businessId, userId: T.userId, role: 'trainer', permissions: ROLE_PERMISSIONS.trainer });
 
   it('no crea acciones incompletas (sin texto, sin lead, sin activar/desactivar)', async () => {
-    const l = await newLead(T, 'Quique Copilot');
+    const l = await newLead(T, 'Quique Jarvis');
     await expect(createPendingAction(ctx(), 'send_message', { leadId: l.leadId, text: null })).rejects.toThrow(/Falta el texto/);
     await expect(createPendingAction(ctx(), 'send_message', { text: 'Hola' })).rejects.toThrow(/qué lead/);
     await expect(createPendingAction(ctx(), 'toggle_automation', { automation: 'post_call' })).rejects.toThrow(/activar o desactivar/);

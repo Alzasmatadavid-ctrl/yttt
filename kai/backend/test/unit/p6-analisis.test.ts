@@ -20,7 +20,7 @@ import type { LLMProvider } from '../../src/ai/providers/types.js';
 import type { MessageRow } from '../../src/ai/context/context.js';
 import { MADRID, NOW, hm, local, makeAnalysis, makeAnalysisInput, makeAppointment, makeBusinessContext, makeLead, makeLeadContext, makeMessage, offeredAt, slotAt } from './factories.js';
 
-/** Mensaje de KAI con la directiva con que se envió. */
+/** Mensaje de Jarvis con la directiva con que se envió. */
 const kai = (content: string, directive: string) => makeMessage({ direction: 'outbound', content, metadata: { directive } });
 const PROPOSAL = kai('Por lo que me cuentas, creo que tendría sentido verlo en una llamada de valoración de 30 minutos con Álex. ¿Te encaja?', 'propose_call');
 const CONFIRM_CANCEL = kai('Sin problema. ¿Quieres que cancele la llamada o prefieres que la movamos a otro día?', 'confirm_cancel');
@@ -57,7 +57,7 @@ function decide(analysis: StrategyInput['analysis'], t: Turn, lead = makeLead(t.
   });
 }
 
-/** Oferta reciente (KAI la acaba de enviar) con estos horarios. */
+/** Oferta reciente (Jarvis la acaba de enviar) con estos horarios. */
 function offer(...slots: ReturnType<typeof offeredAt>[]): SetterState {
   return { offeredSlots: slots, lastOfferIds: slots.map((s) => s.id), offeredAt: NOW.toISOString(), callProposedAt: '2026-10-05T09:00:00.000Z' };
 }
@@ -159,7 +159,7 @@ describe('acotar cuándo puede no es rechazar la llamada', () => {
     expect(gym.directive.kind).toBe('post_booking');
   });
 
-  describe('con la llamada agendada (mañana a las 10:00) y KAI preguntando si cancelarla o moverla', () => {
+  describe('con la llamada agendada (mañana a las 10:00) y Jarvis preguntando si cancelarla o moverla', () => {
     const booked = { history: [CONFIRM_CANCEL], appt: local('2026-10-06T10:00') };
 
     it('«Sí, pero no puedo hacer llamadas antes de las 18:00» la mueve a partir de las 18:00, no la cancela', () => {

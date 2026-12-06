@@ -34,4 +34,4 @@ for (const p of procs) p.on('exit', (code) => stopAll(code ?? 0));
 process.on('SIGINT', () => stopAll(0));
 process.on('SIGTERM', () => stopAll(0));
 
-console.log('\n  KAI arrancando…  Abre http://localhost:5173 en el navegador cuando veas "ready".\n');
+console.log('\n  Jarvis arrancando…  Abre http://localhost:5173 en el navegador cuando veas "ready".\n');

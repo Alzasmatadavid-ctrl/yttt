@@ -108,7 +108,7 @@ export default function Pipeline() {
     <div className="page" style={{ maxWidth: 'none' }}>
       <PageHeader
         title="Pipeline"
-        description="Arrastra los leads entre etapas o usa el botón «Mover» de cada tarjeta. KAI también los mueve solo según lo que pasa en cada conversación."
+        description="Arrastra los leads entre etapas o usa el botón «Mover» de cada tarjeta. Jarvis también los mueve solo según lo que pasa en cada conversación."
         actions={
           <div className="input-group" style={{ width: 260 }}>
             <Search />

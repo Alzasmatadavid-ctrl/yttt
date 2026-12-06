@@ -83,7 +83,7 @@ export const ROLE_INFO: Record<BusinessRole, { title: string; summary: string; c
   team_member: {
     title: 'Miembro del equipo',
     summary: 'Para quien te ayuda en el día a día con los leads y las conversaciones.',
-    can: ['Ver y gestionar leads', 'Responder conversaciones', 'Agendar llamadas', 'Consultar la analítica', 'Usar KAI Copilot', 'Ver la configuración (sin cambiarla)'],
+    can: ['Ver y gestionar leads', 'Responder conversaciones', 'Agendar llamadas', 'Consultar la analítica', 'Usar Jarvis', 'Ver la configuración (sin cambiarla)'],
     cannot: ['Cambiar la configuración', 'Conectar o desconectar integraciones', 'Gestionar el equipo', 'Gestionar el plan y la facturación', 'Eliminar leads'],
   },
 };

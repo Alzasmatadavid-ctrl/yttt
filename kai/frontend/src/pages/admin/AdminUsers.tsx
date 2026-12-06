@@ -105,7 +105,7 @@ export default function AdminUsers() {
 
   return (
     <div className="page">
-      <PageHeader title="Usuarios" description="Todas las personas con cuenta en KAI: entrenadores, miembros de sus equipos y administradores. Desde aquí puedes desactivar una cuenta o darle acceso a este panel." />
+      <PageHeader title="Usuarios" description="Todas las personas con cuenta en Jarvis: entrenadores, miembros de sus equipos y administradores. Desde aquí puedes desactivar una cuenta o darle acceso a este panel." />
       <Card flush>
         <div className="adm-toolbar">
           <div className="input-group">
