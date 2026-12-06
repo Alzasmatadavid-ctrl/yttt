@@ -337,10 +337,13 @@ const RX_PRICE_VERB = new RegExp(
 );
 
 /**
- * Importe en letras con la moneda: “ciento cincuenta euros”, “dos mil pesos”, “15 mil pesos” (en plural: “un peso
- * saludable” o “no te cuesta ni un euro” no son un importe).
+ * Importe en letras con la moneda: “ciento cincuenta euros”, “dos mil pesos”, “15 mil pesos”, “menos de un euro al día”.
+ * El euro y el dólar también en singular; el resto, solo en plural (“un peso saludable”, “un sol” no son un importe).
+ * “No te cuesta ni un euro” tampoco: se descarta en findPrices.
  */
-const RX_PRICE_WORDS = new RegExp(String.raw`(?<w>(?<![\d.,])\d{1,3}\s+mil\b|${NUM_WORDS})\s+(?<c>euros|dolares|pesos|soles|francos)\b`, 'g');
+const RX_PRICE_WORDS = new RegExp(String.raw`(?<w>(?<![\d.,])\d{1,3}\s+mil\b|${NUM_WORDS})\s+(?<c>euros?|dolar(?:es)?|pesos|soles|francos)\b`, 'g');
+/** Negación enfática justo antes del importe: “ni un euro”, “ni un dólar” (texto ya en minúsculas y sin tildes). */
+const RX_EMPHATIC_NI = /\bni\s+$/;
 
 const DOLLAR_LIKE = ['USD', 'MXN', 'ARS', 'COP', 'CLP', 'CAD', 'AUD', 'UYU', 'DOP', 'NZD'];
 
@@ -405,6 +408,8 @@ function findPrices(f: string, original: string): PriceMention[] {
   for (const m of f.matchAll(RX_PRICE_WORDS)) {
     const index = m.index!;
     const end = index + m[0].length;
+    // “No te cuesta ni un euro”: no es un importe (“ni cinco euros al día”, en cambio, sí es una cuenta de precio).
+    if (/^un[oa]?$/.test(m.groups!.w) && RX_EMPHATIC_NI.test(f.slice(0, index))) continue;
     if (out.some((p) => index < p.end && p.index < end)) continue;
     out.push({ index, end, text: original.slice(index, end), cents: numberValue(m.groups!.w) * 100, currencies: currenciesFor(m.groups!.c) });
   }

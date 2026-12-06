@@ -7,9 +7,9 @@
  *  - En el propio servidor (RUN_WORKER=true): revisa la cola cada pocos segundos.
  *  - Mediante un cron externo que llama a POST /api/internal/cron (con CRON_SECRET).
  */
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, gte, notInArray, sql } from 'drizzle-orm';
 import { getDb } from '../database/client.js';
-import { aiSettings, appointments, businesses, conversations, followUps, leads, trainers } from '../database/schema.js';
+import { aiSettings, appointments, businesses, conversations, followUps, leads, messages, trainers } from '../database/schema.js';
 import { CALL_STATUSES, CLOSED_STATUSES } from '../lib/domain.js';
 import { errorMessage } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
@@ -22,6 +22,7 @@ import {
   completeJob,
   failJob,
   hasActiveJob,
+  releaseClaimedJob,
   releaseStaleJobs,
   scheduleJob,
   touchJob,
@@ -30,7 +31,17 @@ import {
 } from './jobs.js';
 import { composeFollowUp, runFirstContact, runSetterReply } from '../ai/setter/setter-engine.js';
 import { expireOldActions } from '../ai/copilot/copilot-actions.js';
-import { canSendFollowUpNow, conversationIsActiveForKai, getFollowUp, markFollowUp, quietPeriodStart, scheduleNoReplyFollowUp, stopBusinessAutomations } from './followups.js';
+import {
+  canSendFollowUpNow,
+  conversationIsActiveForKai,
+  followUpWindow,
+  getFollowUp,
+  markFollowUp,
+  quietPeriodStart,
+  scheduleNoReplyFollowUp,
+  stopBusinessAutomations,
+  WINDOW_MARGIN_MS,
+} from './followups.js';
 import { failInterruptedSends, sendMessage } from '../crm/messaging.service.js';
 import { autopilotEnabled } from '../crm/conversations.service.js';
 import { applyPipelineEvent, recordLeadEvent } from '../crm/leads.service.js';
@@ -189,16 +200,22 @@ const handlers: Record<string, Handler> = {
     const forced = Boolean((job.payload as { forceNow?: boolean }).forceNow);
     const deferTo = forced ? null : await quietHoursEnd(businessId, automation.config.quietHours);
     if (deferTo && automation.config.quietHours) {
-      if (await canSendFollowUpNow(businessId, fu.conversationId, deferTo)) {
+      // Se aplaza al final del descanso si a esa hora todavía queda el margen de seguridad de la ventana de 24 h
+      // (windowEnd ya lo descuenta, como al programarlo): a esa hora salen a la vez todos los aplazados y el suyo
+      // puede salir con retraso. Si no queda margen y el descanso acaba de empezar, sale ya (la gracia); pasada la
+      // gracia, se aplaza igualmente mientras la ventana siga abierta al terminar el descanso, y si no, se da por perdido.
+      const w = await followUpWindow(businessId, fu.conversationId);
+      const safeToDefer = !w.restricted || Boolean(w.windowEnd && deferTo.getTime() <= w.windowEnd.getTime());
+      const stillOpenAtDefer = Boolean(w.windowEnd && deferTo.getTime() <= w.windowEnd.getTime() + WINDOW_MARGIN_MS);
+      const quietStart = quietPeriodStart(new Date(), await businessTimezone(businessId), automation.config.quietHours);
+      const inGrace = Date.now() - quietStart.getTime() <= FOLLOWUP_QUIET_GRACE_MS;
+      if (safeToDefer || (!inGrace && stillOpenAtDefer)) {
         const next = await scheduleJob({ businessId, type: 'followup', runAt: deferTo, payload: job.payload, dedupeKey: `followup:${fu.id}` });
         await getDb().update(followUps).set({ scheduledFor: deferTo, jobId: next.id }).where(eq(followUps.id, fu.id));
         logger.info('followup.quiet_hours', { followUpId: fu.id, deferTo: deferTo.toISOString() });
         return;
       }
-      // Al terminar el descanso ya no se podrá escribir al lead (ventana de 24 h cerrada): si el descanso acaba de
-      // empezar, sale ya; si no, se da por perdido con el motivo.
-      const quietStart = quietPeriodStart(new Date(), await businessTimezone(businessId), automation.config.quietHours);
-      if (Date.now() - quietStart.getTime() > FOLLOWUP_QUIET_GRACE_MS) {
+      if (!inGrace) {
         return markFollowUp(fu.id, 'skipped', {
           note: 'Horario de descanso: cuando termine, ya habrá pasado la ventana de 24 h del canal y no se puede escribir al lead hasta que vuelva a escribir.',
         });
@@ -316,6 +333,22 @@ const handlers: Record<string, Handler> = {
       return;
     }
     if (ctx.lead.lastInboundAt && ctx.lead.lastInboundAt > ctx.appointment.updatedAt) return; // ya escribió
+    // Ya se le envió (p. ej. un reinicio cortó el envío y el trabajo se repite: ver failInterruptedSends).
+    const [alreadySent] = await getDb()
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.conversationId, ctx.conversationId),
+          eq(messages.direction, 'outbound'),
+          notInArray(messages.status, ['failed', 'skipped']),
+          gte(messages.createdAt, ctx.appointment.updatedAt),
+          sql`${messages.metadata}->>'appointmentId' = ${ctx.appointment.id}`,
+          sql`${messages.metadata}->>'kind' = 'no_show'`,
+        ),
+      )
+      .limit(1);
+    if (alreadySent) return;
     if (!(await conversationIsActiveForKai(businessId, ctx.conversationId))) return;
     // Es un mensaje de Jarvis (y arranca seguimientos): con el piloto automático en pausa no se envía.
     if (!(await autopilotEnabled(businessId))) {
@@ -421,12 +454,37 @@ async function housekeeping(force = false) {
   }
 }
 
+/**
+ * Lo que está en marcha ahora mismo (cada llamada a runDueJobs, del bucle interno o del cron, y el mantenimiento del
+ * arranque): al parar el servidor se espera a que termine antes de cerrar la base de datos (ver stopWorker).
+ */
+const inFlight = new Set<Promise<unknown>>();
+/** El proceso se está parando: no se empieza ningún trabajo más. */
+let stopping = false;
+
+function track<T>(work: Promise<T>): Promise<T> {
+  inFlight.add(work);
+  work.finally(() => inFlight.delete(work)).catch(() => undefined);
+  return work;
+}
+
 /** Ejecuta los trabajos vencidos (usado por el bucle interno y por el endpoint de cron). */
 export async function runDueJobs(limit = 10, opts: { forceHousekeeping?: boolean } = {}): Promise<number> {
+  if (stopping) return 0;
+  return track(runDueJobsNow(limit, opts));
+}
+
+async function runDueJobsNow(limit: number, opts: { forceHousekeeping?: boolean }): Promise<number> {
   await housekeeping(opts.forceHousekeeping);
   const jobs = await claimDueJobs(limit);
   // Secuencial por conversación para no pisarse; distintos negocios podrían paralelizarse.
   for (const job of jobs) {
+    // Parando el servidor: los que quedan de la tanda vuelven a la cola ya (sin gastar un intento), en vez de quedarse
+    // «en marcha» hasta que se den por huérfanos.
+    if (stopping) {
+      await releaseClaimedJob(job);
+      continue;
+    }
     // Si otro proceso lo liberó y lo volvió a reclamar mientras esperaba su turno, no se ejecuta dos veces.
     if (await touchJob(job)) await runJob(job);
   }
@@ -449,13 +507,14 @@ export async function ensureSystemJobs() {
 
 export function startWorker() {
   if (timer) return;
-  void housekeeping(true);
+  stopping = false;
+  void track(housekeeping(true));
   timer = setInterval(async () => {
     if (running) return;
     running = true;
     try {
       // Vacía la cola en tandas mientras haya trabajos vencidos.
-      for (let i = 0; i < 5; i++) if ((await runDueJobs(10)) < 10) break;
+      for (let i = 0; i < 5 && !stopping; i++) if ((await runDueJobs(10)) < 10) break;
     } catch (err) {
       logger.error('worker.tick', { error: errorMessage(err) });
     } finally {
@@ -465,7 +524,27 @@ export function startWorker() {
   logger.info('worker.started', { intervalMs: env.WORKER_INTERVAL_MS });
 }
 
-export function stopWorker() {
+/** Tope de espera al parar el servidor (Render espera 30 s entre SIGTERM y SIGKILL). */
+export const SHUTDOWN_WAIT_MS = 20_000;
+
+/**
+ * Para el bucle de la cola y no deja empezar ningún trabajo más (tampoco desde el cron). Con `waitMs`, espera además
+ * (como mucho ese tiempo) a que termine lo que está en marcha: cerrar la base de datos a mitad de un envío dejaría
+ * «en cola» un mensaje que el lead sí ha recibido (ver failInterruptedSends). Devuelve false si se agotó la espera.
+ */
+export async function stopWorker(waitMs = 0): Promise<boolean> {
+  stopping = true;
   if (timer) clearInterval(timer);
   timer = null;
+  if (inFlight.size === 0) return true;
+  if (waitMs <= 0) return false;
+  let timeout: NodeJS.Timeout | undefined;
+  const expired = new Promise<false>((resolve) => {
+    timeout = setTimeout(() => resolve(false), waitMs);
+  });
+  try {
+    return await Promise.race([Promise.allSettled([...inFlight]).then(() => true as const), expired]);
+  } finally {
+    clearTimeout(timeout);
+  }
 }

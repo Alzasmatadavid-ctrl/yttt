@@ -10,7 +10,7 @@ import { closeDatabase, initDatabase } from './database/client.js';
 import { LocalDbInUseError, releaseLocalDbLock, writeLocalDbLock } from './database/local-lock.js';
 import { bootstrapData } from './database/bootstrap.js';
 import { buildApp } from './app.js';
-import { startWorker, stopWorker } from './automation/worker.js';
+import { SHUTDOWN_WAIT_MS, startWorker, stopWorker } from './automation/worker.js';
 import { logger } from './lib/logger.js';
 import { settleBackgroundTasks } from './lib/background.js';
 
@@ -46,7 +46,9 @@ async function shutdown(signal: string) {
   if (closing) return;
   closing = true;
   logger.info('kai.shutdown', { signal });
-  stopWorker();
+  // Antes de cerrar nada, se deja terminar la vuelta de la cola que esté en marcha (con un tope): un despliegue a mitad
+  // de un envío dejaría «en cola» un mensaje que el lead sí ha recibido. No se empieza ningún trabajo más.
+  if (!(await stopWorker(SHUTDOWN_WAIT_MS))) logger.warn('kai.shutdown.worker_timeout', { waitedMs: SHUTDOWN_WAIT_MS });
   await app.close();
   await settleBackgroundTasks();
   await closeDatabase();

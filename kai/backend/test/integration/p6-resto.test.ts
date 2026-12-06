@@ -175,7 +175,7 @@ describe('Google Calendar: volver a conectar con otra cuenta', () => {
 // ───────────── 2. Envío cortado por un reinicio ─────────────
 
 describe('Envío interrumpido (el proceso se para mientras se llama al canal)', () => {
-  it('la respuesta que se quedó «en cola» pasa a «no enviado» y la conversación vuelve a «Pendientes»', async () => {
+  it('el envío que se quedó «en cola» queda como enviado (interrumpido) y el entrenador recibe el aviso para revisarlo', async () => {
     const T = await registerTrainer(app);
     const profile = { whatsappId: '34600706001', phone: '+34600706001', name: 'Rubén Reinicio' };
     const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', text: '¿Cuánto cuesta el plan online?', profile });
@@ -217,16 +217,82 @@ describe('Envío interrumpido (el proceso se para mientras se llama al canal)', 
       })
       .returning();
 
-    // Mientras sigue «en cola» cuenta como contestada: no sale en «Pendientes».
-    expect(await inboxPending(T)).not.toContain(r.conversation.id);
+    await runDueJobs(0, { forceHousekeeping: true });
+
+    // Casi siempre el canal ya lo había recibido: no sale como «no enviado» ni se ofrece reintentarlo.
+    const [after] = await db.select().from(messages).where(eq(messages.id, stuck.id));
+    expect(after.status).toBe('sent');
+    expect(after.metadata.interrupted).toBe(true);
+    expect(after.error).toMatch(/no sabe si le llegó/);
+    expect((await db.select().from(messages).where(eq(messages.id, inFlight.id)))[0].status).toBe('queued');
+    const alert = (await openAlerts(T.businessId)).find((a) => a.conversationId === r.conversation.id);
+    expect(alert?.title).toBe('Jarvis no sabe si su mensaje llegó');
+    expect(alert?.body).toMatch(/Son 79 € al mes/);
+  });
+
+  it('si se cortó una respuesta de Jarvis, al repetirse el trabajo no le escribe otra vez al lead desde cero', async () => {
+    const T = await registerTrainer(app);
+    await openAgenda(T.client);
+    const profile = { whatsappId: '34600706003', phone: '+34600706003', name: 'Diana Doble' };
+    const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', text: 'Hola, quiero perder grasa', profile });
+    if (r.duplicate) throw new Error('inesperado');
+    const db = getDb();
+    const tenMinAgo = new Date(Date.now() - 10 * 60_000);
+    await db.update(conversations).set({ lastInboundAt: tenMinAgo }).where(eq(conversations.id, r.conversation.id));
+    await db.update(messages).set({ createdAt: tenMinAgo }).where(eq(messages.conversationId, r.conversation.id));
+    // La respuesta salió hacia WhatsApp y el proceso se paró esperando la confirmación; el trabajo vuelve a la cola.
+    await db.insert(messages).values({
+      businessId: T.businessId,
+      conversationId: r.conversation.id,
+      leadId: r.lead.id,
+      direction: 'outbound',
+      senderType: 'kai',
+      content: '¡Hola, Diana! Soy Jarvis, del equipo de David. ¿Qué te gustaría conseguir?',
+      status: 'queued',
+      metadata: { purpose: 'reply' },
+      createdAt: new Date(Date.now() - 5 * 60_000),
+    });
+    await db.update(scheduledJobs).set({ runAt: new Date(Date.now() - 1000) }).where(eq(scheduledJobs.dedupeKey, `reply:${r.conversation.id}`));
+
+    await runDueJobs(10, { forceHousekeeping: true });
+
+    const sent = await outbound(r.conversation.id);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].status).toBe('sent');
+    expect(sent[0].metadata.interrupted).toBe(true);
+  });
+
+  it('un seguimiento cortado a medias queda como enviado: no se manda otro distinto al repetirse', async () => {
+    const T = await registerTrainer(app);
+    const profile = { whatsappId: '34600706004', phone: '+34600706004', name: 'Fermín Follow' };
+    const r = await receiveInboundMessage({ businessId: T.businessId, channel: 'whatsapp', text: 'Lo pienso y te digo', profile });
+    if (r.duplicate) throw new Error('inesperado');
+    const db = getDb();
+    await db.update(scheduledJobs).set({ status: 'cancelled' }).where(eq(scheduledJobs.dedupeKey, `reply:${r.conversation.id}`));
+    const [fu] = await db
+      .insert(followUps)
+      .values({ businessId: T.businessId, leadId: r.lead.id, conversationId: r.conversation.id, reason: 'no_reply', step: 1, scheduledFor: new Date() })
+      .returning();
+    const [msg] = await db
+      .insert(messages)
+      .values({
+        businessId: T.businessId,
+        conversationId: r.conversation.id,
+        leadId: r.lead.id,
+        direction: 'outbound',
+        senderType: 'kai',
+        content: '¿Le has podido dar una vuelta?',
+        status: 'queued',
+        metadata: { purpose: 'follow_up', followUpId: fu.id },
+        createdAt: new Date(Date.now() - 5 * 60_000),
+      })
+      .returning();
 
     await runDueJobs(0, { forceHousekeeping: true });
 
-    const [after] = await db.select().from(messages).where(eq(messages.id, stuck.id));
-    expect(after.status).toBe('failed');
-    expect(after.error).toMatch(/Envío interrumpido/);
-    expect((await db.select().from(messages).where(eq(messages.id, inFlight.id)))[0].status).toBe('queued');
-    expect(await inboxPending(T)).toContain(r.conversation.id);
+    const [after] = await db.select().from(followUps).where(eq(followUps.id, fu.id));
+    expect(after.status).toBe('sent');
+    expect(after.messageId).toBe(msg.id);
   });
 });
 
@@ -325,6 +391,59 @@ describe('Seguimiento de Instagram colocado justo antes del descanso', () => {
       .from(scheduledJobs)
       .where(and(eq(scheduledJobs.dedupeKey, `followup:${fu.id}`), eq(scheduledJobs.status, 'pending')));
     expect(pending).toHaveLength(0);
+  });
+
+  /** La ventana de 24 h del lead se cierra `minutesAfterQuietEnd` minutos después de que acabe el descanso (dentro de 3 h). */
+  async function windowClosesAfterQuietEnd(l: { leadId: string; conversationId: string }, minutesAfterQuietEnd: number) {
+    const lastInbound = new Date(Date.now() - 24 * 3600_000 + (3 * 60 + minutesAfterQuietEnd) * 60_000);
+    const db = getDb();
+    await db.update(conversations).set({ lastInboundAt: lastInbound }).where(eq(conversations.id, l.conversationId));
+    await db.update(leads).set({ lastInboundAt: lastInbound }).where(eq(leads.id, l.leadId));
+    await db.update(messages).set({ createdAt: lastInbound }).where(eq(messages.conversationId, l.conversationId));
+  }
+
+  it('si al acabar el descanso la ventana se cierra enseguida (sin margen), sale ya durante la gracia en vez de aplazarse', async () => {
+    const T = await registerTrainer(app);
+    const l = await igLeadNearWindowEnd(T, '178414000000603', '9006003');
+    await windowClosesAfterQuietEnd(l, 10);
+    await quietStartedAgo(T, 5);
+    const sent = mockInstagramSend();
+    const { fu, job } = await followUpJob(T, l);
+
+    expect((await runJobNow(job.id)).status).toBe('done');
+    const [after] = await getDb().select().from(followUps).where(eq(followUps.id, fu.id));
+    // Aplazado a la hora en que salen todos los del descanso, cualquier retraso de la cola lo dejaría fuera de la ventana.
+    expect(after.status, after.note ?? '').toBe('sent');
+    expect(sent.length).toBeGreaterThan(0);
+  });
+
+  it('pasada la gracia, se aplaza al final del descanso mientras la ventana siga abierta a esa hora', async () => {
+    const T = await registerTrainer(app);
+    const l = await igLeadNearWindowEnd(T, '178414000000604', '9006004');
+    await windowClosesAfterQuietEnd(l, 10);
+    await quietStartedAgo(T, 60);
+    const sent = mockInstagramSend();
+    const { fu, job } = await followUpJob(T, l);
+
+    expect((await runJobNow(job.id)).status).toBe('done');
+    const [after] = await getDb().select().from(followUps).where(eq(followUps.id, fu.id));
+    expect(after.status).toBe('scheduled');
+    expect(after.scheduledFor.getTime()).toBeGreaterThan(Date.now() + 2 * 3600_000);
+    expect(sent).toHaveLength(0);
+  });
+
+  it('con margen de sobra al acabar el descanso, se aplaza aunque el descanso acabe de empezar', async () => {
+    const T = await registerTrainer(app);
+    const l = await igLeadNearWindowEnd(T, '178414000000605', '9006005');
+    await windowClosesAfterQuietEnd(l, 120);
+    await quietStartedAgo(T, 5);
+    const sent = mockInstagramSend();
+    const { fu, job } = await followUpJob(T, l);
+
+    expect((await runJobNow(job.id)).status).toBe('done');
+    const [after] = await getDb().select().from(followUps).where(eq(followUps.id, fu.id));
+    expect(after.status).toBe('scheduled');
+    expect(sent).toHaveLength(0);
   });
 });
 

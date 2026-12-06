@@ -175,13 +175,19 @@ function isUniqueViolation(err: unknown): boolean {
  * Devuelve un trabajo a la cola. Si mientras tanto se programó otro igual (misma `dedupeKey`, p. ej. una
  * respuesta nueva de Jarvis para la misma conversación), el nuevo lo sustituye y este se cancela.
  */
-async function requeueJob(job: Job, runAt: Date, error: string | null) {
+async function requeueJob(job: Job, runAt: Date, error: string | null, opts: { refundAttempt?: boolean } = {}) {
   const db = getDb();
   try {
     await db
       .update(scheduledJobs)
-      .set({ status: 'pending', runAt, lockedAt: null, ...(error !== null ? { lastError: error.slice(0, 2000) } : {}) })
-      .where(and(eq(scheduledJobs.id, job.id), eq(scheduledJobs.status, 'running')));
+      .set({
+        status: 'pending',
+        runAt,
+        lockedAt: null,
+        ...(error !== null ? { lastError: error.slice(0, 2000) } : {}),
+        ...(opts.refundAttempt ? { attempts: sql`greatest(${scheduledJobs.attempts} - 1, 0)` } : {}),
+      })
+      .where(and(eq(scheduledJobs.id, job.id), eq(scheduledJobs.status, 'running'), ...(opts.refundAttempt ? [eq(scheduledJobs.attempts, job.attempts)] : [])));
   } catch (err) {
     if (!isUniqueViolation(err)) throw err;
     await db
@@ -189,6 +195,14 @@ async function requeueJob(job: Job, runAt: Date, error: string | null) {
       .set({ status: 'cancelled', finishedAt: new Date(), lastError: `${error ? `${error.slice(0, 1500)} · ` : ''}Sustituido por un trabajo más reciente.` })
       .where(eq(scheduledJobs.id, job.id));
   }
+}
+
+/**
+ * Devuelve a la cola, tal como estaba, un trabajo reclamado que no se llegó a empezar (el servidor se está parando):
+ * sin gastar un intento y listo para el siguiente proceso. Si mientras tanto lo reclamó otro, no se toca.
+ */
+export async function releaseClaimedJob(job: Job) {
+  await requeueJob(job, job.runAt, null, { refundAttempt: true });
 }
 
 export async function failJob(job: Job, error: string) {

@@ -194,9 +194,19 @@ const RX_ASKS_WHO =
 /** Pide que le aclare o repita lo que se le acaba de preguntar: «¿a qué te refieres?», «¿me lo explicas mejor?» (normalizado). */
 const RX_ASKS_CLARIFY =
   /\b(?:refieres|referis|repet\w*|repit\w*|no (?:te |lo )?entiendo|no (?:lo )?pillo|que quieres decir|que significa|como dices|por que me (?:lo )?preguntas|para que me (?:lo )?preguntas|a que viene|en que sentido|perdona que|explic\w* mejor|me lo (?:explicas|puedes explicar))\b/;
+/**
+ * Pide que le repita un dato, no la pregunta: «¿me repites cuánto dura la llamada?», «¿me repites cuál es el precio?»,
+ * «¿me repites si es online?» (normalizado). Se responde como si lo preguntara sin más; «¿me repites la pregunta?» o
+ * «¿me repites qué me has preguntado?» siguen siendo una aclaración.
+ */
+const RX_REPEAT_DATUM =
+  /\b(?:repet|repit)\w*[\s,:]+(?:(?:me|nos|otra vez|de nuevo|por favor)[\s,:]+)*(?:cuant[oa]s?|cual(?:es)?|cuando|donde|con quien|quien|a que hora|que (?:dia|hora|incluye|precio)|como (?:es|era|seria|funciona)|si|el precio|la duracion|lo (?:de|que (?:dura|cuesta|incluye)))\b/;
+/** Hora concreta, en cifras o en letras: «a las 18:00», «a las cinco», «a la una» (no «a las personas»; normalizado). */
+const RX_AT_HOUR = String.raw`a la una|a las (?:\d{1,2}|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)`;
 /** Cuándo (día u hora): «¿cuándo sería?», «¿es a las 18:00?», «¿era mañana?», «¿el miércoles?» (normalizado). */
-const RX_WHEN =
-  /\b(?:cuando|que dias?|que horarios?|horarios?|a que hora|que hora|a las|huecos?|disponibilidad|agenda|que fechas?|fecha|esta semana|semana que viene|lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|el (?:dia )?\d{1,2}|mas (?:tarde|temprano|pronto)|otr[oa] (?:dia|hora|horario|momento))\b/;
+const RX_WHEN = new RegExp(
+  String.raw`\b(?:cuando|que dias?|que horarios?|horarios?|a que hora|que hora|${RX_AT_HOUR}|huecos?|disponibilidad|agenda|que fechas?|fecha|esta semana|semana que viene|lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|el (?:dia )?\d{1,2}|mas (?:tarde|temprano|pronto)|otr[oa] (?:dia|hora|horario|momento))\b`,
+);
 /** Pregunta por la modalidad: «¿es online?», «¿presencial?», «¿dónde se entrena?» (no «¿estás online?»; normalizado). */
 const RX_MODALITY =
   /(?<!\b(?:estas|estais|sigues|seguis) )\b(?:online|on line|presencial(?:es)?|en persona|a distancia|semipresencial|hibrido|en remoto|desde casa)\b|\bdonde (?:es|seria|entrenas|entrenais|entrenamos|estais|estas|se entrena)\b/;
@@ -454,6 +464,8 @@ export class RuleBasedSetterAgent implements SetterAgent {
       if (RX_ASKS_WHO.test(q) || (trainerKey && new RegExp(`\\beres (?:tu )?${trainerKey}\\b`).test(q))) return presentsNow || botNotes.length ? null : whoAmI;
       // «¿Es online?» es corta, pero no es charla: se responde con la modalidad configurada.
       if (smallTalk(q) && !RX_MODALITY.test(q)) return null;
+      // Pide que le repita un dato («¿me repites cuánto dura la llamada?»): se responde como «¿cuánto dura la llamada?».
+      if (RX_REPEAT_DATUM.test(q)) return answerTo(q.replace(/\b(?:repet|repit)\w*/g, ' ').replace(/\s+/g, ' ').trim());
       // Pide que le aclare o repita lo que le acaba de preguntar («¿a qué te refieres?», «¿me repites la pregunta?»): el
       // texto principal se lo vuelve a plantear; «eso te lo concreta el entrenador» no tendría sentido.
       if (RX_ASKS_CLARIFY.test(q)) return null;

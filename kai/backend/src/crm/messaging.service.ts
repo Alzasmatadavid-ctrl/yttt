@@ -1,9 +1,9 @@
-import { and, eq, gte, inArray, lt } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, isNull, lt, sql } from 'drizzle-orm';
 import { getDb } from '../database/client.js';
-import { alerts, conversations, leads, messages } from '../database/schema.js';
+import { alerts, appointments, conversations, followUps, leads, messages } from '../database/schema.js';
 import type { TemplateRef } from '../lib/domain.js';
 import { badRequest } from '../lib/errors.js';
-import { firstName } from '../lib/text.js';
+import { firstName, truncate } from '../lib/text.js';
 import { logError } from '../audit/audit.service.js';
 import { getChannelAdapter } from '../integrations/channels/registry.js';
 import type { ChannelSendContext } from '../integrations/channels/types.js';
@@ -12,7 +12,7 @@ import { friendlyMetaError, GraphApiError } from '../integrations/meta/graph.js'
 import { incrementUsage } from '../plans/plans.service.js';
 import { createAlert, resolveAlertsFor } from './alerts.service.js';
 import { applyMessageCounters, getConversation, insertMessage, type Message } from './conversations.service.js';
-import { applyPipelineEvent, cancelPendingAutomationsForLead, isUniqueViolation, recordLeadEvent } from './leads.service.js';
+import { applyPipelineEvent, cancelPendingAutomationsForLead, isUniqueViolation, recordLeadEvent, type Actor } from './leads.service.js';
 
 export type MessagePurpose = 'reply' | 'manual' | 'first_contact' | 'follow_up' | 'confirmation' | 'reminder' | 'no_show' | 'handoff';
 
@@ -188,18 +188,86 @@ export async function sendMessage(input: SendMessageInput): Promise<SendMessageR
 /** Tiempo tras el que un envío en cola ya no puede seguir en marcha (la llamada al canal se corta a los 15 s). */
 export const INTERRUPTED_SEND_AFTER_MS = 2 * 60_000;
 
+/** Motivo que queda en un envío interrumpido: no es un «no enviado», es que Jarvis no sabe si llegó. */
+export const INTERRUPTED_SEND_NOTE = 'Envío interrumpido: Jarvis se reinició mientras lo enviaba y no sabe si le llegó al lead.';
+
+/** Lo que anota cada envío automático al salir, para que el trabajo, si se repite, no lo vuelva a enviar. */
+const SENT_MARKERS = {
+  confirmation: 'confirmationSentAt',
+  reminder_24h: 'reminder24hSentAt',
+  reminder_1h: 'reminder1hSentAt',
+} as const;
+
 /**
- * Envíos que se quedaron «en cola» porque el proceso se detuvo mientras se llamaba al canal (despliegue, caída…):
- * ya nadie los va a terminar y, mientras sigan así, cuentan como respuesta al lead. Se dan por no enviados: al
- * repetirse el trabajo, Jarvis vuelve a contestar, o la conversación sale en «Pendientes» con el mensaje «no enviado».
+ * Envíos que se quedaron «en cola» porque el proceso se detuvo mientras se llamaba al canal (despliegue, caída…): ya
+ * nadie los va a terminar. Casi siempre el canal ya los había recibido (el proceso se paró esperando su respuesta),
+ * así que NO se dan por no enviados: quedan como enviados con `metadata.interrupted = true` y el motivo. Así siguen en
+ * el historial de la conversación (Jarvis no se vuelve a presentar ni contesta otra vez lo mismo desde cero: la respuesta
+ * que se repite ya no tiene nada pendiente, y setter-engine no repite si el último saliente está interrumpido), no
+ * salen como «no enviado» (ni se ofrecen para reintentar) y el entrenador recibe el aviso «Jarvis no sabe si su mensaje
+ * llegó» para revisarlo. Devuelve cuántos ha encontrado.
  */
 export async function failInterruptedSends(olderThanMs = INTERRUPTED_SEND_AFTER_MS): Promise<number> {
   const rows = await getDb()
     .update(messages)
-    .set({ status: 'failed', error: 'Envío interrumpido: Jarvis se reinició mientras lo enviaba y puede que no le haya llegado al lead.' })
+    .set({ status: 'sent', error: INTERRUPTED_SEND_NOTE, metadata: sql`${messages.metadata} || ${JSON.stringify({ interrupted: true })}::jsonb` })
     .where(and(eq(messages.direction, 'outbound'), eq(messages.status, 'queued'), lt(messages.createdAt, new Date(Date.now() - olderThanMs))))
-    .returning({ id: messages.id });
+    .returning();
+  for (const msg of rows) {
+    try {
+      await settleInterruptedSend(msg);
+    } catch (err) {
+      await logError('messaging.interrupted_send', err, { messageId: msg.id, conversationId: msg.conversationId }, msg.businessId);
+    }
+  }
   return rows.length;
+}
+
+/** Anota un envío interrumpido como lo habría hecho sendMessage al salir, y avisa al entrenador de que lo revise. */
+async function settleInterruptedSend(msg: Message) {
+  const db = getDb();
+  // Cuenta como actividad (último mensaje, último envío al lead), salvo que la conversación ya haya seguido después.
+  const [later] = await db
+    .select({ id: messages.id })
+    .from(messages)
+    .where(and(eq(messages.conversationId, msg.conversationId), gt(messages.createdAt, msg.createdAt)))
+    .limit(1);
+  if (!later) await applyMessageCounters(msg);
+  const purpose = typeof msg.metadata.purpose === 'string' ? msg.metadata.purpose : null;
+  const human = msg.senderType === 'human';
+  const actor: Actor = human ? { type: 'user', userId: msg.senderUserId } : { type: msg.senderType === 'system' ? 'system' : 'kai' };
+  await recordLeadEvent(msg.businessId, msg.leadId, 'message_out', actor, { purpose, messageId: msg.id, interrupted: true });
+  await applyPipelineEvent(msg.businessId, msg.leadId, 'outbound_sent', human ? actor : { type: 'kai' });
+  // El trabajo que lo enviaba se repetirá (se libera al cabo de unos minutos): lo que habría anotado al salir se anota
+  // ya, para que no le llegue al lead otro seguimiento distinto ni la misma confirmación o recordatorio dos veces.
+  const followUpId = typeof msg.metadata.followUpId === 'string' ? msg.metadata.followUpId : null;
+  if (followUpId) {
+    await db
+      .update(followUps)
+      .set({ status: 'sent', messageId: msg.id, sentAt: msg.createdAt, note: INTERRUPTED_SEND_NOTE })
+      .where(and(eq(followUps.id, followUpId), eq(followUps.businessId, msg.businessId), eq(followUps.status, 'scheduled')));
+  }
+  const appointmentId = typeof msg.metadata.appointmentId === 'string' ? msg.metadata.appointmentId : null;
+  const marker = SENT_MARKERS[String(msg.metadata.kind) as keyof typeof SENT_MARKERS];
+  if (appointmentId && marker) {
+    await db
+      .update(appointments)
+      .set({ [marker]: msg.createdAt })
+      .where(and(eq(appointments.id, appointmentId), eq(appointments.businessId, msg.businessId), isNull(appointments[marker])));
+  }
+  const [lead] = await db.select({ name: leads.name }).from(leads).where(eq(leads.id, msg.leadId)).limit(1);
+  await createAlert({
+    businessId: msg.businessId,
+    type: 'delivery_blocked',
+    title: 'Jarvis no sabe si su mensaje llegó',
+    body:
+      `${lead?.name || 'Lead'}: Jarvis se reinició mientras enviaba ${human ? 'tu mensaje' : 'su mensaje'} ` +
+      `«${truncate(msg.content.replace(/\s+/g, ' '), 90)}» y no sabe si le llegó. Revisa la conversación y, si no le llegó, vuelve a escribirle.`,
+    leadId: msg.leadId,
+    conversationId: msg.conversationId,
+    // Que no quede oculto detrás de un «Mensaje no enviado» del mismo lead (y al revés).
+    dedupeByTitle: true,
+  });
 }
 
 /**

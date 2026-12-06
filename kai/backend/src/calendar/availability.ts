@@ -117,17 +117,57 @@ export function partOfDay(d: Date, tz: string): Exclude<PartOfDay, 'any'> {
 }
 
 /**
- * ¿Cae el horario en una hora que el lead ha dicho que no puede? Cada entrada es “HH:mm” (esa hora, cualquier día),
- * “YYYY-MM-DD HH:mm” (esa hora, solo ese día), “<HH:mm” (no puede antes de esa hora) o “>HH:mm” (no puede después).
+ * Hora que el lead ha dicho que no puede, ya interpretada. Se escribe como texto (se guarda en el estado de la
+ * conversación y la usan la estrategia, la herramienta de agenda y el motor de reglas):
+ *  - “HH:mm” (esa hora), “<HH:mm” (no puede antes), “>HH:mm” (no puede después) o “HH:mm-HH:mm” (no puede entre esas
+ *    horas; la segunda, sin incluir: “14:00-19:00” es la tarde);
+ *  - con “YYYY-MM-DD ” delante, solo ese día (“2026-10-12 10:00”, “2026-10-12 <19:31”);
+ *  - con “@Zona/Horaria” detrás, en la hora de esa zona: un lead de otro país que habla de la suya (“09:00@America/Mexico_City”).
+ */
+export interface ExcludedTime {
+  date: string | null;
+  kind: 'at' | 'before' | 'after' | 'range';
+  time: string;
+  /** Fin del rango (sin incluir), solo en `range`. */
+  until?: string;
+  zone: string | null;
+}
+
+const RX_EXCLUDED_TIME =
+  /^(?:(\d{4}-\d{2}-\d{2}) )?(?:([<>])(\d{2}:\d{2})|(\d{2}:\d{2})-(\d{2}:\d{2})|(\d{2}:\d{2}))(?:@([A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)*))?$/;
+
+/** Interpreta una entrada de horas descartadas (ver ExcludedTime); null si no tiene un formato válido. */
+export function parseExcludedTime(entry: string): ExcludedTime | null {
+  const m = RX_EXCLUDED_TIME.exec(entry);
+  if (!m) return null;
+  const date = m[1] ?? null;
+  const zone = m[7] ?? null;
+  if (m[2]) return { date, kind: m[2] === '<' ? 'before' : 'after', time: m[3], zone };
+  if (m[4]) return { date, kind: 'range', time: m[4], until: m[5], zone };
+  return { date, kind: 'at', time: m[6], zone };
+}
+
+/** ¿Es una entrada válida de horas descartadas? */
+export const isExcludedTimeEntry = (entry: unknown): entry is string => typeof entry === 'string' && parseExcludedTime(entry) !== null;
+
+/**
+ * ¿Cae el horario en una hora que el lead ha dicho que no puede? Cada entrada sigue el formato de ExcludedTime: “HH:mm”
+ * (esa hora, cualquier día), “YYYY-MM-DD HH:mm” (esa hora, solo ese día), “<HH:mm” (no puede antes de esa hora),
+ * “>HH:mm” (no puede después), “HH:mm-HH:mm” (no puede en ese rango), y “@zona” para leerla en otra zona horaria.
  */
 export function timeIsExcluded(start: Date | string, tz: string, excludeTimes: string[]): boolean {
-  const local = (typeof start === 'string' ? DateTime.fromISO(start) : DateTime.fromJSDate(start)).setZone(tz);
-  const time = local.toFormat('HH:mm');
-  const stamp = `${local.toISODate()} ${time}`;
+  const instant = typeof start === 'string' ? DateTime.fromISO(start) : DateTime.fromJSDate(start);
   return excludeTimes.some((t) => {
-    if (t.startsWith('<')) return time < t.slice(1);
-    if (t.startsWith('>')) return time > t.slice(1);
-    return t === time || t === stamp;
+    const p = parseExcludedTime(t);
+    if (!p) return false;
+    const local = instant.setZone(p.zone ?? tz);
+    if (!local.isValid) return false;
+    if (p.date && p.date !== local.toISODate()) return false;
+    const time = local.toFormat('HH:mm');
+    if (p.kind === 'before') return time < p.time;
+    if (p.kind === 'after') return time > p.time;
+    if (p.kind === 'range') return time >= p.time && time < p.until!;
+    return time === p.time;
   });
 }
 

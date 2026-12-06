@@ -319,8 +319,21 @@ const WHEN_WORD = String.raw`(?:(?:el|este|para el|para|a ser posible|mejor)\s+)
 const RX_CALL_WITH_WHEN = new RegExp(
   String.raw`\b(?:la |una |mi )?(?:llamada|videollamada)\s+(?:(?:para|a|al)\s+)?${WHEN_WORD}|${WHEN_WORD}\s+(?:mejor\s+)?(?:la |una |mi )(?:llamada|videollamada)\b`,
 );
-/** Dice que ya contestará o lo mirará (“mañana te confirmo”, “lo miro y te digo”, “te aviso”): no pide un horario. */
-const RX_WILL_GET_BACK = /\bte (?:confirmo|digo|escribo|aviso|cuento|comento)\b|\blo (?:miro|veo|reviso|pienso|consulto)\b|\b(?:miro|reviso|consulto) lo de\b/;
+/**
+ * Dice que ya contestará o lo mirará (“mañana te confirmo”, “lo miro y te digo”, “te aviso”, “ya te diré cuándo”): no
+ * pide un horario.
+ */
+const RX_WILL_GET_BACK =
+  /\bte (?:confirmo|digo|escribo|aviso|cuento|comento|dire|confirmare|escribire|avisare|contare|comentare)\b|\blo (?:miro|veo|reviso|pienso|consulto|mirare|vere|pensare)\b|\b(?:miro|reviso|consulto) lo de\b/;
+/** La llamada como hipótesis (“si algún día me animo con la llamada…”, “si al final me decido”): no la pide. */
+const RX_CALL_HYPOTHETICAL = /\bsi (?:algun dia|algun momento|al final|me animo|me decido|lo veo claro|lo tengo claro|eso)\b/;
+/**
+ * Rechazo de la llamada por no poder (“no puedo hacer llamadas…”, “no tengo tiempo para llamadas”): si además acota
+ * cuándo puede (“…en horario de trabajo, ¿podría ser por la tarde?”), pone condiciones, no la rechaza. Los rechazos
+ * por voluntad (“no quiero”, “paso de”, “prefiero seguir por escrito”) no se convierten en condiciones por nombrar un
+ * día o una franja en otra frase (“No quiero hacer la llamada, mañana te escribo”).
+ */
+const RX_DECLINE_CAPACITY = /^no (?:tengo tiempo|puedo)\b/;
 /**
  * Acota cuándo puede (“en horario de trabajo”, “por la tarde”, “antes de las 18:00”, “los lunes”): pone condiciones a
  * la llamada, no la rechaza (“no puedo hacer llamadas en horario de trabajo, ¿podría ser por la tarde?”).
@@ -331,8 +344,21 @@ const RX_TIME_BOUND =
 const RX_DECLINE_WILL = /\bno (?:me interesa|quiero|necesito|me apetece|hace falta|me hace falta|me hacen falta|veo necesaria)\b|\bpaso de\b|\bnada de\b|\bprefiero no\b|\bno me gusta/;
 /** Pregunta cuándo sería la llamada (“¿qué días tenéis?”, “¿cuándo sería?”, “¿a qué hora me llamáis?”): es aceptarla. */
 const RX_ASKS_WHEN = /\b(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que disponibilidad|que fechas?)\b/;
-/** Otros temas por los que puede preguntar “cuándo” (empezar el programa, ver resultados, pagar…). */
-const RX_WHEN_OTHER_TOPIC = /\b(?:empez\w*|comenz\w*|program\w*|plan|planes|entren\w*|pag\w*|cobr\w*|resultad\w*|notar\w*|dieta|clases?|sesion\w*|rutina\w*)\b/;
+/** El mensaje empieza preguntando cuándo (“Cuándo sería”, “Y qué días tienes”), aunque no lleve “?”. */
+const RX_STARTS_WHEN =
+  /^\s*¿?\s*(?:(?:y|vale|ok|pues|entonces|genial|perfecto|venga|bien|bueno|guay)[,.!]?\s+)*¿?\s*(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que disponibilidad|que fechas?)\b/;
+/**
+ * “Cuándo” que no pregunta: no sabe cuándo, ya lo dirá, lo plantea como hipótesis (“no sé cuándo tendría tiempo para
+ * una llamada”, “ya te diré cuándo”, “si algún día me animo…”).
+ */
+const RX_WHEN_NOT_ASKING =
+  /\b(?:no (?:se|sabria|tengo (?:ni idea|claro))|ni idea|(?:ya )?te (?:dire|digo|aviso|avisare|confirmo|confirmare|escribo|escribire|cuento|contare)|si algun dia|ya veremos)\b[^?.!,;¿]*?\b(?:cuando|que dias?|que horarios?|a que hora|que fechas?)\b|\bno\s+(?:[^\s?.!,;¿]+\s+){0,2}?(?:cuando|que dias?|a que hora)\b/;
+/** Pregunta por la llamada en sí (“¿cuándo sería la llamada?”, “¿cuándo me llamáis?”, “¿a qué hora es la llamada?”). */
+const RX_ASKS_WHEN_CALL =
+  /\b(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que fechas?)\b[^.!?]{0,30}?\b(?:llamada|videollamada|me llam\w*|nos llam\w*|llamar\w*|hablamos|hablar)\b|\b(?:la llamada|la videollamada)\b[^.!?]{0,20}?\b(?:cuando|que dia|a que hora)\b/;
+/** Otros temas por los que puede preguntar “cuándo” (empezar el programa, ver resultados, pagar, decidirlo…). */
+const RX_WHEN_OTHER_TOPIC =
+  /\b(?:empez\w*|comenz\w*|program\w*|plan|planes|entren\w*|pag\w*|cobr\w*|resultad\w*|notar\w*|dieta|clases?|sesion\w*|rutina\w*|decid\w*|pens\w*|contest\w*|respond\w*|confirm\w*|avis\w*)\b/;
 /** Habla de la llamada (no de una cita con el médico): con un día u hora, y sin preguntar, es pedir ese horario. */
 const RX_CALL_WORD = /\b(?:llamada|videollamada|llamar(?:me|nos)?|llamame|llamadme)\b/;
 /** El mensaje es solo un día u hora (“El viernes”, “Mañana por la tarde”, “El jueves a las 18:00”). */
@@ -375,11 +401,22 @@ const RX_DAY_REJECTED = new RegExp(
  * 9”: eso acota cuándo puede, no es una hora concreta.
  */
 const TIME_WORD = String.raw`(?<!\b(?:de|hasta|desde)\s)\b(?:a |la de )?las \d{1,2}(?:[:.]\d{2})?(?:\s*y media)?(?:\s+(?:de|por) la (?:manana|tarde|noche))?`;
-/** Dice que a esa hora no puede (“a las 10 no puedo”, “el lunes a las 10 no me va”, “no puedo a las 17:00”). */
+/**
+ * Zona de la hora que dice un lead de otro país (“a las 9 de mi hora”, “las 10 hora de México”, “a las 11 de aquí”,
+ * “a las 17 de España”): va entre la hora y el “no puedo”.
+ */
+const ZONE_WORD = String.raw`(?:\s*,?\s*(?:(?:de |en )?(?:mi|tu|su|vuestra) hora|hora (?:mia|tuya|vuestra|local|espanola|de (?:aqui|aca|alli|alla|[a-z]{4,}(?: [a-z]{4,})?))|(?:de|en) (?:aqui|aca|alli|alla|mi pais|[a-z]{4,}(?: [a-z]{4,})?)))?`;
+/** Dice que a esa hora no puede (“a las 10 no puedo”, “el lunes a las 10 no me va”, “no puedo a las 17:00”, “a las 9 de mi hora no puedo”). */
 const RX_TIME_REJECTED = new RegExp(
-  `(?:${DAY_WORD}\\s+)?${TIME_WORD}[\\s,]*(?:${SLOT_NO})|\\bno (?:puedo|podre|podria|voy a poder|me (?:va|viene|encaja|cuadra|pilla|sirve)(?: bien)?)\\s+(?:ni\\s+)?(?:${DAY_WORD}\\s+)?${TIME_WORD}`,
+  `(?:${DAY_WORD}\\s+)?${TIME_WORD}${ZONE_WORD}[\\s,]*(?:${SLOT_NO})|\\bno (?:puedo|podre|podria|voy a poder|me (?:va|viene|encaja|cuadra|pilla|sirve)(?: bien)?)\\s+(?:ni\\s+)?(?:${DAY_WORD}\\s+)?${TIME_WORD}${ZONE_WORD}`,
   'g',
 );
+/**
+ * Coletilla de confirmación sin “?” (“Es a las 5 no”, “La llamada era a las 17:00 no”, “Es mañana no”): pregunta si es
+ * así, no dice que no pueda. Ese “no” final no cuenta como rechazo. No “es que mañana no” (eso sí es no poder).
+ */
+const RX_CONFIRM_TAG =
+  /\b((?:es|era|sera|seria|queda|quedaba|quedo|quedamos|habiamos quedado|sigue siendo|la tengo|la tenemos|la teniamos)\b(?! que\b)[^.!?;,]*?)[\s,]+no\s*(?=[.!…]|$)/g;
 /** Dice que en esa franja no puede (“no puedo hacer llamadas por la mañana”, “por las tardes imposible”). */
 const RX_PART_REJECTED = new RegExp(
   String.raw`\bno (?:puedo|podre|podria|voy a poder|me (?:va|viene|encaja|cuadra|pilla|sirve)(?: bien)?)(?:\s+[^\s.,;!?]+){0,3}?\s+(?:por|de) las? (?:mananas?|tardes?|noches?)\b|\b(?:por|de) las? (?:mananas?|tardes?|noches?)\s*,?\s*(?:${SLOT_NO})`,
@@ -403,19 +440,57 @@ function timeOfRejection(t: string): { time: string; loose: boolean } | null {
  * Horarios que rechaza, como “HH:mm” (cualquier día) o “YYYY-MM-DD HH:mm” (ese día): “a las 10 no puedo” →
  * ["10:00", "22:00"] si no dice la franja; “el lunes a las 10 no puedo” → ["2026-10-12 10:00", …].
  */
-function rejectedTimesIn(matches: string[], now: Date, tz: string): string[] {
+function rejectedTimesIn(matches: string[], now: Date, tz: string, zone: RejectionZone = NO_ZONE): string[] {
   const out = new Set<string>();
   for (const t of matches) {
     const r = timeOfRejection(t);
     if (!r) continue;
-    const date = /\b(?:hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t.replace(/\b(?:por|de) la manana\b/g, ' '))
-      ? resolvePreferredDate(t, now, tz)
-      : null;
+    const hasDay = /\b(?:hoy|manana|pasado manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t.replace(/\b(?:por|de) la manana\b/g, ' '));
     const [h, m] = r.time.split(':').map(Number);
     const times = [r.time, ...(r.loose && h < 12 ? [`${String(h + 12).padStart(2, '0')}:${String(m).padStart(2, '0')}`] : [])];
-    for (const time of times) out.add(date ? `${date} ${time}` : time);
+    // Lead de otro país: la hora puede ser la suya (“a las 9 de mi hora”). Si no dice cuál, valen las dos lecturas:
+    // nunca se le ofrece un horario que pueda ser el que acaba de descartar.
+    for (const z of zonesOfTime(t, zone, tz)) {
+      const date = hasDay ? resolvePreferredDate(t, now, z ?? tz) : null;
+      for (const time of times) out.add(`${date ? `${date} ` : ''}${time}${z ? `@${z}` : ''}`);
+    }
   }
   return [...out];
+}
+
+/** Zona en la que se leen las horas que descarta el lead: la suya si escribe desde otro país (null = la del negocio). */
+interface RejectionZone {
+  /** Zona horaria del lead si escribe desde otro país y se conoce. */
+  leadTz: string | null;
+  country: string | null;
+  /** Lo que dice el mensaje entero (“hablo de mi hora”), si lo dice. */
+  said: 'lead' | 'business' | null;
+}
+const NO_ZONE: RejectionZone = { leadTz: null, country: null, said: null };
+
+/**
+ * Zonas en las que leer una hora que descarta (“a las 9 no puedo”): la del negocio (null) si es del mismo país o lo
+ * dice (“de España”), la suya si lo dice (“de mi hora”) y las dos si no lo dice.
+ */
+function zonesOfTime(t: string, zone: RejectionZone, tz: string): (string | null)[] {
+  if (!zone.leadTz) return [null];
+  const said = spokenZone(t, zone.country, tz) ?? zone.said;
+  return said === 'business' ? [null] : said === 'lead' ? [zone.leadTz] : [null, zone.leadTz];
+}
+
+/**
+ * Zona de un límite o una franja que descarta un lead de otro país (“a partir de las 6 de la tarde”, “por la mañana no
+ * puedo”): habla de su día, así que se lee en su hora salvo que diga que es la del negocio (null).
+ */
+function zoneOfBound(t: string, zone: RejectionZone, tz: string): string | null {
+  if (!zone.leadTz) return null;
+  return (spokenZone(t, zone.country, tz) ?? zone.said) === 'business' ? null : zone.leadTz;
+}
+
+/** Franja que dice que no puede, como horas descartadas (con los mismos cortes que la agenda). */
+function partOfDayExclusion(part: 'morning' | 'afternoon' | 'evening', zone: string | null): string {
+  const core = part === 'morning' ? '<14:00' : part === 'afternoon' ? '14:00-19:00' : '>18:59';
+  return zone ? `${core}@${zone}` : core;
 }
 
 /** ¿El horario coincide con uno que ha rechazado (“HH:mm”, “YYYY-MM-DD HH:mm”, “<HH:mm” o “>HH:mm”)? */
@@ -446,7 +521,7 @@ const RX_BOUND_FROM = new RegExp(String.raw`\b(?:(?:a partir|despues|mas tarde) 
  * descarta menos: “antes de las 6” o “a partir de las 7” son de la tarde (nadie pone así una llamada a las 6 de la
  * mañana) y “después de las 9 no puedo”, de la noche (a las 9 de la mañana descartaría el día entero).
  */
-function boundsIn(matches: string[], from = false): string[] {
+function boundsIn(matches: string[], from = false, zoneOf: (t: string) => string | null = () => null): string[] {
   const out = new Set<string>();
   for (const t of matches) {
     const m = /\blas? (\d{1,2})(?:[:.](\d{2}))?(\s*y media)?/.exec(t);
@@ -457,9 +532,82 @@ function boundsIn(matches: string[], from = false): string[] {
     const evening = /\b(?:de|por) la (?:tarde|noche)\b/.test(t);
     if (hour < 12 && (evening || (hour >= 1 && !/\bde la manana\b/.test(t) && (!before || hour < 8)))) hour += 12;
     if (hour > 23 || minute > 59) continue;
-    out.add(`${before ? '<' : '>'}${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
+    const z = zoneOf(t);
+    out.add(`${before ? '<' : '>'}${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}${z ? `@${z}` : ''}`);
   }
   return [...out];
+}
+
+/**
+ * Desde esa hora está ocupado (“a partir de las 6 estoy con los niños”, “a partir de las 7 entro a trabajar”): no
+ * puede desde esa hora (incluida), justo lo contrario de “a partir de las 6 puedo”. Misma lectura de la hora que
+ * “después de las 9 no puedo” (la que descarta menos).
+ */
+function busyFromBoundsIn(matches: string[], zoneOf: (t: string) => string | null = () => null): string[] {
+  return boundsIn(
+    matches.map((t) => t.replace(/\b(?:a partir|despues|mas tarde) de|\bdesde\b/, 'despues de')),
+    false,
+    zoneOf,
+  ).map((b) => {
+    const [, hh, mm, rest] = /^>(\d{2}):(\d{2})(.*)$/.exec(b)!;
+    const minutes = Number(hh) * 60 + Number(mm) - 1;
+    return minutes < 0 ? b : `>${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}${rest}`;
+  });
+}
+
+/**
+ * Compromiso u ocupación (“tengo dentista”, “estoy con los niños”, “entro a trabajar”, “a las 9 trabajo”): a esa hora
+ * no puede. “Salgo del trabajo a las 18:00” no lo es (el sustantivo “trabajo” con artículo no cuenta).
+ */
+const RX_BUSY =
+  /\btengo (?:que (?:ir|estar|trabajar|currar|recoger|llevar)\b|(?:el |la |un |una |al |a la )?(?:dentista|medico|medica|reunion|cita|clase|turno|guardia|entreno|partido|consulta|examen|evento|viaje|trabajo|curro|a los ninos|los ninos|a mi hij[oa]|a mis hij[oa]s)\b)|\bestoy (?:trabajando|currando|ocupad[oa]|liad[oa]|de viaje|en (?:el )?(?:trabajo|curro|clase|gimnasio|gym|reunion)|con (?:los|las|mis|mi|el|la) [a-z]+)\b|\b(?:entro|empiezo|voy) a (?:trabajar|currar)\b|\b(?:entro|empiezo) (?:al|en el|a) (?:trabajo|curro)\b|\brecojo\b|\bllevo a (?:los|las|mis|mi) [a-z]+|(?<!\b(?:del|de|el|mi|al|tu|su|un|en) )\b(?:trabajo|curro)\b(?! (?:desde|hasta))/;
+/** Dice que a esa hora sí puede (“puedo”, “me va bien”, “estoy libre”): no es un compromiso aunque lo mencione. */
+const RX_AVAILABLE = /(?<!\bno )\b(?:puedo|podria|me (?:va|viene|encaja|cuadra|pilla|iria|vendria) (?:bien|genial|perfecto)|estoy libre|tengo libre|me sirve)\b/;
+/** Una hora concreta (“a las 16”, “16:00”). */
+const RX_CLOCK = /\ba las \d|\b\d{1,2}:\d{2}\b/;
+/**
+ * Habla de otra cosa que la llamada: su entreno, sus comidas, la dieta, el plan (“yo como a las 14:00”, “¿el plan se
+ * puede hacer por la tarde?”). Las horas o franjas de esa frase no son para la llamada.
+ */
+const RX_OTHER_TOPIC =
+  /\b(?:entrenar|entreno|entrenamientos?|comer|cenar|desayunar|almorzar|correr|gimnasio|gym|ejercicio|deporte|dieta|comidas?|menus?|plan|programa|rutinas?)\b|\byo (?:como|ceno|desayuno|almuerzo|meriendo)\b/;
+/** Habla de la llamada (sus formas habituales). */
+const RX_CALL_TOPIC = /\b(?:llamada|videollamada|llamar\w*|llamame|llamadme|hablamos|hablar|cita|reunion|hueco|huecos|horario|horarios)\b/;
+
+/** ¿Hay un corte de frase en esa posición? (coma, punto que no separa una hora como “17.30”, interrogación…). */
+function isClauseBreak(text: string, i: number): boolean {
+  const ch = text[i];
+  if (ch === '.') return !(/\d/.test(text[i - 1] ?? '') && /\d/.test(text[i + 1] ?? ''));
+  return /[,;!?¿¡…]/.test(ch);
+}
+
+/** Frase (entre cortes) del texto en la que cae el fragmento que empieza en `index`. */
+function clauseAround(text: string, index: number, length = 0): string {
+  let start = index;
+  while (start > 0 && !isClauseBreak(text, start - 1)) start--;
+  let end = index + length;
+  while (end < text.length && !isClauseBreak(text, end)) end++;
+  return text.slice(start, end);
+}
+
+/** Frases del texto, con su posición. */
+function clausesOf(text: string): { text: string; index: number }[] {
+  const out: { text: string; index: number }[] = [];
+  let start = 0;
+  for (let i = 0; i <= text.length; i++) {
+    if (i === text.length || isClauseBreak(text, i)) {
+      if (i > start) out.push({ text: text.slice(start, i), index: start });
+      start = i + 1;
+    }
+  }
+  return out;
+}
+
+/** Quita del texto los fragmentos indicados (los sustituye por espacios). */
+function blankOut(text: string, parts: { index: number; length: number }[]): string {
+  let out = text;
+  for (const p of parts) out = out.slice(0, p.index) + ' '.repeat(p.length) + out.slice(p.index + p.length);
+  return out;
 }
 /** Pide un horario más tarde o más pronto que los ofrecidos: “¿no tienes nada más tarde?”, “mejor algo más temprano”. */
 const RX_LATER_SLOT =
@@ -467,6 +615,16 @@ const RX_LATER_SLOT =
 /** Pide mover la llamada (no solo dice que no podrá ir): “muévela”, “la pasamos al viernes”, “otro día”, “más tarde”. */
 const RX_MOVE_WORDS =
   /\b(?:cambiar|cambiarla|cambiala|cambiamos|mover|moverla|muevela|movemos|aplazar|aplazarla|aplazala|reprogramar|reprogramarla|reprogramala|retrasar|retrasarla|retrasala|adelantar|adelantarla|adelantala|pasar|pasarla|pasala|pasamos|pasame)\b|\botr[oa] (?:dia|hora|horario|hueco|momento|fecha)\b|\bmas (?:tarde|pronto|temprano)\b/;
+/**
+ * Al cancelar, pide a la vez otro horario (“cancela la llamada y apúntame el jueves a las 18”, “cancela la de mañana y
+ * dame otra el lunes”, “anúlala y pásala al viernes”): el grupo es lo que pide.
+ */
+const RX_CANCEL_NEW_SLOT = new RegExp(
+  String.raw`\b(?:apuntame|apuntadme|ponme|ponmela|reservame|agendame|buscame|dame|dadme|pasala|pasamela|muevela|(?:la|lo) (?:pasamos|movemos|ponemos|hacemos|dejamos))\b(?:\s+(?:otra|otro|una|uno|hueco|cita|llamada|mejor|si puede ser|para|al|a))*\s+(${WHEN_WORD}[^.!?;]*)`,
+);
+/** La semana siguiente dicha a propósito (“el lunes que viene”, “el lunes de la semana que viene”, “el próximo lunes”). */
+const RX_NEXT_WEEK =
+  /\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo) (?:que viene|de la (?:semana que viene|proxima semana|semana siguiente)|siguiente|proximo)\b|\b(?:proximo|siguiente) (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\b(?:la semana que viene|la proxima semana|dentro de una semana)\b/;
 /** Rechaza la oferta sin decir un día (“ninguna me va bien”, “¿no tienes otro día?”, “mejor otro día”). */
 const RX_OFFER_REJECTED =
   /\b(?:ninguna|ninguno)\b(?! (?:duda|pregunta|problema|preferencia|pega|en especial|en concreto))|\b(?:tienes|teneis|tendrias|tendriais|hay|habria|queda|quedan) (?:algun |alguna |algo )?(?:otro|otra|otros|otras|mas) (?:dia|dias|hora|horas|horario|horarios|hueco|huecos|opcion|opciones|fecha|fechas)\b|\b(?:mejor|prefiero|preferiria|puede ser|podria ser|seria|podemos|podriamos) (?:en )?(?:otro|otra) (?:dia|hora|horario|momento|fecha|semana)\b|\b(?:otro|otra) (?:dia|hora|horario|fecha) (?:mejor|si puede ser|porfa|por favor)\b|^\s*¿?\s*(?:y |o )?(?:otro|otra) (?:dia|hora|horario|fecha)\s*\?|\b(?:a|para) otro dia\b|\bno me (?:va|viene|encaja|cuadra|sirve|pilla) (?:bien )?(?:ninguna|ninguno|ese dia|esa hora|esas horas|ese horario|esos horarios)\b/;
@@ -842,28 +1000,74 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   const lastKind = typeof lastOutbound?.metadata?.kind === 'string' ? lastOutbound.metadata.kind : '';
   const noToReminder =
     ['reminder_24h', 'reminder_1h', 'confirmation'].includes(lastKind) && wordCount <= 8 && RX_NO_TO_REMINDER.test(n) && !RX_REMINDER_OK.test(n);
+  // Lead de otro país: las horas que da pueden ser las suyas (la etiqueta de cada horario le da también su hora).
+  const zone = leadZone(input.lead.whatsappId ?? input.lead.phone, tz, input.now);
+  const leadTz = zone?.timezone ?? null;
+  const zoneSaid = leadTz ? spokenZone(n, zone?.country ?? null, tz) : null;
+  const rejectionZone: RejectionZone = { leadTz, country: zone?.country ?? null, said: zoneSaid };
+  const boundZone = (t: string) => zoneOfBound(t, rejectionZone, tz);
   // Una hora que dice que no puede (“a las 10 no puedo”, “el lunes a las 10 no me va”) nunca es su preferencia ni
   // descarta el día entero: se guarda aparte. Lo mismo un día (“el lunes no puedo”) o una franja (“por la mañana no
   // puedo”) o un límite (“no puedo antes de las 18:00”). Lo que queda (nPreference) es lo que sí pide.
-  const boundRejections = n.match(RX_BOUND_REJECTED) ?? [];
-  const nNoBounds = boundRejections.length ? n.replace(RX_BOUND_REJECTED, ' ') : n;
-  const timeRejections = nNoBounds.match(RX_TIME_REJECTED) ?? [];
-  const nNoTimes = timeRejections.length ? nNoBounds.replace(RX_TIME_REJECTED, ' ') : nNoBounds;
-  // “No puedo entrenar antes de las 18:00” habla de su entrenamiento, no de la llamada: no acota la llamada.
-  const fromBounds = RX_NOT_ABOUT_CALL.test(nNoBounds) ? [] : (nNoBounds.match(RX_BOUND_FROM) ?? []);
-  const callBounds = [...new Set([...boundsIn(boundRejections.filter((t) => !RX_NOT_ABOUT_CALL.test(t))), ...boundsIn(fromBounds, true)])];
-  const rejectedTimes = [...rejectedTimesIn(timeRejections, input.now, tz), ...callBounds];
+  // “Es a las 5 no” o “la llamada era a las 17:00 no” (sin “?”) confirman la cita: ese “no” final no es un rechazo.
+  const nRej = n.replace(RX_CONFIRM_TAG, '$1');
+  const confirmsWithTag = nRej !== n;
+  // Lo que se dice de otra cosa (“a las 7 no puedo entrenar”, “no puedo entrenar antes de las 18:00”) no es de la
+  // llamada: ni la acota ni es su preferencia. Se mira la frase entera, no solo el trozo del rechazo.
+  const aboutTheCall = (text: string, m: RegExpMatchArray) => !RX_NOT_ABOUT_CALL.test(clauseAround(text, m.index!, m[0].length));
+  const boundMatches = [...nRej.matchAll(RX_BOUND_REJECTED)];
+  const nNoBounds = boundMatches.length ? nRej.replace(RX_BOUND_REJECTED, ' ') : nRej;
+  const timeMatches = [...nNoBounds.matchAll(RX_TIME_REJECTED)];
+  const timeRejections = timeMatches.filter((m) => aboutTheCall(nNoBounds, m)).map((m) => m[0]);
+  const nNoTimes = timeMatches.length ? nNoBounds.replace(RX_TIME_REJECTED, ' ') : nNoBounds;
+  // Desde qué hora puede (“a partir de las 18”) o, si sigue una ocupación (“a partir de las 6 estoy con los niños”,
+  // “a partir de las 7 entro a trabajar”), desde qué hora NO puede.
+  const fromMatches = [...nNoBounds.matchAll(RX_BOUND_FROM)].filter((m) => aboutTheCall(nNoBounds, m));
+  const isBusyFrom = (m: RegExpMatchArray) => {
+    const clause = clauseAround(nNoBounds, m.index!, m[0].length);
+    return RX_BUSY.test(clause) && !RX_AVAILABLE.test(clause);
+  };
+  const callBounds = [
+    ...new Set([
+      ...boundsIn(boundMatches.filter((m) => aboutTheCall(nRej, m)).map((m) => m[0]), false, boundZone),
+      ...boundsIn(fromMatches.filter((m) => !isBusyFrom(m)).map((m) => m[0]), true, boundZone),
+      ...busyFromBoundsIn(fromMatches.filter(isBusyFrom).map((m) => clauseAround(nNoBounds, m.index!, m[0].length)), boundZone),
+    ]),
+  ];
+  const rejectedTimes = [...rejectedTimesIn(timeRejections, input.now, tz, rejectionZone), ...callBounds];
   const rejectedDays = (nNoTimes.match(RX_DAY_REJECTED) ?? []).join(' ');
   const nNoDays = rejectedDays ? nNoTimes.replace(RX_DAY_REJECTED, ' ') : nNoTimes;
   // “No puedo entrenar por la mañana” habla de su entrenamiento, no de la llamada: no descarta esa franja (pero
   // tampoco es su preferencia).
-  const partRejections = (nNoDays.match(RX_PART_REJECTED) ?? []).filter((t) => !RX_NOT_ABOUT_CALL.test(t)).join(' ');
+  const partMatches = [...nNoDays.matchAll(RX_PART_REJECTED)].filter((m) => aboutTheCall(nNoDays, m));
+  const partRejections = partMatches.map((m) => m[0]).join(' ');
   const rejectedPartOfDay = partRejections ? resolvePartOfDay(partRejections.replace(/\blas (manana|tarde|noche)s\b/g, 'la $1')) : null;
-  const nPreference = nNoDays.replace(RX_PART_REJECTED, ' ');
+  // La franja que no puede también son horas descartadas: no se le ofrecen (ni en esta oferta ni en las siguientes).
+  if (rejectedPartOfDay) rejectedTimes.push(partOfDayExclusion(rejectedPartOfDay, boundZone(partRejections)));
+  const nNoParts = nNoDays.replace(RX_PART_REJECTED, ' ');
+  // Una hora que no es para la llamada nunca es su preferencia: un compromiso a esa hora (“Uf, a las 16 tengo
+  // dentista”, “mañana tengo médico a las 9”: a esa hora no puede) u otro tema (“yo como a las 14:00, ¿la dieta se
+  // adapta?”, “¿el plan se puede hacer por la tarde?”).
+  const notForCall: { index: number; length: number }[] = [];
+  for (const c of clausesOf(nNoParts)) {
+    const hasTime = RX_CLOCK.test(c.text);
+    const busy = hasTime && RX_BUSY.test(c.text) && !RX_AVAILABLE.test(c.text) && !RX_SCHEDULE_PREFERENCE.test(c.text);
+    const otherTopic =
+      RX_OTHER_TOPIC.test(c.text) && !RX_CALL_TOPIC.test(c.text) && (hasTime || Boolean(resolvePartOfDay(c.text)) || Boolean(resolvePreferredDate(c.text, input.now, tz)));
+    if (busy) rejectedTimes.push(...rejectedTimesIn([c.text], input.now, tz, rejectionZone));
+    if (busy || otherTopic) notForCall.push({ index: c.index, length: c.text.length });
+  }
+  const nPreferenceAll = blankOut(nNoParts, notForCall);
+  // Cancela y a la vez pide otro horario (“cancela la llamada y apúntame el jueves a las 18”, “cancela la de mañana y
+  // dame otra el lunes”): es moverla, y lo que pide es lo que va detrás.
+  const cancelNewSlot = RX.cancel.test(n) ? (RX_CANCEL_NEW_SLOT.exec(nPreferenceAll)?.[1] ?? null) : null;
+  const nPreference = cancelNewSlot ?? nPreferenceAll;
   const excludedDate = rejectedDays ? resolvePreferredDate(rejectedDays, input.now, tz) : null;
   const preferredDate = resolvePreferredDate(nPreference, input.now, tz);
   const preferredPartOfDay = resolvePartOfDay(nPreference);
   const preferredTime = resolvePreferredTime(nPreference);
+  // “El lunes que viene”, “el próximo lunes”: la semana siguiente aunque la llamada sea hoy, lunes.
+  const nextWeek = Boolean(preferredDate) && RX_NEXT_WEEK.test(nPreference);
   // Con la llamada agendada, pedir otro día u hora con naturalidad (“mejor el miércoles”, “el jueves a las 18:00 me
   // iría mejor”, “¿me podéis llamar a las 9?”, “la llamada el martes a las 10”, o solo “el viernes”) es moverla. Solo
   // cuenta en ese contexto (la estrategia lo usa si hay cita y comprueba que no sea el mismo día y hora que ya tiene:
@@ -964,9 +1168,6 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   // 10:00”), así que “a las 10” puede ser la suya. Si dice de qué hora habla (“las 11 de México”, “la mía”), se busca
   // en esa; si no, y en cada zona apunta a un horario distinto, no se elige ninguno: se le pregunta a cuál se refiere
   // (reservar el que para él es de madrugada sería peor que preguntar).
-  const zone = leadZone(input.lead.whatsappId ?? input.lead.phone, tz, input.now);
-  const leadTz = zone?.timezone ?? null;
-  const zoneSaid = leadTz ? spokenZone(n, zone?.country ?? null, tz) : null;
   const hasClockTime = (t: string) => /\blas \d{1,2}\b|\b\d{1,2}:\d{2}\b|\b\d{1,2}\s*h\b/.test(t);
   let slotText = nPreference;
   // Contesta a «¿las 11:00 de España o las de México?» sin repetir la hora (“la mía”, “las de México”): la hora es la
