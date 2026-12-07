@@ -262,3 +262,103 @@ describe('S9: con la llamada hoy, «el lunes que viene» es moverla', () => {
     expect(r.directive, r.text).toBe('post_booking');
   });
 });
+
+// ───────────── S6: «no puedo por las mañanas» ─────────────
+
+describe('S6: la franja que no puede no se le vuelve a ofrecer', () => {
+  const MONDAY = at('2027-01-11T08:00');
+
+  it('con «hoy a las 09:00 o a las 16:00», «No puedo por las mañanas, trabajo» no le repite las 09:00, ni el jueves', async () => {
+    vi.setSystemTime(MONDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-11T09:00'), at('2027-01-11T16:00')]);
+    const r = await sim.say('No puedo por las mañanas, trabajo');
+    expect(r.text).not.toMatch(/09:00/);
+    for (const d of await sim.offered()) expect(d.hour, r.text).toBeGreaterThanOrEqual(14);
+
+    const thursday = await sim.say('¿Y el jueves?');
+    const thu = await sim.offered();
+    expect(thu.length).toBeGreaterThan(0);
+    for (const d of thu) {
+      expect(day(d)).toBe('2027-01-14');
+      expect(d.hour, thursday.text).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it('con «mañana a las 10:00 o pasado mañana a las 17:00», «Por la mañana no puedo, trabajo» no le repite las 10:00', async () => {
+    vi.setSystemTime(MONDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-12T10:00'), at('2027-01-13T17:00')]);
+    const r = await sim.say('Por la mañana no puedo, trabajo');
+    expect(r.text).not.toMatch(/10:00/);
+    for (const d of await sim.offered()) expect(d.hour, r.text).toBeGreaterThanOrEqual(14);
+  });
+
+  it('tras proponer la llamada, «no puedo por las mañanas. ¿El sábado tienes algo?» (solo abre de mañana) → se le dice', async () => {
+    vi.setSystemTime(MONDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero perder grasa');
+    await sim.forceProposal();
+    const r = await sim.say('Vale, pero no puedo por las mañanas. ¿El sábado tienes algo?');
+    expect(r.directive).toBe('offer_slots');
+    expect(r.text).not.toMatch(SAYS_DAY_FULL);
+    expect(r.text).toMatch(/solo me quedan huecos por la mañana/);
+    const next = await sim.offered();
+    expect(next.length).toBeGreaterThan(0);
+    for (const d of next) expect(d.hour, r.text).toBeGreaterThanOrEqual(14);
+  });
+});
+
+// ───────────── K4: compromisos y horas de otro tema ─────────────
+
+describe('K4: un compromiso a una hora (o una hora de otro tema) no es la hora que pide', () => {
+  it('«Uf, a las 16 tengo dentista» con «mañana a las 10:00 o pasado mañana a las 17:00»: sin las 16:00 y sin «Perfecto»', async () => {
+    vi.setSystemTime(SUNDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-11T10:00'), at('2027-01-12T17:00')]);
+    const r = await sim.say('Uf, a las 16 tengo dentista');
+    expect(r.text).not.toMatch(/16:00/);
+    expect(r.text).not.toMatch(/^(?:¡?Perfecto|¡?Genial)/);
+    for (const d of await sim.offered()) expect(hm(d)).not.toBe('16:00');
+    // Sigue hablando de los horarios que tiene delante (no cambia de tema).
+    expect(r.directive, r.text).toBe('clarify_slot');
+  });
+
+  it('«Uf, a las 16 tengo dentista» con «mañana a las 09:00 o a las 16:00»: se le ofrecen otros, nunca las 16:00', async () => {
+    vi.setSystemTime(SUNDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-11T09:00'), at('2027-01-11T16:00')]);
+    const r = await sim.say('Uf, a las 16 tengo dentista');
+    expect(r.text).not.toMatch(/16:00/);
+    expect(r.text).not.toMatch(/^(?:¡?Perfecto|¡?Genial)/);
+    const next = await sim.offered();
+    expect(next.length).toBeGreaterThan(0);
+    for (const d of next) expect(hm(d)).not.toBe('16:00');
+  });
+
+  it('«Mañana tengo médico a las 9» con «mañana a las 09:00 o pasado mañana a las 17:00»: nunca mañana a las 09:00', async () => {
+    vi.setSystemTime(SUNDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-11T09:00'), at('2027-01-12T17:00')]);
+    const r = await sim.say('Mañana tengo médico a las 9');
+    expect(r.text).not.toMatch(/^(?:¡?Perfecto|¡?Genial)/);
+    for (const d of await sim.offered()) expect(stamp(d), r.text).not.toBe('2027-01-11 09:00');
+  });
+
+  it('«Yo como a las 14:00, ¿la dieta se adapta?» no busca huecos a las 14:00 y responde a su pregunta', async () => {
+    vi.setSystemTime(SUNDAY);
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-11T10:00'), at('2027-01-12T17:00')]);
+    const r = await sim.say('Yo como a las 14:00, ¿la dieta se adapta?');
+    expect(r.directive).not.toBe('offer_slots');
+    expect(r.text).not.toMatch(/14:00/);
+    expect(r.text).not.toMatch(/^(?:¡?Perfecto|¡?Genial)/);
+    expect((await sim.offered()).map(stamp)).toEqual(['2027-01-11 10:00', '2027-01-12 17:00']);
+  });
+});
