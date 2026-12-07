@@ -326,7 +326,7 @@ const RX_CALL_WITH_WHEN = new RegExp(
 const RX_WILL_GET_BACK =
   /\bte (?:confirmo|digo|escribo|aviso|cuento|comento|dire|confirmare|escribire|avisare|contare|comentare)\b|\blo (?:miro|veo|reviso|pienso|consulto|mirare|vere|pensare)\b|\b(?:miro|reviso|consulto) lo de\b/;
 /** La llamada como hipótesis (“si algún día me animo con la llamada…”, “si al final me decido”): no la pide. */
-const RX_CALL_HYPOTHETICAL = /\bsi (?:algun dia|algun momento|al final|me animo|me decido|lo veo claro|lo tengo claro|eso)\b/;
+const RX_CALL_HYPOTHETICAL = /\bsi (?:algun dia|algun momento|al final|me animo|me decido|lo veo claro|lo tengo claro)\b/;
 /**
  * Rechazo de la llamada por no poder (“no puedo hacer llamadas…”, “no tengo tiempo para llamadas”): si además acota
  * cuándo puede (“…en horario de trabajo, ¿podría ser por la tarde?”), pone condiciones, no la rechaza. Los rechazos
@@ -346,7 +346,7 @@ const RX_DECLINE_WILL = /\bno (?:me interesa|quiero|necesito|me apetece|hace fal
 const RX_ASKS_WHEN = /\b(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que disponibilidad|que fechas?)\b/;
 /** El mensaje empieza preguntando cuándo (“Cuándo sería”, “Y qué días tienes”), aunque no lleve “?”. */
 const RX_STARTS_WHEN =
-  /^\s*¿?\s*(?:(?:y|vale|ok|pues|entonces|genial|perfecto|venga|bien|bueno|guay)[,.!]?\s+)*¿?\s*(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que disponibilidad|que fechas?)\b/;
+  /^\s*¿?\s*(?:(?:y|vale|ok|pues|entonces|genial|perfecto|venga|bien|bueno|guay|pero|oye)[,.!]?\s+)*¿?\s*(?:cuando|que dias?|que horarios?|a que hora|que huecos?|que disponibilidad|que fechas?)\b/;
 /**
  * “Cuándo” que no pregunta: no sabe cuándo, ya lo dirá, lo plantea como hipótesis (“no sé cuándo tendría tiempo para
  * una llamada”, “ya te diré cuándo”, “si algún día me animo…”).
@@ -1086,8 +1086,13 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   // Rechaza la llamada (“no quiero hacer la llamada”, “prefiero por aquí”), salvo que solo acote cuándo puede (“no
   // puedo hacer llamadas en horario de trabajo, ¿podría ser por la tarde?”, “no puedo antes de las 18:00”) o empiece
   // por un sí (“Sí, pero no puedo hacer llamadas…”): eso pone condiciones a la llamada, no la rechaza.
+  // Solo los rechazos por no poder (“no puedo hacer llamadas…”, “no tengo tiempo para llamadas”) se convierten en
+  // condiciones al acotar cuándo puede; los de voluntad (“no quiero”, “paso de”, “prefiero seguir por escrito”) siguen
+  // siendo rechazos aunque nombre un día o una franja (“No quiero hacer la llamada, mañana te escribo”).
   const boundsTime = RX_TIME_BOUND.test(n) || RX_EXPLICIT_TIME.test(n) || Boolean(resolvePreferredDate(n, input.now, tz));
-  const declinesCallText = RX.declineCall.test(n) && !boundsTime && !(RX.affirm.test(n) && !RX_DECLINE_WILL.test(n));
+  const declineMatches = [...n.matchAll(new RegExp(RX.declineCall.source, 'g'))].map((m) => m[0]);
+  const onlyCapacity = declineMatches.every((t) => RX_DECLINE_CAPACITY.test(t));
+  const declinesCallText = declineMatches.length > 0 && !(boundsTime && onlyCapacity) && !(RX.affirm.test(n) && !RX_DECLINE_WILL.test(n));
   // Respuesta a «¿quieres que cancele la llamada o prefieres que la movamos?»: un “sí” o volver a decir que no la
   // quiere es cancelarla (pedir moverla ya lo detecta wantsReschedule). Nunca si da una franja o una hora.
   const askedCancelOrMove = lastOutbound?.metadata?.directive === 'confirm_cancel';
@@ -1117,17 +1122,25 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   // Si el lead ya rechazó la llamada, un “vale” o un “me interesa” no la reabren: solo una petición explícita.
   const callDeclined = Boolean((input.state as SetterState).callDeclinedAt);
   const callWasProposed = !callDeclined && lastAboutCall;
-  const positive = RX.affirm.test(n) || /quiero empezar|cuanto antes|adelante|vamos alla|me interesa|claro que si|me apunto|hagamosla|cuando quieras|me parece genial|me parece perfecto/.test(n);
+  // “Si algún día me animo…” empieza por “si” (condicional), no por un “sí”: no la acepta.
+  const hypothetical = RX_CALL_HYPOTHETICAL.test(n);
+  const positive = (RX.affirm.test(n) && !hypothetical) || /quiero empezar|cuanto antes|adelante|vamos alla|me interesa|claro que si|me apunto|hagamosla|cuando quieras|me parece genial|me parece perfecto/.test(n);
   // Pregunta cuándo sería la llamada (“¿qué días tenéis para la llamada?”, “¿cuándo sería?” justo después de
-  // proponérsela, “¿a qué hora me llamáis?”): es la forma más natural de aceptarla.
+  // proponérsela, “¿a qué hora me llamáis?”): es la forma más natural de aceptarla. Tiene que ser una pregunta (con
+  // “?” o empezando por “cuándo”): “no sé cuándo tendría tiempo para una llamada”, “ya te diré cuándo” o “si algún día
+  // me animo con la llamada…” no la piden.
   const asksWhenCall =
     RX_ASKS_WHEN.test(n) &&
+    (n.includes('?') || RX_STARTS_WHEN.test(n)) &&
+    !RX_WHEN_NOT_ASKING.test(n) &&
+    !RX_WILL_GET_BACK.test(n) &&
+    !hypothetical &&
     (/\b(?:llam\w*|videollam\w*)\b/.test(n) || (callWasProposed && wordCount <= 6 && !RX_WHEN_OTHER_TOPIC.test(n) && !RX.price.test(n)));
   // Mencionar la llamada cuenta como un sí, salvo que vaya negada (“no tengo tiempo para una llamada”) o que solo
   // pregunte por ella (“¿cuánto dura la llamada y para qué es?”): eso es una duda que hay que resolver, no un sí.
   // Pedirla en forma de pregunta (“¿hacemos la llamada?”, “¿me podéis llamar?”, “¿cuándo sería?”) sí cuenta.
   const onlyAsksAboutCall = onlyQuestion && !RX.callRequest.test(n) && !RX_CALL_ASK.test(n) && !asksWhenCall;
-  const mentionsCall = RX.callYes.test(n) && !RX_CALL_NEGATED.test(n.replace(RX_NOT_A_NEGATION, ' ')) && !onlyAsksAboutCall;
+  const mentionsCall = RX.callYes.test(n) && !RX_CALL_NEGATED.test(n.replace(RX_NOT_A_NEGATION, ' ')) && !onlyAsksAboutCall && !hypothetical;
   // Tras proponerle la llamada, dar una franja u hora para ella (“¿podría ser por la tarde?”) o decir cuándo no puede
   // (“no puedo hacer llamadas por la mañana”, “sí, pero no puedo antes de las 18:00”) es aceptarla con esa condición.
   const givesSlotForCall =
@@ -1137,11 +1150,13 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   const wantsCall =
     !declinesCall &&
     (callDeclined
-      ? RX.callRequest.test(n) || RX_CALL_ASK.test(n) || (asksWhenCall && /\bllam\w*\b/.test(n))
+      ? // Tras rechazarla, solo la reabre pedirla o preguntar por la llamada en sí (“¿cuándo sería la llamada?”).
+        RX.callRequest.test(n) || RX_CALL_ASK.test(n) || (asksWhenCall && RX_ASKS_WHEN_CALL.test(n))
       : RX.callRequest.test(n) ||
         mentionsCall ||
         (callWasProposed && positive) ||
-        Boolean(preferredDate && callWasProposed) ||
+        // “Mañana te digo”, “lo miro y el lunes te confirmo”: ese día no es para la llamada.
+        Boolean(preferredDate && callWasProposed && !RX_WILL_GET_BACK.test(n)) ||
         givesSlotForCall ||
         (callWasProposed && asksWhenCall));
 
@@ -1207,17 +1222,29 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
     selectedSlotId = null;
   const latestOffer = lastOfferIds.map((id) => offered.find((o) => o.id === id)).filter((s): s is OfferedSlot => Boolean(s));
   const offeredDays = new Set(latestOffer.map((s) => DateTime.fromISO(s.start).setZone(tz).toISODate()));
-  // “¿No tienes nada más tarde?”, “¿algo más temprano?” a los horarios recién ofrecidos: a otra hora del día, más tarde
-  // (o más pronto) que todos ellos. No “te digo algo más tarde” (eso es que ya contestará).
+  // “¿No tienes nada más tarde?”, “¿algo más temprano?” a los horarios recién ofrecidos: más tarde (o más pronto) que
+  // el horario ofrecido de cada día y, los demás días, que el más temprano (o el más tardío) de la oferta. Nunca que el
+  // más tardío en todos los días: si uno de ellos ya es el último del día (19:30), no quedaría ningún hueco en toda la
+  // agenda. No “te digo algo más tarde” (eso es que ya contestará).
   if (offerIsLastMessage && latestOffer.length && !selectedSlotId && !RX_WILL_GET_BACK.test(n) && !RX_NOT_ABOUT_CALL.test(n)) {
-    const later = RX_LATER_SLOT.exec(nPreference)?.[1];
-    if (later) {
-      const minutes = latestOffer.map((s) => DateTime.fromISO(s.start).setZone(tz)).map((d) => d.hour * 60 + d.minute);
+    const direction = RX_LATER_SLOT.exec(nPreference)?.[1];
+    if (direction) {
+      const later = direction === 'tarde';
       const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-      const latest = Math.max(...minutes);
-      const earliest = Math.min(...minutes);
-      if (later === 'tarde' && latest < 23 * 60 + 59) rejectedTimes.push(`<${hhmm(latest + 1)}`);
-      if (later !== 'tarde' && earliest > 0) rejectedTimes.push(`>${hhmm(earliest - 1)}`);
+      const byDay = new Map<string, number[]>();
+      for (const s of latestOffer) {
+        const d = DateTime.fromISO(s.start).setZone(tz);
+        byDay.set(d.toISODate()!, [...(byDay.get(d.toISODate()!) ?? []), d.hour * 60 + d.minute]);
+      }
+      const all = [...byDay.values()].flat();
+      // Más tarde: no antes del ofrecido + 1 minuto; más pronto: no después del ofrecido − 1 minuto.
+      const bound = (m: number) => (later ? (m < 23 * 60 + 59 ? `<${hhmm(m + 1)}` : null) : m > 0 ? `>${hhmm(m - 1)}` : null);
+      const general = bound(later ? Math.min(...all) : Math.max(...all));
+      if (general) rejectedTimes.push(general);
+      for (const [day, mins] of byDay) {
+        const own = bound(later ? Math.max(...mins) : Math.min(...mins));
+        if (own && own !== general) rejectedTimes.push(`${day} ${own}`);
+      }
     }
   }
   const rejectsOffer =

@@ -497,7 +497,14 @@ export async function runSetterReply(businessId: string, conversationId: string,
   }
 
   // 4) Estrategia + redacción.
-  const directive = decideDirective({ biz, leadCtx, state: conv.state, analysis, kaiHasSpoken: convCtx.kaiHasSpoken });
+  const directive = decideDirective({
+    biz,
+    leadCtx,
+    state: conv.state,
+    analysis,
+    kaiHasSpoken: convCtx.kaiHasSpoken,
+    leadText: convCtx.pendingInbound.map((m) => m.content).join('\n'),
+  });
   const notes: string[] = [];
   if (analysis?.flags.asksIfBot) notes.push(`El lead pregunta si eres un bot: responde con honestidad que eres el asistente automatizado del equipo de ${trainer} y ofrece pasarle con ${trainer} si lo prefiere.`);
   if (analysis?.flags.medical && !rules.medical) {

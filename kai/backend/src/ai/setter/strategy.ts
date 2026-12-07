@@ -10,6 +10,7 @@ import { partOfDay } from '../../calendar/availability.js';
 import { matchesRejectedTime, type LeadAnalysis } from '../analysis/analyzer.js';
 import type { BusinessContext, LeadContext, ObjectionRow, RuleRow } from '../context/context.js';
 import { requiredCaptured } from '../../crm/scoring.js';
+import { normalize } from '../../lib/text.js';
 
 /**
  * Estado de la conversación con los campos propios del setter:
@@ -98,6 +99,8 @@ export interface StrategyInput {
   isFirstContact?: boolean;
   /** Momento de referencia (por defecto, ahora). */
   now?: Date;
+  /** Lo que ha escrito el lead en este turno (sus mensajes sin contestar), tal cual. */
+  leadText?: string;
 }
 
 /**
@@ -145,17 +148,36 @@ export function recentOffer(state: ConversationState, now: Date = new Date(), mi
 const localDate = (instant: string | Date, tz: string) =>
   (typeof instant === 'string' ? DateTime.fromISO(instant) : DateTime.fromJSDate(instant)).setZone(tz).toISODate();
 
+/** Pide a propósito la semana siguiente (“el lunes que viene”, “el lunes de la semana que viene”, “el próximo lunes”). */
+const RX_NEXT_WEEK =
+  /\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo) (?:que viene|de la (?:semana que viene|proxima semana|semana siguiente)|siguiente|proximo)\b|\b(?:proximo|siguiente) (?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\b(?:la semana que viene|la proxima semana|dentro de una semana)\b/;
+
+/**
+ * ¿Habla del día de la semana que viene y no del de hoy? Lo dice (“el lunes que viene”, “el próximo lunes”) o da la
+ * fecha (“el lunes 18”, con hoy lunes 11).
+ */
+function saysNextWeek(text: string, nextWeekDay: DateTime): boolean {
+  const n = normalize(text);
+  if (RX_NEXT_WEEK.test(n)) return true;
+  const withDate = /\b(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo),? (?:dia )?(\d{1,2})\b(?!\s*(?:[:.h]\d|h\b|y media))/.exec(n);
+  return Boolean(withDate) && Number(withDate![1]) === nextWeekDay.day;
+}
+
 /**
  * El día (y la hora o la franja, si las da) que menciona es el de la llamada que ya tiene (“Vale, el lunes” con la
  * llamada el lunes, “¿me llamáis a las 18:00?” con la llamada a las 18:00): confirma la cita, no pide moverla.
  */
-function sameAsBooked(analysis: LeadAnalysis, startsAt: Date, tz: string, now: Date): boolean {
+function sameAsBooked(analysis: LeadAnalysis, startsAt: Date, tz: string, now: Date, leadText = ''): boolean {
   const booked = DateTime.fromJSDate(startsAt).setZone(tz);
   if (!analysis.preferredDate && !analysis.preferredTime && !analysis.preferredPartOfDay) return false;
-  // “El jueves” dicho un jueves se entiende como el de la semana que viene; si la llamada es hoy, es la de hoy.
+  // “El jueves” dicho un jueves se entiende como el de la semana que viene; si la llamada es hoy, es la de hoy. Salvo
+  // que diga que es el de la semana que viene (“el lunes que viene”, “el próximo lunes”, “el lunes 18”): eso es moverla.
   const today = DateTime.fromJSDate(now).setZone(tz).startOf('day');
   const bookedToday = booked.toISODate() === today.toISODate();
-  const sameDay = analysis.preferredDate === booked.toISODate() || (bookedToday && analysis.preferredDate === today.plus({ days: 7 }).toISODate());
+  const nextWeekDay = today.plus({ days: 7 });
+  const sameDay =
+    analysis.preferredDate === booked.toISODate() ||
+    (bookedToday && analysis.preferredDate === nextWeekDay.toISODate() && !saysNextWeek(leadText, nextWeekDay));
   if (analysis.preferredDate && !sameDay) return false;
   if (analysis.preferredPartOfDay && partOfDay(startsAt, tz) !== analysis.preferredPartOfDay) return false;
   if (analysis.preferredTime) {
@@ -335,7 +357,7 @@ export function decideDirective(input: StrategyInput): Directive {
     const appt = leadCtx.upcomingAppointment;
     const when = humanSlotLabel(appt.startsAt, biz.business.timezone, now, { leadPhone });
     // Da el día (u hora) de la llamada que ya tiene sin pedir cambiarla (“Vale, el lunes”): no es moverla.
-    const confirmsBooked = Boolean(analysis?.rescheduleImplicit) && sameAsBooked(analysis!, appt.startsAt, tz, now);
+    const confirmsBooked = Boolean(analysis?.rescheduleImplicit) && sameAsBooked(analysis!, appt.startsAt, tz, now, input.leadText);
     const apptDate = localDate(appt.startsAt, tz);
     // Desiste de moverla (“mejor la dejamos como estaba”, “déjala como está”) o confirma la que tiene: la llamada sigue
     // en pie y no se le repiten los horarios ofrecidos (si la oferta trae ese mismo día, se le pregunta cuál prefiere).

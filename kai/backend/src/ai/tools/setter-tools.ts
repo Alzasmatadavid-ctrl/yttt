@@ -8,7 +8,7 @@ import { HANDOFF_REASONS } from '../../lib/domain.js';
 import { AppError, errorMessage } from '../../lib/errors.js';
 import { humanSlotLabel } from '../../lib/time.js';
 import { bookAppointment, cancelAppointment, getOfferableSlots, rescheduleAppointment, type Appointment } from '../../calendar/calendar.service.js';
-import { slotStartFromId } from '../../calendar/availability.js';
+import { isExcludedTimeEntry, slotStartFromId } from '../../calendar/availability.js';
 import { updateConversationState } from '../../crm/conversations.service.js';
 import { applyPipelineEvent } from '../../crm/leads.service.js';
 import type { ToolDefinition } from '../providers/types.js';
@@ -225,9 +225,10 @@ export class SetterToolbox {
         const excludeDates = [...(this.policy?.directive.slotQuery?.excludeDates ?? []), ...(Array.isArray(input.exclude_dates) ? input.exclude_dates : [])].filter(
           (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d),
         );
-        // Horas que el lead ha dicho que no puede (“a las 10 no puedo”, “no puedo antes de las 18:00”): tampoco se le ofrecen.
+        // Horas que el lead ha dicho que no puede (“a las 10 no puedo”, “no puedo antes de las 18:00”, “2026-10-12 <19:31”,
+        // “09:00@America/Mexico_City” si habla de su hora): tampoco se le ofrecen.
         const excludeTimes = [...(this.policy?.directive.slotQuery?.excludeTimes ?? []), ...(Array.isArray(input.exclude_times) ? input.exclude_times : [])].filter(
-          (t): t is string => typeof t === 'string' && /^(?:\d{4}-\d{2}-\d{2} |[<>])?\d{2}:\d{2}$/.test(t),
+          isExcludedTimeEntry,
         );
         // Hora concreta que pide el lead (“a las 10”): primero los huecos más cercanos a ella.
         const nearRaw = typeof input.near_time === 'string' ? input.near_time : this.policy?.directive.slotQuery?.time;
