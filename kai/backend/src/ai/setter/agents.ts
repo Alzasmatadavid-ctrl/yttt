@@ -13,7 +13,7 @@ import { textOf } from '../providers/types.js';
 import type { BusinessContext, ConversationContext, LeadContext } from '../context/context.js';
 import { buildSetterStablePrompt, buildSetterTurnContext } from '../prompts/setter.prompt.js';
 import { maxCharsFor } from '../prompts/tone.js';
-import type { SetterToolbox } from '../tools/setter-tools.js';
+import { PART_ES, type SetterToolbox } from '../tools/setter-tools.js';
 import { recentOffer, slotStillBookable, type Directive, type SetterState } from './strategy.js';
 import { env } from '../../config/env.js';
 
@@ -747,7 +747,7 @@ export class RuleBasedSetterAgent implements SetterAgent {
           // Hora concreta que pide («a las 10»): los huecos más cercanos a ella.
           ...(directive.slotQuery?.time ? { near_time: directive.slotQuery.time } : {}),
         });
-        const data = JSON.parse(r.content) as { slots?: { label: string }[]; note?: string; calendar_unavailable?: boolean };
+        const data = JSON.parse(r.content) as { slots?: { label: string }[]; note?: string; calendar_unavailable?: boolean; day_free_parts?: string[] };
         const labels = (data.slots ?? []).map((x) => x.label);
         // Acaba de rechazar los horarios ofrecidos («el lunes no puedo», «ninguna me va bien») o dice que no: sin “Perfecto”.
         const afterNo = leadCantMake || Boolean(directive.afterRejection);
@@ -769,9 +769,13 @@ export class RuleBasedSetterAgent implements SetterAgent {
           const options = one ? `tengo ${labels[0]}. ¿Te viene bien?` : `tengo ${list}. ¿Cuál te viene mejor?`;
           const propose = one ? `te propongo ${labels[0]}. ¿Te encaja?` : `te propongo ${list}. ¿Cuál te encaja más?`;
           const free = one ? `tengo libre ${labels[0]}. ¿Te va bien?` : `tengo libre ${list}. ¿Qué opción prefieres?`;
-          const noneThatDay = data.note
-            ? [`Ese día no me quedan huecos, pero ${options}`, `Ese día lo tengo completo, pero ${propose}`, `Para ese día no me queda nada libre, pero ${free}`]
-            : null;
+          // Ese día quedan huecos, pero solo a horas que ha dicho que no puede: se le dice así (no que esté completo).
+          const freeParts = (data.day_free_parts ?? []).map((p) => PART_ES[p]).filter(Boolean).join(' y ');
+          const noneThatDay = freeParts
+            ? [`Ese día solo me quedan huecos ${freeParts}, pero ${options}`, `Ese día solo tengo libre ${freeParts}, pero ${propose}`]
+            : data.note
+              ? [`Ese día no me quedan huecos, pero ${options}`, `Ese día lo tengo completo, pero ${propose}`, `Para ese día no me queda nada libre, pero ${free}`]
+              : null;
           const openers = afterNo ? ['Sin problema.', 'Vale.', 'De acuerdo.'] : ['Perfecto.', 'Genial.', 'Vale.'];
           text =
             directive.kind === 'reschedule'

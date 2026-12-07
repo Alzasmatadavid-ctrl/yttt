@@ -148,11 +148,12 @@ describe('K3: lo que pide el lead pesa más que un límite anterior', () => {
 
     const later = await sim.say('¿No tienes nada más tarde?');
     expect(later.directive).toBe('offer_slots');
-    const laterTimes = (await sim.offered()).map(hm);
-    expect(laterTimes.length).toBeGreaterThan(0);
-    for (const t of laterTimes) expect(t > '16:30', `ofrece las ${t}`).toBe(true);
+    const laterSlots = await sim.offered();
+    expect(laterSlots.length).toBeGreaterThan(0);
+    // Más tarde que lo ofrecido ese día (las 16:30 del lunes) y, otro día, que lo más temprano de la oferta.
+    for (const d of laterSlots) expect(hm(d) > (day(d) === '2027-01-11' ? '16:30' : '09:00'), `ofrece ${stamp(d)}`).toBe(true);
     // Ese «más tarde» es respecto a esa oferta: no se recuerda como límite.
-    expect((await sim.state()).rejectedTimes ?? []).not.toContain('<16:31');
+    expect((await sim.state()).rejectedTimes ?? []).toEqual([]);
 
     const saturday = await sim.say('¿Y el sábado?');
     expect(saturday.directive).toBe('offer_slots');

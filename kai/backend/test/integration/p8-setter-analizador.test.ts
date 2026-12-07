@@ -67,6 +67,8 @@ async function start(whatsappId?: string) {
   const { conversationId, leadId } = res.json() as { conversationId: string; leadId: string };
   if (whatsappId) await getDb().update(leads).set({ whatsappId }).where(eq(leads.id, leadId));
   const say = async (text: string) => {
+    // Con el reloj congelado todos los mensajes tendrían el mismo createdAt y el orden sería aleatorio.
+    vi.setSystemTime(new Date(Date.now() + 5_000));
     const r = await T.client.post(`/api/simulator/conversations/${conversationId}/messages`, { text });
     expect(r.statusCode, r.body).toBe(200);
     const out = r.json().result as { status: string; directive?: string; text?: string };

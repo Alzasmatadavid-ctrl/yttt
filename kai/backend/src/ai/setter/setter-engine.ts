@@ -586,7 +586,9 @@ export async function runSetterReply(businessId: string, conversationId: string,
     statePatch.rejectedTimes = undefined;
   } else if (directive.slotQuery) {
     statePatch.rejectedDates = directive.slotQuery.excludeDates?.length ? directive.slotQuery.excludeDates : undefined;
-    statePatch.rejectedTimes = directive.slotQuery.excludeTimes?.length ? directive.slotQuery.excludeTimes : undefined;
+    // Lo de «¿no tienes nada más tarde?» solo valía para esa oferta: no se recuerda.
+    const remembered = (directive.slotQuery.excludeTimes ?? []).filter((t) => !directive.slotQuery?.offerOnlyTimes?.includes(t));
+    statePatch.rejectedTimes = remembered.length ? remembered : undefined;
   }
   await updateConversationState(businessId, conversationId, statePatch);
 

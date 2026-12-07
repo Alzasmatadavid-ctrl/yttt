@@ -6,7 +6,7 @@
 import { DateTime } from 'luxon';
 import type { ConversationState } from '../../lib/domain.js';
 import { humanSlotLabel, leadZone, zonePlace } from '../../lib/time.js';
-import { partOfDay } from '../../calendar/availability.js';
+import { parseExcludedTime, partOfDay } from '../../calendar/availability.js';
 import { matchesRejectedTime, type LeadAnalysis } from '../analysis/analyzer.js';
 import type { BusinessContext, LeadContext, ObjectionRow, RuleRow } from '../context/context.js';
 import { requiredCaptured } from '../../crm/scoring.js';
@@ -69,6 +69,11 @@ export interface Directive {
     time?: string;
     /** Horas que ha dicho que no puede (“HH:mm” cualquier día, o “YYYY-MM-DD HH:mm”): no se le ofrecen. */
     excludeTimes?: string[];
+    /**
+     * Las de `excludeTimes` que solo valen para esta oferta: pide algo «más tarde» o «más temprano» que lo ofrecido. No
+     * se recuerdan para las ofertas siguientes (si después pide el sábado o la mañana, no tienen nada que ver).
+     */
+    offerOnlyTimes?: string[];
   };
   /** clarify_slot: lead de otro país; “a las 11” puede ser la hora del negocio o la suya. Se le pregunta cuál. */
   ambiguousTime?: string;
@@ -205,7 +210,11 @@ function slotQueryFor(
   // Lo que ya descartó antes en esta búsqueda (sin esto, tras dos “ninguna” volvería la primera oferta).
   const excluded = new Set<string>((state.rejectedDates ?? []).filter((d) => d >= today));
   const excludedTimes = new Set<string>((state.rejectedTimes ?? []).filter((t) => !/^\d{4}-/.test(t) || t.slice(0, 10) >= today));
+  // Lo que pide ahora pesa más que los límites que puso antes: fuera los que lo contradicen (“a partir de las 18” y
+  // ahora “¿el lunes a las 10?”; “no puedo por las mañanas” y ahora “mejor por la mañana”).
+  for (const t of excludedTimes) if (analysis && contradictsRequest(t, analysis)) excludedTimes.delete(t);
   for (const t of analysis?.rejectedTimes ?? []) excludedTimes.add(t);
+  const offerOnly = offerRelativeBounds(analysis?.rejectedTimes ?? [], state, tz);
   if (analysis?.excludedDate) excluded.add(analysis.excludedDate);
   // Rechaza la oferta sin decir qué día (“ninguna me va bien”): fuera los días ofrecidos. Si solo rechaza una hora
   // (“a las 10 no puedo”), se descarta esa hora, no el día entero.
@@ -217,7 +226,9 @@ function slotQueryFor(
     if (analysis.preferredDate) excludedTimes.delete(`${analysis.preferredDate} ${analysis.preferredTime}`);
   }
   // “No puedo antes de las 18:00”: se le ofrecen primero los huecos más cercanos a esa hora (los anteriores, nunca).
-  const notBefore = [...excludedTimes].filter((t) => t.startsWith('<')).map((t) => t.slice(1)).sort().pop();
+  // “¿No tienes nada más tarde?”: los más cercanos al horario más tardío de la oferta.
+  const lowerBounds = (list: Iterable<string>) => [...list].map((t) => parseExcludedTime(t)).filter((p) => p?.kind === 'before' && !p.zone).map((p) => p!.time);
+  const notBefore = (offerOnly.size ? lowerBounds(offerOnly) : lowerBounds([...excludedTimes].filter((t) => t.startsWith('<')))).sort().pop();
   const time = analysis?.preferredTime ?? notBefore;
   // Con un lead de otro país, “a las 10” puede ser su hora: no se busca por ella, salvo que ya se sepa de qué zona es
   // (“las 10 de México”, o “la mía” al preguntárselo: el análisis la pasa a la hora del negocio).
@@ -230,8 +241,53 @@ function slotQueryFor(
     partOfDay,
     ...(excluded.size ? { excludeDates: [...excluded].sort() } : {}),
     ...(excludedTimes.size ? { excludeTimes: [...excludedTimes].sort() } : {}),
+    ...(offerOnly.size ? { offerOnlyTimes: [...offerOnly].sort() } : {}),
     ...(time && !unknownZone ? { time } : {}),
   };
+}
+
+/** Franjas con los mismos cortes que la agenda: [desde, hasta). */
+const PART_RANGES = { morning: ['00:00', '14:00'], afternoon: ['14:00', '19:00'], evening: ['19:00', '24:00'] } as const;
+
+/**
+ * ¿Un límite que puso antes deja fuera lo que pide ahora? La hora que pide (“a partir de las 18” y ahora “a las 10”) o
+ * la franja entera (“¿nada más tarde?” y ahora “mejor por la mañana”). Un límite de un día concreto solo cuenta si pide
+ * ese día; uno en la hora de otra zona no se toca.
+ */
+function contradictsRequest(entry: string, analysis: LeadAnalysis): boolean {
+  const p = parseExcludedTime(entry);
+  if (!p || p.zone || (p.date && p.date !== analysis.preferredDate)) return false;
+  const excludes = (time: string) =>
+    p.kind === 'before' ? time < p.time : p.kind === 'after' ? time > p.time : p.kind === 'range' ? time >= p.time && time < p.until! : time === p.time;
+  if (analysis.preferredTime && excludes(analysis.preferredTime)) return true;
+  if (!analysis.preferredPartOfDay) return false;
+  const [from, until] = PART_RANGES[analysis.preferredPartOfDay];
+  if (p.kind === 'before') return until <= p.time;
+  if (p.kind === 'after') return from > p.time;
+  return p.kind === 'range' && p.time <= from && p.until! >= until;
+}
+
+/**
+ * Límites que salen de pedir algo «más tarde» o «más temprano» que la última oferta (“¿no tienes nada más tarde?” →
+ * “<16:31”, “2027-01-11 <16:31”): un minuto después (o antes) de un horario ofrecido. Nadie dice “no puedo antes de las
+ * 16:31”: son relativos a esa oferta y solo valen para ella.
+ */
+function offerRelativeBounds(rejected: string[], state: SetterState, tz: string): Set<string> {
+  const minutes = new Set(
+    (state.lastOfferIds ?? [])
+      .map((id) => (state.offeredSlots ?? []).find((s) => s.id === id))
+      .filter((s): s is NonNullable<typeof s> => Boolean(s))
+      .map((s) => DateTime.fromISO(s.start).setZone(tz))
+      .map((d) => d.hour * 60 + d.minute),
+  );
+  const out = new Set<string>();
+  for (const t of rejected) {
+    const p = parseExcludedTime(t);
+    if (!p || p.zone || (p.kind !== 'before' && p.kind !== 'after')) continue;
+    const [h, m] = p.time.split(':').map(Number);
+    if (minutes.has(h * 60 + m + (p.kind === 'before' ? -1 : 1))) out.add(t);
+  }
+  return out;
 }
 
 /**

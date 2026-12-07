@@ -8,11 +8,14 @@ import { HANDOFF_REASONS } from '../../lib/domain.js';
 import { AppError, errorMessage } from '../../lib/errors.js';
 import { humanSlotLabel } from '../../lib/time.js';
 import { bookAppointment, cancelAppointment, getOfferableSlots, rescheduleAppointment, type Appointment } from '../../calendar/calendar.service.js';
-import { isExcludedTimeEntry, slotStartFromId } from '../../calendar/availability.js';
+import { isExcludedTimeEntry, partOfDay as partOfDayOf, slotStartFromId } from '../../calendar/availability.js';
 import { updateConversationState } from '../../crm/conversations.service.js';
 import { applyPipelineEvent } from '../../crm/leads.service.js';
 import type { ToolDefinition } from '../providers/types.js';
 import type { BusinessContext, ConversationRow, LeadContext } from '../context/context.js';
+
+/** Franja del día en palabras (“por la mañana”). */
+export const PART_ES: Record<string, string> = { morning: 'por la mañana', afternoon: 'por la tarde', evening: 'por la noche' };
 
 export interface ToolRunRecord {
   name: string;
@@ -235,9 +238,18 @@ export class SetterToolbox {
         const nearTime = nearRaw && /^\d{1,2}:\d{2}$/.test(nearRaw) ? nearRaw : undefined;
         let { offered } = await getOfferableSlots(business.id, lead, { date, partOfDay, count: 2, ...shift, excludeDates, excludeTimes, nearTime });
         let note: string | undefined;
+        // Franjas en las que ese día sí quedan huecos, pero a horas que el lead ha dicho que no puede.
+        let dayFreeParts: string[] = [];
         if (offered.length === 0 && date) {
+          // ¿El día está completo o solo quedan huecos a horas que ha descartado? Decirle que no hay huecos sería falso.
+          if (excludeTimes.length) {
+            const blocked = await getOfferableSlots(business.id, lead, { date, count: 5, ...shift, excludeDates });
+            dayFreeParts = [...new Set(blocked.offered.map((s) => partOfDayOf(new Date(s.start), blocked.timezone)))];
+          }
           ({ offered } = await getOfferableSlots(business.id, lead, { partOfDay, count: 2, ...shift, excludeDates, excludeTimes, nearTime }));
-          note = 'No hay huecos ese día; estas son las alternativas más cercanas.';
+          note = dayFreeParts.length
+            ? `Ese día solo quedan huecos ${dayFreeParts.map((p) => PART_ES[p]).join(' y ')}, a horas que el lead ha dicho que no puede: díselo (no le digas que ese día no hay huecos). Estas son las alternativas más cercanas.`
+            : 'No hay huecos ese día; estas son las alternativas más cercanas.';
         }
         if (offered.length === 0) return { slots: [], note: 'No hay huecos libres en los próximos días. Dile que lo revisas con el entrenador y que le escribís con opciones; no inventes horarios.' };
         this.offeredThisTurn.push(...offered);
@@ -253,6 +265,7 @@ export class SetterToolbox {
         return {
           slots: offered.map((s) => ({ slot_id: s.id, label: s.label, ...(s.bookingUrl ? { booking_url: s.bookingUrl } : {}) })),
           ...(note ? { note } : {}),
+          ...(dayFreeParts.length ? { day_free_parts: dayFreeParts } : {}),
           ...(this.biz.calendarProvider === 'calendly' ? { how_to_book: 'Cuando elija, llama a book_call y envíale el enlace de reserva que devuelva.' } : {}),
         };
       }
