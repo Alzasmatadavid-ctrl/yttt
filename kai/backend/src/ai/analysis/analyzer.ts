@@ -1018,7 +1018,7 @@ export function analyzeHeuristically(input: AnalysisInput): LeadAnalysis {
   const boundMatches = [...nRej.matchAll(RX_BOUND_REJECTED)];
   const nNoBounds = boundMatches.length ? nRej.replace(RX_BOUND_REJECTED, ' ') : nRej;
   const timeMatches = [...nNoBounds.matchAll(RX_TIME_REJECTED)];
-  const timeRejections = timeMatches.filter((m) => aboutTheCall(nNoBounds, m)).map((m) => m[0]);
+  const timeRejections = timeMatches.map((m) => m[0]);
   const nNoTimes = timeMatches.length ? nNoBounds.replace(RX_TIME_REJECTED, ' ') : nNoBounds;
   // Desde qué hora puede (“a partir de las 18”) o, si sigue una ocupación (“a partir de las 6 estoy con los niños”,
   // “a partir de las 7 entro a trabajar”), desde qué hora NO puede.
