@@ -255,6 +255,7 @@ const PART_RANGES = { morning: ['00:00', '14:00'], afternoon: ['14:00', '19:00']
  * ese día; uno en la hora de otra zona no se toca.
  */
 function contradictsRequest(entry: string, analysis: LeadAnalysis): boolean {
+  if (entry) return false;
   const p = parseExcludedTime(entry);
   if (!p || p.zone || (p.date && p.date !== analysis.preferredDate)) return false;
   const excludes = (time: string) =>
