@@ -84,7 +84,7 @@ export interface Directive {
   askZoneOnly?: boolean;
   /** handle_objection: la misma objeción por tercera vez. No se insiste: se respeta y no se vuelve a proponer la llamada. */
   closesObjection?: boolean;
-  /** offer_slots/reschedule: acaba de rechazar los horarios ofrecidos (“el lunes no puedo”): nada de “Genial” ni “Perfecto”. */
+  /** offer_slots/reschedule: acaba de rechazar los horarios ofrecidos (“el lunes no puedo”); clarify_slot: dice que a otra hora no puede. Nada de “Genial” ni “Perfecto”. */
   afterRejection?: boolean;
   /** post_booking: desiste de mover la llamada o confirma la que tiene; sigue en pie y no se le ofrecen más horarios. */
   keepsBooking?: boolean;
@@ -327,6 +327,7 @@ function clarifyDirective(
   now: Date,
   leadPhone?: string | null,
   ambiguousTime?: string | null,
+  busyAt: string[] = [],
 ): Directive {
   // Etiquetas recalculadas ahora: “mañana” de ayer es “hoy”. Con un lead de otro país, con su hora también.
   const offered = slots.map((s) => `“${humanSlotLabel(s.start, timezone, now, { leadPhone })}”`).join(' o ');
@@ -342,9 +343,15 @@ function clarifyDirective(
       answerQuestionFirst,
     };
   }
+  // Acaba de decir que a cierta hora no puede («a las 16 tengo dentista»), fuera de lo ofrecido: se le contesta a eso,
+  // sin un «¡Perfecto!» que suene a que le parece bien, y se siguen los horarios que tiene delante.
+  const busy = busyAt.length
+    ? ` Acaba de decirte que a esa hora (${busyAt.join(', ')}) no puede: reconócelo en pocas palabras, sin «Genial» ni «Perfecto», y nunca le ofrezcas esa hora.`
+    : '';
   return {
     kind: 'clarify_slot',
-    instruction: `Ya le ofreciste estos horarios: ${offered}. No vuelvas a consultar la agenda: pregúntale de forma natural (y distinta a tu mensaje anterior) cuál le viene mejor, o si prefiere otro día.`,
+    ...(busyAt.length ? { afterRejection: true } : {}),
+    instruction: `Ya le ofreciste estos horarios: ${offered}. No vuelvas a consultar la agenda: pregúntale de forma natural (y distinta a tu mensaje anterior) cuál le viene mejor, o si prefiere otro día.${busy}`,
     answerQuestionFirst,
   };
 }
@@ -581,8 +588,11 @@ export function decideDirective(input: StrategyInput): Directive {
       answerQuestionFirst,
     };
   }
-  if ((flags?.wantsCall || rejectsOffer || asksOtherSlot) && !flags?.declinesCall) {
-    if (offer.length && !newPreference && !rejectsOffer) return clarifyDirective(offer, biz.business.timezone, answerQuestionFirst, now, leadPhone);
+  // Con horarios recién ofrecidos, decir que a otra hora no puede («Uf, a las 16 tengo dentista») sigue siendo hablar de
+  // la llamada: no es momento de cambiar de tema con otra pregunta, sino de seguir con los horarios que tiene delante.
+  const busyAt = offer.length > 0 && !callDeclined && !newPreference && !rejectsOffer ? (analysis?.rejectedTimes ?? []) : [];
+  if ((flags?.wantsCall || rejectsOffer || asksOtherSlot || busyAt.length) && !flags?.declinesCall) {
+    if (offer.length && !newPreference && !rejectsOffer) return clarifyDirective(offer, biz.business.timezone, answerQuestionFirst, now, leadPhone, null, busyAt);
     const slotQuery = slotQueryFor(analysis, rejectsOffer ? offer : [], tz, foreignLead, state, now);
     return {
       kind: 'offer_slots',

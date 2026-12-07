@@ -845,8 +845,8 @@ export class RuleBasedSetterAgent implements SetterAgent {
           break;
         }
         const options = joinLabels(labels);
-        // Si duda, dice que no o que no puede algún día, nada de “¡Genial!”.
-        const variants = leadCantMake
+        // Si duda, dice que no o que no puede algún día (o a alguna hora, p. ej. «a las 16 tengo dentista»), nada de “¡Genial!”.
+        const variants = leadCantMake || directive.afterRejection
           ? [`Sin problema. Dime si te encaja ${options} o si prefieres que miremos otro día.`, `Vale, sin prisa. Cuando lo mires, dime si te va ${options} o prefieres otro día.`]
           : [
               `¡Genial! Entonces, ¿te va mejor ${options}?`,
