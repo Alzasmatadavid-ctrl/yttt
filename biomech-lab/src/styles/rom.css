@@ -1,0 +1,51 @@
+/* Dock del recorrido (ROM) */
+.rom-dock { display: flex; flex-direction: column; gap: 4px; padding: 6px 12px 8px; min-width: 0; }
+.rom-dock.open { height: 262px; }
+.rom-row { display: flex; align-items: center; gap: 8px; min-width: 0; flex: none; }
+.rom-end { font-size: 12px; color: var(--ink-3); white-space: nowrap; max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.rom-slider { flex: 1 1 120px; min-width: 80px; accent-color: var(--sel); height: 24px; }
+.rom-readout { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; min-width: 150px; text-align: right; }
+.rom-readout b { color: var(--ink); font-weight: 600; font-size: 13px; }
+.rom-speed { width: 76px; flex: none; }
+.rom-toggle svg { transform: rotate(90deg); transition: transform 0.15s; }
+.rom-toggle.is-open svg { transform: rotate(-90deg); }
+.rom-note { margin: 0; padding: 0 4px 2px; font-size: 12px; color: var(--ink-3); }
+
+.rom-chips { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; flex: none; }
+.rom-chip { height: 26px; padding: 0 10px; border-radius: 13px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink-2); font-size: 12px; white-space: nowrap; }
+.rom-chip:hover { background: var(--hover); color: var(--ink); }
+.rom-chip[aria-pressed='true'] { background: var(--sel); border-color: var(--sel); color: var(--sel-ink); }
+.rom-help { font-size: 12px; color: var(--ink-3); margin-left: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 200px; }
+
+.rom-body { display: flex; gap: 14px; flex: 1 1 0; min-height: 0; }
+.rom-chart { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.rom-chart-box { position: relative; flex: 1 1 0; min-height: 0; min-width: 0; }
+.rom-svg { display: block; overflow: visible; font-variant-numeric: tabular-nums; }
+.rom-svg:focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; border-radius: 4px; }
+.rom-tick { font-size: 11px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.rom-axis-label { font-size: 11px; fill: var(--ink-3); }
+.rom-band-title { font-size: 11px; fill: var(--ink-3); }
+.rom-band-text { font-size: 11px; fill: var(--ink-2); pointer-events: none; }
+.rom-mark { font-size: 11px; fill: var(--ink-2); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--panel); stroke-width: 3px; stroke-linejoin: round; }
+.rom-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 12px; color: var(--ink-3); }
+
+.rom-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0 0 2px 52px; list-style: none; flex: none; font-size: 12px; color: var(--ink-2); }
+.rom-legend li { display: inline-flex; align-items: center; gap: 6px; }
+
+.rom-tip { position: absolute; z-index: 5; pointer-events: none; padding: 6px 9px; border-radius: var(--r-sm); background: var(--panel); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; max-width: 280px; }
+.rom-tip-x { font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+.rom-tip-row { display: flex; align-items: center; gap: 6px; line-height: 1.5; white-space: nowrap; }
+.rom-tip-row b { color: var(--ink); font-weight: 600; }
+
+.rom-stats { flex: none; width: 190px; margin: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; font-variant-numeric: tabular-nums; padding-left: 12px; border-left: 1px solid var(--line); }
+.rom-stats dt { font-size: 11.5px; color: var(--ink-3); }
+.rom-stats dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
+.rom-stats dd.rom-stat-at { font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
+
+@media (max-width: 760px) {
+  .rom-dock.open { height: 360px; }
+  .rom-body { flex-direction: column; }
+  .rom-stats { width: auto; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; border-left: 0; padding-left: 0; order: -1; max-height: 70px; }
+  .rom-readout { min-width: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .rom-toggle svg { transition: none; } }

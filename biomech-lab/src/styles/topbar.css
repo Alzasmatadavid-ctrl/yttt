@@ -1,0 +1,33 @@
+/* Barra superior: pestañas, menús desplegables y adaptación a pantallas estrechas */
+.scn-tab { cursor: pointer; font: inherit; user-select: none; }
+.scn-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.scn-tab .tab-close { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: -4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ink-3); }
+.scn-tab .tab-close:hover { background: var(--press); color: var(--ink); }
+.scn-tab .tab-close svg { width: 12px; height: 12px; }
+.scn-rename { height: 26px; width: 150px; padding: 0 6px; border: 1px solid var(--focus); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; font-weight: 600; }
+.scn-rename:focus { outline: none; }
+
+.menu-wrap { position: relative; display: inline-flex; }
+.menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 70; min-width: 250px; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel); box-shadow: var(--shadow); display: grid; }
+.menu.right { left: auto; right: 0; }
+.menu-item { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); text-align: left; font: inherit; white-space: nowrap; cursor: pointer; }
+.menu-item:hover, .menu-item:focus-visible { background: var(--hover); outline: none; }
+.menu-item svg { width: 16px; height: 16px; color: var(--ink-2); flex: none; }
+.menu-item.danger { color: var(--err); }
+.menu-item.danger svg { color: var(--err); }
+.menu-sep { height: 1px; margin: 4px 2px; background: var(--line); }
+
+.tb-btn svg { width: 16px; height: 16px; }
+
+@media (max-width: 1280px) {
+  .tb-label { display: none; }
+  .tb-btn { padding: 0 9px; }
+}
+@media (max-width: 900px) {
+  .brand span { display: none; }
+  .brand b { font-size: 13px; }
+}
+@media (max-width: 720px) {
+  .brand { display: none; }
+  .scn-tabs { max-width: 34vw; }
+}

@@ -1,0 +1,33 @@
+/* Diálogos: unidades, ayuda, calculadora 3D, antropometría, comparación, confirmación, copia. */
+.dlg-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dlg-preset { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }
+.dlg-preset:hover { background: var(--panel-2); }
+.dlg-preset[aria-pressed='true'] { border-color: var(--sel); box-shadow: 0 0 0 1px var(--sel); background: var(--panel-2); }
+.dlg-preview { padding: 8px 10px; border-radius: var(--r-sm); background: var(--panel-2); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
+.help-swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; }
+.help-sw { display: flex; align-items: center; gap: 10px; }
+.help-chip { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 44px; height: 24px; border-radius: 5px; background: var(--cv-bg); flex: none; }
+.help-chip i { display: block; width: 28px; height: 0; border-top: 2.5px solid currentColor; }
+.help-chip i.dashed { border-top-style: dashed; }
+.help-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; line-height: 1.5; }
+kbd { display: inline-block; min-width: 20px; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; background: var(--panel-2); font: 600 12px var(--font); text-align: center; }
+
+.c3-force { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.c3-force-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.c3-res { display: grid; gap: 8px; padding-top: 4px; }
+
+.cmp-list { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.cmp-chart { position: relative; }
+.cmp-chart svg { display: block; width: 100%; height: auto; touch-action: none; }
+.cmp-tip { position: absolute; top: 8px; z-index: 2; display: grid; gap: 3px; padding: 7px 9px; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--line-strong); box-shadow: var(--shadow); pointer-events: none; font-size: 12.5px; white-space: nowrap; }
+.cmp-tip-row { display: flex; align-items: center; gap: 8px; }
+.cmp-tip-row b { font-variant-numeric: tabular-nums; min-width: 78px; text-align: right; font-weight: 650; }
+.cmp-tip-head { color: var(--ink-3); font-size: 12px; }
+.cmp-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+.cmp-legend .keyline { height: 2px; width: 18px; }
+.cmp-table-wrap { overflow-x: auto; }
+.cmp-table td { vertical-align: middle; }
+
+.copy-text { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 220px; white-space: pre; }

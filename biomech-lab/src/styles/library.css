@@ -1,0 +1,35 @@
+.lib { display: grid; gap: 10px; min-width: 0; }
+.lib-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lib-tab { height: 34px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--ink-2); font-weight: 550; display: inline-flex; align-items: center; gap: 6px; }
+.lib-tab:hover { color: var(--ink); }
+.lib-tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); }
+.lib-count { font-size: 11.5px; padding: 1px 6px; border-radius: 10px; background: var(--panel-3); color: var(--ink-2); }
+.lib-plane-note { margin: 0; }
+.lib-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; min-width: 0; }
+.lib-card { display: grid; gap: 5px; align-content: start; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--panel-2); color: var(--ink); min-width: 0; }
+.lib-card:hover { border-color: var(--ink-3); }
+.lib-card[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.lib-card-cap { overflow: hidden; border-radius: 8px; line-height: 0; }
+.lib-card-cap svg { width: 100%; height: auto; }
+.lib-card-name { font-weight: 650; }
+.lib-card-sub { font-size: 12px; color: var(--ink-3); }
+.lib-card-cam { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.lib-detail { display: grid; gap: 12px; min-width: 0; }
+.lib-title { margin: 0; font-size: 16px; }
+.lib-capture-wrap { width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; line-height: 0; }
+.lib-camera { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.lib-camera-text { flex: 1 1 180px; min-width: 0; display: grid; gap: 6px; }
+.lib-tips { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.lib-muscles-row { display: grid; gap: 4px; margin-top: 6px; }
+.lib-muscles-title { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.lib .chips { list-style: none; margin: 0; padding: 0; }
+.lib-param { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.lib-help { font-size: 11.5px; margin: 0; color: var(--ink-3); }
+.lib-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lib-file { position: relative; cursor: pointer; overflow: hidden; }
+.lib-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.lib-file:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .lib-body { grid-template-columns: minmax(0, 1fr); }
+}
