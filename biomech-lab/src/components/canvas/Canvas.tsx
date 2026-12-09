@@ -22,7 +22,7 @@ import { useModel } from '../../state/model';
 import { useActiveScenario, useStore, type LayerKey, type Selection, type SelKind } from '../../state/store';
 import { addForce, addNode, addSegment, bakePose, modelBounds, nearestNode, nextName, poseDiffers, rotateSubtree } from '../../state/ops';
 import { Icon } from '../icons';
-import { C, Grid, Label, ModelDrawing, Rulers, gridSteps, guidesOf, internalArrowCap, toS, toW, type Xf } from './drawing';
+import { C, Grid, Label, ModelDrawing, Rulers, TOUCH_HIT, gridSteps, guidesOf, internalArrowCap, toS, toW, useCoarsePointer, type Xf } from './drawing';
 import { MediaLayer } from './MediaLayer';
 import { canvasRegistry } from './registry';
 
@@ -122,6 +122,8 @@ export function Canvas() {
   const fitRequest = useStore((s) => s.fitRequest);
   const playing = useStore((s) => s.playing);
   const sideOpen = useStore((s) => s.sideOpen);
+  // Con el dedo, los imanes a los puntos y el umbral de arrastre crecen.
+  const T = useCoarsePointer() ? TOUCH_HIT : 1;
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -356,7 +358,7 @@ export function Canvas() {
       const t = snap ? Math.round(seg.t * 20) / 20 : seg.t;
       return { attach: { kind: 'segment', segmentId: seg.id, t }, p: lerp(posOf(s.a)!, posOf(s.b)!, t) };
     }
-    const nid = nearestNode(sc, pose.pos, w, 10 / xf.zoom);
+    const nid = nearestNode(sc, pose.pos, w, (10 * T) / xf.zoom);
     if (nid) return { attach: { kind: 'node', nodeId: nid }, p: posOf(nid)! };
     const q = snapPt(w);
     return { attach: { kind: 'free', x: q[0], y: q[1] }, p: q };
@@ -547,7 +549,7 @@ export function Canvas() {
         return;
       }
       case 'forceShaft': {
-        const nid = nearestNode(sc, pose.pos, w, 12 / xf.zoom);
+        const nid = nearestNode(sc, pose.pos, w, (12 * T) / xf.zoom);
         let attach: ForceAttachment | null = null;
         if (nid) attach = { kind: 'node', nodeId: nid };
         else {
@@ -841,7 +843,7 @@ export function Canvas() {
       return;
     }
     if (d.kind === 'press') {
-      if (dist(s, d.s0) < DRAG_PX) return;
+      if (dist(s, d.s0) < (e.pointerType === 'touch' ? 2 * DRAG_PX : DRAG_PX)) return;
       if (tool !== 'select') {
         // Con las herramientas de creación, arrastrar el fondo desplaza la vista.
         drag.current = d.target?.kind === 'force' && d.target.part === 'head' ? startDrag(d) : { kind: 'pan', s0: d.s0, view0: view! };

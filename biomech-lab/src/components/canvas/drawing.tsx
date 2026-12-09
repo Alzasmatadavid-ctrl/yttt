@@ -7,7 +7,7 @@
  * brazos de momento amarillo, ejes articulares verde, líneas de acción morado,
  * referencias blanco.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { Id, Scenario } from '../../core/model';
 import { CAMERA_INFO } from '../../core/model';
 import type { Kinematics } from '../../core/kinematics';
@@ -218,8 +218,26 @@ export function guidesOf(sc: Scenario, pos: Map<Id, V2>): { c: V2; angle: number
   return { c: j ?? [0, 0], angle: Math.PI / 2 };
 }
 
+/** Puntero grueso (dedo): las zonas de pulsación del lienzo crecen. */
+export function useCoarsePointer(): boolean {
+  const query = '(pointer: coarse)';
+  const [coarse, setCoarse] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return;
+    const on = () => setCoarse(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return coarse;
+}
+
+/** Factor de tamaño de las zonas de pulsación con el dedo. */
+export const TOUCH_HIT = 1.8;
+
 export function ModelDrawing(props: DrawProps) {
   const { sc, xf, pos, resolved, ja, km, fmt, layers, selection, hover, picks, interactive, compact, reserved } = props;
+  const T = useCoarsePointer() ? TOUCH_HIT : 1;
   const S = (p: V2) => toS(xf, p);
   const P = (id: Id): V2 | null => {
     const p = pos.get(id);
@@ -279,6 +297,8 @@ export function ModelDrawing(props: DrawProps) {
       const rh = add(c, scale(p, 72));
       hits.push(
         <g key="gd">
+          {T > 1 && <circle cx={c[0]} cy={c[1]} r={10 * T} fill="transparent" data-kind="guides" data-id="guides" data-part="center" />}
+          {T > 1 && <circle cx={rh[0]} cy={rh[1]} r={10 * T} fill="transparent" data-kind="guides" data-id="guides" data-part="rotate" />}
           <rect x={c[0] - 6} y={c[1] - 6} width={12} height={12} fill={C.bg} stroke={C.plane} strokeWidth={1.5} data-kind="guides" data-id="guides" data-part="center" style={{ cursor: 'move' }} />
           <circle cx={rh[0]} cy={rh[1]} r={6} fill={C.bg} stroke={C.plane} strokeWidth={1.5} data-kind="guides" data-id="guides" data-part="rotate" style={{ cursor: 'alias' }} />
         </g>,
@@ -325,10 +345,12 @@ export function ModelDrawing(props: DrawProps) {
         req(`refl-${r.id}`, r.name, C.ink2, 7, [{ x: m[0] + 4, y: m[1] - 9, anchor: 'start' }, { x: m[0] + 4, y: m[1] + 11, anchor: 'start' }], 11);
       }
       if (interactive) {
-        hits.push(<line key={`refhit-${r.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14} data-kind="ref" data-id={r.id} data-part="line" style={{ cursor: 'move' }} />);
+        hits.push(<line key={`refhit-${r.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14 * T} data-kind="ref" data-id={r.id} data-part="line" style={{ cursor: 'move' }} />);
         if (sel)
-          for (const [k, p] of [['p1', a], ['p2', b]] as const)
+          for (const [k, p] of [['p1', a], ['p2', b]] as const) {
+            if (T > 1) hits.push(<circle key={`refpt-t-${r.id}-${k}`} cx={p[0]} cy={p[1]} r={10 * T} fill="transparent" data-kind="ref" data-id={r.id} data-part={k} />);
             hits.push(<circle key={`refpt-${r.id}-${k}`} cx={p[0]} cy={p[1]} r={6} fill={C.bg} stroke={C.ref} strokeWidth={1.5} data-kind="ref" data-id={r.id} data-part={k} style={{ cursor: 'crosshair' }} />);
+          }
       }
     }
   }
@@ -398,13 +420,13 @@ export function ModelDrawing(props: DrawProps) {
           req(`segl-${s.id}`, s.name, C.ink2, 6, [add(m, scale(n, 13)), add(m, scale(n, -13)), add(add(m, scale(u, len(d) * 0.22)), scale(n, 13)), add(add(m, scale(u, -len(d) * 0.22)), scale(n, -13))].map((q) => ({ x: q[0], y: q[1] })), 11);
         }
       }
-      if (interactive) hits.push(<line key={`seghit-${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14} data-kind="segment" data-id={s.id} style={{ cursor: 'move' }} />);
+      if (interactive) hits.push(<line key={`seghit-${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14 * T} data-kind="segment" data-id={s.id} style={{ cursor: 'move' }} />);
     }
   } else if (interactive) {
     for (const s of sc.segments) {
       const a = P(s.a);
       const b = P(s.b);
-      if (a && b) hits.push(<line key={`seghit-${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14} data-kind="segment" data-id={s.id} />);
+      if (a && b) hits.push(<line key={`seghit-${s.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={14 * T} data-kind="segment" data-id={s.id} />);
     }
   }
 
@@ -493,8 +515,8 @@ export function ModelDrawing(props: DrawProps) {
       const lp: V2 = [c[0] + (r + 16) * Math.cos(bis), c[1] - (r + 16) * Math.sin(bis)];
       req(`angl-${m.id}`, fmt.angle(v.value), sel ? C.sel : C.measure, 4, [r + 16, r + 32, -(r + 16)].map((k) => ({ x: c[0] + k * Math.cos(bis), y: c[1] - k * Math.sin(bis) })));
       if (interactive) {
-        hits.push(<path key={`anghit-${m.id}`} d={arcPath(c, r, v.from, v.to)} fill="none" stroke="transparent" strokeWidth={12} data-kind="angle" data-id={m.id} />);
-        hits.push(<circle key={`anghit2-${m.id}`} cx={lp[0]} cy={lp[1]} r={12} fill="transparent" data-kind="angle" data-id={m.id} />);
+        hits.push(<path key={`anghit-${m.id}`} d={arcPath(c, r, v.from, v.to)} fill="none" stroke="transparent" strokeWidth={12 * T} data-kind="angle" data-id={m.id} />);
+        hits.push(<circle key={`anghit2-${m.id}`} cx={lp[0]} cy={lp[1]} r={12 * T} fill="transparent" data-kind="angle" data-id={m.id} />);
       }
     }
     for (const m of sc.distances) {
@@ -521,7 +543,7 @@ export function ModelDrawing(props: DrawProps) {
       const mid: V2 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       const off = n[1] > 0 ? scale(n, -12) : scale(n, 12);
       req(`dstl-${m.id}`, fmt.length(v.value), col, 4, [add(mid, off), sub(mid, off), add(mid, scale(off, 2.2))].map((q) => ({ x: q[0], y: q[1] })));
-      if (interactive) hits.push(<line key={`dsthit-${m.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={12} data-kind="distance" data-id={m.id} />);
+      if (interactive) hits.push(<line key={`dsthit-${m.id}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="transparent" strokeWidth={12 * T} data-kind="distance" data-id={m.id} />);
     }
   }
 
@@ -539,7 +561,7 @@ export function ModelDrawing(props: DrawProps) {
         out.push(<circle key={`f0-${id}`} cx={p[0]} cy={p[1]} r={5} fill="none" stroke={C.force} strokeWidth={1.5} strokeDasharray="2 2" />);
         if (!compact && layers.labels)
           req(`fl-${id}`, `${rf.force.name}: ${bad ? 'sin resolver' : fmt.force(0)}`, C.force, 3, [{ x: p[0] + 9, y: p[1] - 10, anchor: 'start' }, { x: p[0] - 9, y: p[1] - 10, anchor: 'end' }, { x: p[0] + 9, y: p[1] + 12, anchor: 'start' }], 11);
-        if (interactive) hits.push(<circle key={`fhit-${id}`} cx={p[0]} cy={p[1]} r={10} fill="transparent" data-kind="force" data-id={id} data-part="head" />);
+        if (interactive) hits.push(<circle key={`fhit-${id}`} cx={p[0]} cy={p[1]} r={10 * T} fill="transparent" data-kind="force" data-id={id} data-part="head" />);
         continue;
       }
       let v = sdir(scale(rf.dir!, rf.magnitude * sc.forceScale * xf.zoom));
@@ -597,8 +619,8 @@ export function ModelDrawing(props: DrawProps) {
         );
       }
       if (interactive) {
-        hits.push(<line key={`fshit-${id}`} x1={p[0]} y1={p[1]} x2={shaftEnd[0]} y2={shaftEnd[1]} stroke="transparent" strokeWidth={14} data-kind="force" data-id={id} data-part="shaft" style={{ cursor: 'move' }} />);
-        hits.push(<circle key={`fhhit-${id}`} cx={tip[0]} cy={tip[1]} r={11} fill="transparent" data-kind="force" data-id={id} data-part="head" style={{ cursor: 'crosshair' }} />);
+        hits.push(<line key={`fshit-${id}`} x1={p[0]} y1={p[1]} x2={shaftEnd[0]} y2={shaftEnd[1]} stroke="transparent" strokeWidth={14 * T} data-kind="force" data-id={id} data-part="shaft" style={{ cursor: 'move' }} />);
+        hits.push(<circle key={`fhhit-${id}`} cx={tip[0]} cy={tip[1]} r={11 * T} fill="transparent" data-kind="force" data-id={id} data-part="head" style={{ cursor: 'crosshair' }} />);
       }
     }
   }
@@ -652,7 +674,7 @@ export function ModelDrawing(props: DrawProps) {
         isAnalysed ? 650 : 500,
       );
     }
-    if (interactive) hits.push(<circle key={`nhit-${n.id}`} cx={p[0]} cy={p[1]} r={11} fill="transparent" data-kind="node" data-id={n.id} style={{ cursor: 'grab' }} />);
+    if (interactive) hits.push(<circle key={`nhit-${n.id}`} cx={p[0]} cy={p[1]} r={11 * T} fill="transparent" data-kind="node" data-id={n.id} style={{ cursor: 'grab' }} />);
   }
 
   // ───────── momentos externo e interno en la articulación analizada ─────────
