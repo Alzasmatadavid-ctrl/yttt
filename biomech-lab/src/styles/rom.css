@@ -42,10 +42,14 @@
 .rom-stats dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); }
 .rom-stats dd.rom-stat-at { font-size: 11.5px; font-weight: 400; color: var(--ink-3); }
 
-@media (max-width: 760px) {
+@container dock (max-width: 640px) {
   .rom-dock.open { height: 360px; }
-  .rom-body { flex-direction: column; }
-  .rom-stats { width: auto; flex-direction: row; flex-wrap: wrap; gap: 6px 18px; border-left: 0; padding-left: 0; order: -1; max-height: 70px; }
+  .rom-body { flex-direction: column; gap: 6px; }
+  .rom-stats { width: auto; flex: none; flex-direction: row; flex-wrap: nowrap; overflow-x: auto; gap: 6px 18px; border-left: 0; padding-left: 0; order: -1; scrollbar-width: none; }
+  .rom-stats > div { flex: none; }
   .rom-readout { min-width: 0; }
+  .rom-end, .rom-help { display: none; }
+  .rom-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .rom-chips > * { flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { .rom-toggle svg { transition: none; } }

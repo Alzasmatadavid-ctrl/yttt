@@ -674,11 +674,14 @@ export function ModelDrawing(props: DrawProps) {
       const a2 = rotationArc(O, 42, free + sweep / 2, -sweep);
       out.push(<path key="mint" d={a2.path} fill="none" stroke={C.force} strokeWidth={1.75} strokeDasharray="5 4" opacity={0.85} />, <path key="minth" d={a2.head} fill={C.force} opacity={0.85} />);
       if (layers.labels) {
-        const lx = O[0] + 58 * Math.cos(free);
-        const ly = O[1] - 58 * Math.sin(free);
-        const anchor: Anchor = Math.cos(free) > 0.3 ? 'start' : Math.cos(free) < -0.3 ? 'end' : 'middle';
-        req('mextl', `M ext ${fmt.torque(ext)}`, C.force, 0, [{ x: lx, y: ly - 8, anchor }], 11.5, 650);
-        req('mintl', `M int ${fmt.torque(ja.requiredInternal)} · ${tendencyLabel(ja.conv, ja.requiredInternal).toLowerCase()}`, C.ink2, 0, [{ x: lx, y: ly + 8, anchor }], 11);
+        // Posiciones alrededor del arco, empezando por el lado libre; las dos líneas comparten posición.
+        const spots = [0, 0.5, -0.5, 1, -1, 1.6, -1.6, Math.PI].map((d) => {
+          const a = free + d;
+          const anchor: Anchor = Math.cos(a) > 0.3 ? 'start' : Math.cos(a) < -0.3 ? 'end' : 'middle';
+          return { x: O[0] + 58 * Math.cos(a), y: O[1] - 58 * Math.sin(a), anchor };
+        });
+        req('mextl', `M ext ${fmt.torque(ext)}`, C.force, 0, spots.map((p) => ({ ...p, y: p.y - 8 })), 11.5, 650);
+        req('mintl', `M int ${fmt.torque(ja.requiredInternal)} · ${tendencyLabel(ja.conv, ja.requiredInternal).toLowerCase()}`, C.ink2, 0, spots.map((p) => ({ ...p, y: p.y + 8 })), 11);
       }
     }
   }

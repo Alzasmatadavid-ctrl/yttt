@@ -9,7 +9,7 @@
  *   Mayús: lo mueve libremente con todo lo que cuelga de él. Alt: sólo ese punto.
  * - Fuerza: la punta cambia dirección y magnitud; el cuerpo mueve el punto de aplicación.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ForceAttachment, Id, RefLine, Scenario, ViewState } from '../../core/model';
 import { uid } from '../../core/model';
 import type { ResolvedForce } from '../../core/analysis';
@@ -121,6 +121,7 @@ export function Canvas() {
   const snap = useStore((s) => s.snap);
   const fitRequest = useStore((s) => s.fitRequest);
   const playing = useStore((s) => s.playing);
+  const sideOpen = useStore((s) => s.sideOpen);
 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -134,7 +135,19 @@ export function Canvas() {
   const drag = useRef<Drag | null>(null);
   const pointers = useRef(new Map<number, V2>());
   const pinch = useRef<{ d0: number; mid0: V2; view0: ViewState } | null>(null);
-  const lastFit = useRef<{ req: number; id: Id } | null>(null);
+  const lastFit = useRef<{ req: number; id: Id; w: number; h: number; lh: number } | null>(null);
+  const autoView = useRef<ViewState | null>(null);
+  // La barra de capas ocupa más filas en lienzos estrechos: se mide al montarse.
+  const legendRO = useRef<ResizeObserver | null>(null);
+  const [legendH, setLegendH] = useState(60);
+  const legendRef = useCallback((el: HTMLDivElement | null) => {
+    legendRO.current?.disconnect();
+    legendRO.current = null;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setLegendH(el.offsetHeight));
+    ro.observe(el);
+    legendRO.current = ro;
+  }, []);
 
   // Tamaño del lienzo
   useEffect(() => {
@@ -152,11 +165,21 @@ export function Canvas() {
   useEffect(() => {
     if (size.w < 40 || size.h < 40) return;
     const pending = !lastFit.current || lastFit.current.req !== fitRequest;
-    if (view && !pending) return;
-    lastFit.current = { req: fitRequest, id: sc.id };
-    useStore.getState().setView(sc.id, computeFit(sc, rom, pose.pos, resolved, size.w, size.h));
+    // Si el lienzo cambia de tamaño y nadie ha movido la vista automática, se vuelve a encuadrar.
+    const lf = lastFit.current;
+    const stale = !!view && view === autoView.current && (lf?.w !== size.w || lf?.h !== size.h || lf?.lh !== legendH);
+    if (view && !pending && !stale) return;
+    lastFit.current = { req: fitRequest, id: sc.id, w: size.w, h: size.h, lh: legendH };
+    // En pantallas muy estrechas el panel lateral flota sobre el lienzo: el encuadre lo deja libre.
+    const overlay = sideOpen && window.matchMedia('(max-width: 760px)').matches;
+    const top = 30 + legendH + 14;
+    const narrow = size.w < NARROW;
+    const pad = { l: 64, r: 44 + (overlay ? Math.min(368, size.w * 0.5) : 0), t: Math.max(84, top), b: narrow ? 116 : 72 };
+    const fitted = computeFit(sc, rom, pose.pos, resolved, size.w, size.h, pad);
+    autoView.current = fitted;
+    useStore.getState().setView(sc.id, fitted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size.w, size.h, view, fitRequest, sc.id]);
+  }, [size.w, size.h, legendH, view, fitRequest, sc.id]);
 
   // Al cambiar de herramienta o de escenario se descartan las operaciones a medias.
   useEffect(() => {
@@ -1012,7 +1035,7 @@ export function Canvas() {
         onContextMenu={(e) => e.preventDefault()}
       >
         {layers.grid && <Grid xf={xf} />}
-        <ModelDrawing sc={sc} xf={xf} pos={pose.pos} resolved={resolved} ja={ja} km={km} fmt={fmt} layers={layers} selection={selection} hover={hover} picks={allPicks} interactive reserved={[[0, 0, xf.w, 100], [xf.w - 300, xf.h - 52, xf.w, xf.h], [0, xf.h - 52, Math.min(xf.w - 300, 700), xf.h]]} />
+        <ModelDrawing sc={sc} xf={xf} pos={pose.pos} resolved={resolved} ja={ja} km={km} fmt={fmt} layers={layers} selection={selection} hover={hover} picks={allPicks} interactive reserved={reservedZones(xf.w, xf.h, legendH, layers.rulers, !!hint && !playing)} />
         <g pointerEvents="none">{preview}</g>
         {layers.rulers && (
           <g pointerEvents="none">
@@ -1021,7 +1044,7 @@ export function Canvas() {
         )}
       </svg>
 
-      <div className="legend-bar" role="toolbar" aria-label="Capas">
+      <div className="legend-bar" role="toolbar" aria-label="Capas" ref={legendRef}>
         {LEGEND.map((l) => (
           <button key={l.key} aria-pressed={layers[l.key]} onClick={() => st().toggleLayer(l.key)} title={`Mostrar u ocultar: ${l.label.toLowerCase()}`}>
             <span className="swatch" style={{ background: l.color }} />
@@ -1108,4 +1131,20 @@ function straighten(a: V2, b: V2, snap: boolean): V2 {
   const near = Math.round(ang / stepA) * stepA;
   if (snap || Math.abs(wrapPi(ang - near)) < rad(4)) return add(a, scale(fromAngle(near), L));
   return b;
+}
+
+/** Ancho de lienzo por debajo del cual la barra de ayuda pasa encima de los controles de vista (ver app.css). */
+const NARROW = 700;
+
+/** Zonas de pantalla tapadas por la interfaz flotante, que las etiquetas del modelo evitan. */
+function reservedZones(w: number, h: number, legendH: number, rulers: boolean, hint: boolean): [number, number, number, number][] {
+  const zones: [number, number, number, number][] = [[0, 0, w, 30 + legendH + 6]];
+  if (rulers) zones.push([0, 0, 24, h]);
+  if (w < NARROW) {
+    zones.push([0, h - (hint ? 110 : 52), w, h]);
+  } else {
+    zones.push([w - 300, h - 52, w, h]);
+    if (hint) zones.push([0, h - 52, Math.min(w - 300, 700), h]);
+  }
+  return zones;
 }
