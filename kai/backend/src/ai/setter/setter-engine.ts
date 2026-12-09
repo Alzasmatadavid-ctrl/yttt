@@ -592,7 +592,12 @@ export async function runSetterReply(businessId: string, conversationId: string,
   }
   await updateConversationState(businessId, conversationId, statePatch);
 
-  if (toolbox.records.some((r) => r.name === 'get_available_slots' && r.ok && Array.isArray((r.result as { slots?: unknown[] }).slots) && (r.result as { slots: unknown[] }).slots.length === 0)) {
+  // Solo si la agenda está de verdad vacía: sin huecos por lo que el lead ha descartado («¿nada más tarde?») no lo está.
+  const agendaEmpty = (r: (typeof toolbox.records)[number]) => {
+    const res = r.result as { slots?: unknown[]; narrowed?: boolean } | undefined;
+    return r.name === 'get_available_slots' && r.ok && Array.isArray(res?.slots) && res.slots.length === 0 && !res.narrowed;
+  };
+  if (toolbox.records.some(agendaEmpty)) {
     await createAlert({
       businessId,
       type: 'no_availability',

@@ -251,7 +251,19 @@ export class SetterToolbox {
             ? `Ese día solo quedan huecos ${dayFreeParts.map((p) => PART_ES[p]).join(' y ')}, a horas que el lead ha dicho que no puede: díselo (no le digas que ese día no hay huecos). Estas son las alternativas más cercanas.`
             : 'No hay huecos ese día; estas son las alternativas más cercanas.';
         }
-        if (offered.length === 0) return { slots: [], note: 'No hay huecos libres en los próximos días. Dile que lo revisas con el entrenador y que le escribís con opciones; no inventes horarios.' };
+        if (offered.length === 0) {
+          // Si no queda nada solo por lo que ha descartado o pedido (días, horas, «más tarde»), la agenda no está vacía:
+          // se le dice y se le pregunta por otro día u otra hora, sin avisar al entrenador de que no hay huecos.
+          const narrowed = excludeDates.length > 0 || excludeTimes.length > 0 || Boolean(shift.after || shift.before);
+          if (narrowed && (await getOfferableSlots(business.id, lead, { count: 1 })).offered.length > 0) {
+            return {
+              slots: [],
+              narrowed: true,
+              note: 'No quedan huecos que encajen con lo que ha pedido o descartado el lead, pero la agenda sí tiene otros horarios. Díselo con naturalidad y pregúntale si le vendría bien otro día u otra hora; no le digas que la agenda está llena y no inventes horarios.',
+            };
+          }
+          return { slots: [], note: 'No hay huecos libres en los próximos días. Dile que lo revisas con el entrenador y que le escribís con opciones; no inventes horarios.' };
+        }
         this.offeredThisTurn.push(...offered);
         const merged = [...this.offeredAll.filter((s) => !offered.some((o) => o.id === s.id)), ...offered].slice(-8);
         this.offeredAll = merged;

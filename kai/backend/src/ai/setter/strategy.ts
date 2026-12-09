@@ -307,15 +307,16 @@ function exclusionNote(query: NonNullable<Directive['slotQuery']>, rejected: boo
   const parts: string[] = [];
   if (rejected) parts.push('Acaba de decirte que los horarios que le ofreciste no le van: no empieces con “Genial” ni “Perfecto” (mejor algo como “Sin problema”) y no le repitas esos horarios.');
   if (days.length) parts.push(`No le ofrezcas horarios del ${days.join(' ni del ')}: ha dicho que ese día no puede (o ya los descartó).`);
-  const times = (query.excludeTimes ?? []).map((t) =>
-    t.startsWith('<')
-      ? `antes de las ${t.slice(1)}`
-      : t.startsWith('>')
-        ? `después de las ${t.slice(1)}`
-        : /^\d{4}-/.test(t)
-          ? `el ${DateTime.fromISO(t.slice(0, 10), { zone: tz }).setLocale('es').toFormat('cccc d')} a las ${t.slice(11)}`
-          : `a las ${t}`,
-  );
+  const times = (query.excludeTimes ?? []).flatMap((t) => {
+    const p = parseExcludedTime(t);
+    if (!p) return [];
+    // En palabras: “entre las 14:00 y las 19:00”, nunca “a las 14:00-19:00” ni con la zona horaria pegada.
+    const span =
+      p.kind === 'before' ? `antes de las ${p.time}` : p.kind === 'after' ? `después de las ${p.time}` : p.kind === 'range' ? `entre las ${p.time} y las ${p.until}` : `a las ${p.time}`;
+    const day = p.date ? `el ${DateTime.fromISO(p.date, { zone: tz }).setLocale('es').toFormat('cccc d')} ` : '';
+    const zone = p.zone && p.zone !== tz ? ` (hora de ${zonePlace(p.zone)})` : '';
+    return [`${day}${span}${zone}`];
+  });
   if (times.length) parts.push(`Tampoco le ofrezcas horarios ${times.join(' ni ')}: ha dicho que a esa hora no puede.`);
   return parts.length ? ` ${parts.join(' ')}` : '';
 }
@@ -431,9 +432,12 @@ export function decideDirective(input: StrategyInput): Directive {
     // también lo entiende así (pide moverla): una coletilla como “¿es mañana, no?” confirma la cita.
     const cannotThatDay =
       Boolean(analysis?.excludedDate) && analysis?.excludedDate === apptDate && (analysis?.engine !== 'llm' || Boolean(flags?.wantsReschedule));
-    // O a esa hora o en esa franja (“a las 18:00 no puedo”, “por la mañana no puedo” con la llamada a las 10:00).
+    // O a esa hora o en esa franja (“a las 18:00 no puedo”, “por la mañana no puedo” con la llamada a las 10:00). Con
+    // IA, igual que con el día: solo si también pide moverla (“es a las 5 no”, “a las 7 no puedo entrenar” no lo son).
     const cannotThatTime =
-      matchesRejectedTime(appt.startsAt, tz, analysis?.rejectedTimes ?? []) || (Boolean(analysis?.rejectedPartOfDay) && analysis?.rejectedPartOfDay === partOfDay(appt.startsAt, tz));
+      (matchesRejectedTime(appt.startsAt, tz, analysis?.rejectedTimes ?? []) ||
+        (Boolean(analysis?.rejectedPartOfDay) && analysis?.rejectedPartOfDay === partOfDay(appt.startsAt, tz))) &&
+      (analysis?.engine !== 'llm' || Boolean(flags?.wantsReschedule));
     const wantsReschedule = (Boolean(flags?.wantsReschedule) || cannotThatDay || cannotThatTime) && !keepsBooking && !confirmsBooked;
     if (flags?.wantsCancel && !wantsReschedule) {
       return {

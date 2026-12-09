@@ -199,4 +199,16 @@ describe('S5: «¿nada más tarde?» con un horario que ya es el último del dí
     }
     expect(await sim.noAvailabilityAlerts()).toBe(0);
   });
+
+  it('oferta «mañana 19:30 o pasado mañana 19:30» (los últimos de cada día) + «¿No tienes nada más tarde?»: se le pregunta por otro día u hora, sin aviso de agenda vacía', async () => {
+    const sim = await start();
+    await sim.say('Hola, quiero hacer la llamada');
+    await sim.forceOffer([at('2027-01-12T19:30'), at('2027-01-13T19:30')]);
+
+    const r = await sim.say('¿No tienes nada más tarde?');
+    // La agenda no está vacía: solo no hay nada más tarde de las 19:30.
+    expect(r.text).not.toMatch(/no (?:veo|me aparecen) huecos libres|agenda (?:está )?(?:llena|completa)/);
+    expect(r.text).toMatch(/otro día u otra hora/);
+    expect(await sim.noAvailabilityAlerts()).toBe(0);
+  });
 });

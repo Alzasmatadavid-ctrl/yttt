@@ -95,7 +95,8 @@ export function computeFreeSlots(
           const start = cursor.toJSDate();
           const end = cursor.plus({ minutes: durationMinutes }).toJSDate();
           const candidate = { start, end };
-          if (start >= from && start <= to && !buffered.some((b) => overlaps(candidate, b))) {
+          // Un hueco que empieza justo ahora ya no se puede reservar (ver slotStillBookable): no se ofrece.
+          if (start >= from && start > earliest && start <= to && !buffered.some((b) => overlaps(candidate, b))) {
             slots.push({ id: slotId(start), start, end });
           }
           cursor = cursor.plus({ minutes: step });

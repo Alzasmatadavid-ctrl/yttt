@@ -48,6 +48,12 @@ describe('computeFreeSlots', () => {
     expect(slots[0].start.toISOString()).toBe('2026-10-05T15:00:00.000Z');
   });
 
+  it('un hueco que empieza justo ahora ya no se ofrece (no se podría reservar)', () => {
+    const now = local('2026-10-05T10:00'); // lunes, justo a la hora de un hueco
+    const slots = computeFreeSlots(makeAvailabilityConfig({ minNoticeMinutes: 0 }), [], { from: now, to: local('2026-10-05T23:00') }, 30, now);
+    expect(times(slots)).toEqual(['10:30', '11:00', '11:30']);
+  });
+
   it('la duración de la llamada puede ser distinta del paso entre huecos', () => {
     const now = local('2026-10-05T07:00');
     const slots = computeFreeSlots(makeAvailabilityConfig({ slotMinutes: 30 }), [], { from: now, to: local('2026-10-05T23:00') }, 60, now);

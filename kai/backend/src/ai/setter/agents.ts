@@ -747,7 +747,7 @@ export class RuleBasedSetterAgent implements SetterAgent {
           // Hora concreta que pide («a las 10»): los huecos más cercanos a ella.
           ...(directive.slotQuery?.time ? { near_time: directive.slotQuery.time } : {}),
         });
-        const data = JSON.parse(r.content) as { slots?: { label: string }[]; note?: string; calendar_unavailable?: boolean; day_free_parts?: string[] };
+        const data = JSON.parse(r.content) as { slots?: { label: string }[]; note?: string; calendar_unavailable?: boolean; day_free_parts?: string[]; narrowed?: boolean };
         const labels = (data.slots ?? []).map((x) => x.label);
         // Acaba de rechazar los horarios ofrecidos («el lunes no puedo», «ninguna me va bien») o dice que no: sin “Perfecto”.
         const afterNo = leadCantMake || Boolean(directive.afterRejection);
@@ -756,6 +756,12 @@ export class RuleBasedSetterAgent implements SetterAgent {
         if (data.calendar_unavailable) {
           // El calendario conectado no responde: no es que no haya huecos. La conversación pasa al entrenador.
           text = `Ahora mismo no puedo consultar la agenda. Lo reviso con ${trainer} y te escribimos con opciones en cuanto podamos.`;
+        } else if (labels.length === 0 && data.narrowed) {
+          // No queda nada con lo que ha pedido o descartado, pero la agenda tiene otros horarios: se le pregunta.
+          text = firstFresh([
+            `${afterNo ? 'Vaya, con' : 'Con'} lo que me dices no me queda ningún hueco libre. ¿Te vendría bien otro día u otra hora?`,
+            `${afterNo ? 'Vaya, así' : 'Así'} no me queda ningún hueco que te encaje. ¿Te iría bien otro día u otra hora?`,
+          ]);
         } else if (labels.length === 0 && directive.afterRejection) {
           text = `Vaya, ahora mismo no me quedan otros huecos libres. Lo reviso con ${trainer} y te escribo con más opciones, ¿vale?`;
         } else if (labels.length === 0) {
