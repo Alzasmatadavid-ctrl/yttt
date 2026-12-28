@@ -2,6 +2,8 @@
 
 Juego 3D para móvil en vertical (Three.js + Vite). Montas un T-Rex por un valle
 prehistórico sin fin: recolectas, fabricas, domesticas y construyes tu base.
+Puedes bajarte y montar cualquier animal, también volar en pterodáctilo, si antes
+lo calmas con dardos de monta (ballesta) o lo rindes a balazos (rifle).
 
 ```
 npm install

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { createMaterials, loadTextures, setTextures, time as shaderTime, mats } from './materials.js';
+import { createMaterials, loadTextures, setTextures, time as shaderTime, nearFade, mats } from './materials.js';
 import { loadModels } from './models.js';
 import { createInput } from './input.js';
 import { createWorld, KINDS } from './world.js';
@@ -11,7 +11,7 @@ import { createPost } from './post.js';
 import { createBuilds, PIECES } from './build.js';
 import { createPlayer } from './player.js';
 import { createCreatures, createFlyers, MAX_PACK, SPECIES } from './creatures.js';
-import { ITEMS, RECIPES, GOALS, canPay, costOf, costText, pay } from './craft.js';
+import { AMMO, ITEMS, RECIPES, GOALS, canPay, costOf, costText, pay } from './craft.js';
 import { WATER, clamp, damp, groundY, lerp, riverDist, surfaceY, wrapAngle } from './util.js';
 
 const $ = (s) => document.querySelector(s);
@@ -19,8 +19,8 @@ const SAVE = 'valle-rex-1';
 
 /* ---------- Partida guardada en este móvil ---------- */
 const game = {
-  level: 1, xp: 0, points: 0, dist: 0, goal: 0, up: { hp: 0, stamina: 0, dmg: 0 }, gear: { teeth: 0, saddle: 0 },
-  bag: { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, egg: 0, dart: 0, kibble: 0 }, flags: { slept: false, tamed: false, floor: false, chest: false },
+  level: 1, xp: 0, points: 0, dist: 0, goal: 0, up: { hp: 0, stamina: 0, dmg: 0 }, gear: { teeth: 0, saddle: 0, crossbow: 0, rifle: 0 },
+  bag: { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, egg: 0, dart: 0, kibble: 0, mdart: 0, bullet: 0 }, flags: { rode: false, slept: false, tamed: false, floor: false, chest: false },
 };
 const set = { tex: true, water: true, bloom: true, rays: true, sunset: true, shadows: true, grass: true };
 let stored = {};
@@ -43,7 +43,9 @@ function save() {
   try { localStorage.setItem(SAVE, JSON.stringify(data)); } catch { /* igual */ }
 }
 const maxHp = () => 100 + game.up.hp * 20, maxSt = () => 100 + game.up.stamina * 20;
-const harvest = () => 1 + 0.25 * game.gear.teeth, damage = () => 26 * (1 + 0.15 * game.up.dmg) * harvest();
+const harvest = () => 1 + 0.25 * game.gear.teeth;
+const damage = () => (player.beast ? player.beast.sp.dmg * 1.9 * (1 + 0.06 * (player.beast.level - 1)) : player.mode === 'foot' ? 13 : 26) * (1 + 0.15 * game.up.dmg) * harvest();
+function usable() { return AMMO.filter((a) => !a.gear || game.gear[a.gear]); }
 const needXp = () => 40 + game.level * 30;
 
 /* ---------- Escena ---------- */
@@ -110,8 +112,8 @@ function addXp(n) {
   drawLevel();
 }
 function drawBag() {
-  for (const k in ITEMS) $(`#i-${k}`).textContent = game.bag[k];
-  $('#dart').classList.toggle('empty', !game.bag.dart && !building);
+  for (const k in ITEMS) { const e = $(`#i-${k}`); if (e) e.textContent = game.bag[k]; }
+  drawAmmo();
   if (building) drawTray();
 }
 function drawLevel() {
@@ -126,12 +128,12 @@ function drawGoal() {
 }
 
 /* ---------- Arranque ---------- */
-let playing = false, paused = false, building = null, player, creatures, shake = 0, camYaw = 0, camPitch = 0.26, idleLook = 9, target = null, targetT = 0, prey = null, aimed = null, fps = 60;
+let ammo = AMMO[0], playing = false, paused = false, building = null, player, creatures, shake = 0, camYaw = 0, camPitch = 0.26, idleLook = 9, target = null, targetT = 0, prey = null, aimed = null, eye = 4.4, reachCam = 14, fps = 60;
 const meter = { frames: 0, t: 0, slow: 0, run: null };
 await loadModels();
 player = createPlayer(scene, { world, builds, fx, onStep: (p) => { shake = Math.min(1.6, shake + p * 0.55); } });
 creatures = createCreatures(scene, { world, builds, fx });
-const fly = createFlyers(scene);
+const sky2 = createFlyers(scene);
 builds.load(stored.builds);
 if (Array.isArray(stored.pos) && stored.pos.every(Number.isFinite)) player.goto(...stored.pos);
 for (const a of Array.isArray(stored.pack) ? stored.pack.slice(0, MAX_PACK) : []) if (SPECIES[a?.kind]) {
@@ -163,7 +165,7 @@ $('#again').addEventListener('click', () => {
   const home = builds.nearest('chest', player.pos);
   if (home) { player.goto(home.p.at.x, home.p.at.z + 5); camYaw = player.yaw; }
   player.revive(); player.hp = maxHp(); player.stamina = maxSt(); player.food = 100;
-  creatures.clear(); $('#dead').hidden = true; save();
+  creatures.clear(); $('#dead').hidden = true; drawRide(); save();
 });
 
 /* ---------- Paneles: fabricar, manada y gráficos ---------- */
@@ -186,10 +188,11 @@ function row(title, info, action, enabled, fn) {
 function drawCraft() {
   $('#recipes').replaceChildren(...RECIPES.map((r) => {
     const n = game.gear[r.id] || 0, cost = costOf(r, game.gear), max = r.gear && n >= r.gear;
-    return row(r.name + (r.gear ? ` · ${n}/${r.gear}` : ''), `${r.info}\n${max ? 'Al máximo' : costText(cost)}`, max ? '' : 'Fabricar', canPay(game.bag, cost), () => {
+    const lock = r.need && !game.gear[r.need];
+    return row(r.name + (r.gear > 1 ? ` · ${n}/${r.gear}` : ''), `${r.info}\n${max ? (r.gear > 1 ? 'Al máximo' : 'Ya la tienes') : lock ? `Antes necesitas: ${RECIPES.find((q) => q.id === r.need).name.toLowerCase()}` : costText(cost)}`, max ? '' : 'Fabricar', !lock && canPay(game.bag, cost), () => {
       if (!canPay(game.bag, cost)) return;
       pay(game.bag, cost);
-      if (r.gear) { game.gear[r.id]++; say(r.name + ' lista', 'big'); } else gain(r.give, true);
+      if (r.gear) { game.gear[r.id]++; say(r.name + ' ✓', 'big'); } else gain(r.give, true);
       addXp(6); drawBag(); drawCraft(); drawGoal(); save();
     });
   }));
@@ -204,9 +207,9 @@ function drawPackPanel() {
 function setBuild(t) {
   building = t;
   document.body.classList.toggle('building', !!t);
-  $('#attack span').textContent = t ? 'Colocar' : 'Atacar'; $('#dart span').textContent = t ? 'Quitar' : 'Dardo';
+  $('#attack span').textContent = t ? 'Colocar' : 'Atacar'; $('#dart span').textContent = t ? 'Quitar' : ammo.label;
   builds.ghost(t, player.pos, player.yaw, true);
-  drawLevel(); drawGoal(); drawBag();
+  drawLevel(); drawGoal(); drawBag(); drawRide();
 }
 $('#b-build').addEventListener('click', () => { if (!player.dead && !meter.run) setBuild(building ? null : 'floor'); });
 $('#b-done').addEventListener('click', () => setBuild(null));
@@ -229,7 +232,7 @@ function placePiece() {
 $('#attack').addEventListener('pointerdown', () => { if (building && !player.dead) placePiece(); });
 $('#dart').addEventListener('pointerdown', () => {
   if (player.dead || !playing || meter.run) return;
-  if (!building) return shoot();
+  if (!building) { firing = ammo.id === 'bullet'; return shoot(); }
   const p = builds.removeNear(player.pos, player.yaw);
   if (!p) return say('No hay ninguna pieza cerca');
   const back = {}; for (const k in PIECES[p.t].cost) back[k] = Math.ceil(PIECES[p.t].cost[k] / 2);
@@ -237,42 +240,108 @@ $('#dart').addEventListener('pointerdown', () => {
 });
 
 /* ---------- Dardos y doma ---------- */
-const darts = [], dartGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5).rotateX(Math.PI / 2), dartMat = new THREE.MeshBasicMaterial({ color: 0xd8c8ff });
+const darts = [], dartGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.1, 5).rotateX(Math.PI / 2), shotMats = Object.fromEntries(AMMO.map((a) => [a.id, new THREE.MeshBasicMaterial({ color: a.color })]));
+let firing = false, reload = 0;
+for (const t of ['pointerup', 'pointercancel', 'pointerleave']) $('#dart').addEventListener(t, () => { firing = false; });
+function drawAmmo() {
+  $('#dart b').textContent = game.bag[ammo.id];
+  if (!building) $('#dart span').textContent = ammo.label;
+  $('#dart').classList.toggle('empty', !game.bag[ammo.id] && !building);
+  $('#dart').dataset.ammo = ammo.id;
+  $('#swap').hidden = usable().length < 2 || !!building;
+  if (player) player.gun = ammo.gear || (game.gear.rifle ? 'rifle' : game.gear.crossbow ? 'crossbow' : null);
+}
+$('#swap').addEventListener('click', () => { const l = usable(); ammo = l[(l.indexOf(ammo) + 1) % l.length]; drawAmmo(); });
 function pickAim() {
   let best = null, bs = 1e9;
-  for (const c of creatures.all) {
-    if (c.ally || c.dead) continue;
-    const dx = c.pos.x - player.pos.x, dz = c.pos.z - player.pos.z, d = Math.hypot(dx, dz), a = Math.min(Math.abs(wrapAngle(Math.atan2(dx, dz) - player.yaw)), Math.abs(wrapAngle(Math.atan2(dx, dz) - camYaw)));
-    if (d > 48 || a > 0.75) continue;
-    const s = d + a * 28 + (c.out ? 25 : 0); if (s < bs) { bs = s; best = c; }
+  for (const c of [...creatures.all, ...sky2.list]) {
+    if (c.ally || c.dead || c.ridden || c.wait > 0 || (c.docile > 0 && ammo.id === 'mdart')) continue;
+    const dx = c.pos.x - player.pos.x, dz = c.pos.z - player.pos.z, d = Math.hypot(dx, dz), to = Math.atan2(dx, dz), a = Math.min(Math.abs(wrapAngle(to - player.yaw)), Math.abs(wrapAngle(to - camYaw)));
+    if (d > (c.flyer ? 75 : 50) || a > 0.75) continue;
+    const s = d + a * 28 + (c.out ? 25 : 0) + (c.flyer ? 20 : 0); if (s < bs) { bs = s; best = c; }
   }
   return best;
 }
-let reload = 0;
 function shoot() {
-  if (!game.bag.dart) return say('Sin dardos: fabrícalos');
+  if (!game.bag[ammo.id]) { firing = false; return say(`Sin ${ITEMS[ammo.id]}: fabrícalos`.replace('balas: fabrícalos', 'balas: fabrícalas')); }
   if (reload > 0) return;
   if (!aimed) return say('Ningún animal a tiro');
-  game.bag.dart--; reload = 0.55; drawBag();
-  const m = new THREE.Mesh(dartGeo, dartMat);
-  m.position.set(player.pos.x + Math.sin(player.yaw), player.pos.y + 5.6, player.pos.z + Math.cos(player.yaw));
-  scene.add(m); darts.push({ m, c: aimed, t: 2 });
+  game.bag[ammo.id]--; reload = ammo.wait; drawBag();
+  if (player.mode === 'foot') { player.yaw = Math.atan2(aimed.pos.x - player.pos.x, aimed.pos.z - player.pos.z); player.recoil(); }
+  const m = new THREE.Mesh(dartGeo, shotMats[ammo.id]), k = player.mode === 'foot' ? 1.1 : 0.6;
+  m.position.set(player.pos.x + Math.sin(player.yaw) * k, player.pos.y + (player.mode === 'foot' ? 1.4 : player.form.eye + 0.9), player.pos.z + Math.cos(player.yaw) * k);
+  if (ammo.id === 'bullet') { fx.burst(m.position.x, m.position.y, m.position.z, 0xffc060, 4); shake += 0.35; }
+  scene.add(m); darts.push({ m, c: aimed, t: 2.5, ammo });
 }
 const V = new THREE.Vector3();
 function flyDarts(dt) {
   reload -= dt;
+  if (firing && reload <= 0 && !player.dead && !building) { if (aimed) shoot(); else firing = false; }
   for (const d of [...darts]) {
     V.copy(d.c.pos); V.y += d.c.sp.h * 0.55;
-    const left = V.distanceTo(d.m.position), go = 62 * dt; d.t -= dt;
+    const left = V.distanceTo(d.m.position), go = d.ammo.speed * dt; d.t -= dt;
     d.m.lookAt(V);
     if (left > go && d.t > 0) { d.m.translateZ(go); continue; }
     scene.remove(d.m); darts.splice(darts.indexOf(d), 1);
-    if (d.c.dead || d.t <= 0 || !creatures.all.includes(d.c)) continue;
-    const r = creatures.dart(d.c); target = d.c; targetT = 5;
-    fx.burst(V.x, V.y, V.z, 0x9a86e0, 5);
-    if (r === 'cae') { say(`${d.c.sp.name} dormido`, 'big'); game.flags.slept = true; addXp(8); drawGoal(); }
+    if (d.t <= 0 || d.c.dead) continue;
+    let c = d.c;
+    if (c.flyer) {
+      if (c.wait > 0) continue;
+      sky2.take(c); // pasa de adorno del cielo a animal del valle
+      const f = c; c = creatures.add('ptero', f.pos.x, f.pos.z, Math.max(1, game.level), { goal: 'huye', scare: 12 });
+      c.alt = Math.max(0, f.pos.y - c.gy); for (const o of darts) if (o.c === f) o.c = c;
+    }
+    if (!creatures.all.includes(c)) continue;
+    target = c; targetT = 5;
+    if (d.ammo.id === 'bullet') {
+      const r = creatures.shot(c, 30 * (1 + 0.15 * game.up.dmg)); prey = c;
+      fx.burst(V.x, V.y, V.z, 0x8e1f16, 6);
+      if (r === 'muerte') downed(c);
+      if (r === 'manso') calmed(c, 'se rinde');
+      continue;
+    }
+    fx.burst(V.x, V.y, V.z, d.ammo.color, 5);
+    if (d.ammo.id === 'mdart') { if (creatures.soothe(c) === 'manso') calmed(c, 'calmado'); continue; }
+    if (creatures.dart(c) === 'cae') { say(`${c.sp.name} dormido`, 'big'); game.flags.slept = true; addXp(8); drawGoal(); }
   }
 }
+function calmed(c, how) { say(`${c.sp.name} ${how}: móntalo`, 'big'); addXp(8); fx.heart(c.pos.x, c.pos.y + c.sp.h * 0.7, c.pos.z); }
+
+/* ---------- Bajar y montar ---------- */
+let mountable = null; // 'rex' o el animal que tienes al lado
+function drawRide() {
+  const foot = player.mode === 'foot';
+  $('#sprint').textContent = player.form.fly ? 'Subir' : 'Correr';
+  $('#attack span').textContent = building ? 'Colocar' : foot ? 'Golpear' : 'Atacar';
+  $('#ride').textContent = !foot ? 'Bajar' : mountable === 'rex' ? 'Montar tu rex' : mountable ? `Montar ${mountable.sp.name}` : '';
+  $('#ride').hidden = !!building || player.dead || (foot && !mountable);
+}
+function findMount() {
+  if (player.mode !== 'foot') return null;
+  let best = null, bd = 99;
+  // Con dos al alcance, tu rex cede el turno al otro animal.
+  const near = (c, pos, r) => { const d = Math.hypot(pos.x - player.pos.x, pos.z - player.pos.z) - r, w = d + (c === 'rex' ? 6 : 0); if (d < (c === 'rex' ? 4 : 3) && w < bd) { bd = w; best = c; } };
+  near('rex', player.rex.pos, 1.2);
+  for (const c of creatures.all) if (creatures.rideable(c)) near(c, c.pos, c.sp.r);
+  return best;
+}
+$('#ride').addEventListener('click', () => {
+  if (player.dead || meter.run) return;
+  if (player.mode !== 'foot') {
+    if (player.alt > 1.5) return say('Suelta «Subir» y espera a tocar suelo');
+    const c = player.beast;
+    player.dismount(); if (c) creatures.release(c);
+  } else {
+    const to = findMount();
+    if (!to) return;
+    if (to === 'rex') player.rideRex();
+    else {
+      player.ride(to); game.flags.rode = true;
+      say(to.sp.fly ? 'Mantén «Subir» para volar' : `Montas un ${to.sp.name}`, 'big'); drawGoal();
+    }
+  }
+  camYaw = player.yaw; mountable = null; drawAmmo(); drawRide(); save();
+});
 let food = null; // animal dormido al alcance
 $('#feedit').addEventListener('click', () => {
   if (!food || food.fed > 0) return;
@@ -294,22 +363,22 @@ function onBite() {
   for (const c of creatures.all) {
     if (c.sink || c.ally) continue;
     const d = Math.hypot(c.pos.x - mouth.x, c.pos.z - mouth.z) - c.sp.r, w = d + (c.dead ? 2 : 0) + (c.out ? 3 : 0);
-    if (d < 3 && w < bd) { bd = w; best = c; }
+    if (c !== player.beast && d < player.form.reach && (c.alt || 0) < player.alt + 3.5 && w < bd) { bd = w; best = c; }
   }
   if (best) {
     const r = creatures.bite(best, damage());
     fx.burst(lerp(best.pos.x, mouth.x, 0.5), best.pos.y + 1.6, lerp(best.pos.z, mouth.z, 0.5), 0x8e1f16, 8);
-    shake += 0.5; target = best; targetT = 4; prey = best;
+    shake += 0.5 * player.form.heavy; target = best; targetT = 4; prey = best;
     if (r === 'carne') { gain({ meat: Math.ceil(best.sp.meat / 2) }); addXp(4); }
     if (r === 'muerte') downed(best);
     return;
   }
   let obj = null; bd = 99;
-  world.near(mouth.x, mouth.z, 5, (o, d) => { const e = d - (KINDS[o.kind].solid || 1.5) * o.s; if (KINDS[o.kind].hp && e < 2.6 && e < bd) { bd = e; obj = o; } });
-  if (!obj) return;
+  world.near(mouth.x, mouth.z, 5, (o, d) => { const e = d - (KINDS[o.kind].solid || 1.5) * o.s; if (KINDS[o.kind].hp && e < player.form.reach && e < bd) { bd = e; obj = o; } });
+  if (!obj || player.alt > 4) return;
   const k = KINDS[obj.kind], broke = world.hit(obj, damage(), player.pos.x, player.pos.z);
   fx.burst(obj.x, obj.y + 1.6, obj.z, k.chip, broke ? 14 : 7);
-  shake += broke ? 0.9 : 0.4;
+  shake += (broke ? 0.9 : 0.4) * Math.max(0.2, player.form.heavy);
   const part = {};
   for (const r in k.give) part[r] = broke ? k.give[r] : Math.ceil(k.give[r] / 4);
   gain(part); addXp(broke ? 6 : 2); drawGoal();
@@ -320,7 +389,12 @@ function onHurt(d, c) {
     if (c.ally) { say(`Has perdido a tu ${c.sp.name.replace(' salvaje', '')}`, 'big'); drawPack(); save(); } else downed(c);
     return;
   }
-  player.hurt(d * (1 - 0.15 * game.gear.saddle)); shake += 1;
+  shake += 0.4 + 0.6 * player.form.heavy;
+  if (player.beast) {
+    // Los golpes los recibe tu montura; si cae, sales despedido.
+    const b = player.beast, mine = b.ally;
+    if (creatures.bite(b, d * (1 - 0.15 * game.gear.saddle)) === 'muerte') { player.dismount(); drawRide(); say(`Tu ${b.sp.name} ha caído`, 'big'); if (mine) { drawPack(); save(); } }
+  } else player.hurt(d * (player.mode === 'foot' ? 1.4 : 1 - 0.15 * game.gear.saddle));
   if (navigator.vibrate) try { navigator.vibrate(30); } catch { /* no disponible */ }
 }
 
@@ -376,6 +450,7 @@ const info = { tris: 0, calls: 0 };
 $('#perf').addEventListener('click', () => {
   if (!playing || meter.run || player.dead) return;
   openPanel(null); if (building) setBuild(null);
+  if (player.mode !== 'rex') { const b = player.beast; if (b) { player.dismount(); creatures.release(b); } player.rideRex(); drawRide(); }
   save();
   const home = [player.pos.x, player.pos.z];
   // La prueba se corre junto al río: es donde más trabaja el móvil.
@@ -408,19 +483,19 @@ function step(dt) {
     game.dist += testing ? 0 : player.moved;
     if (player.wet && player.speed > 1 && Math.random() < dt * 9) fx.dust(player.pos.x + (Math.random() - 0.5) * 2, player.pos.z + (Math.random() - 0.5) * 2, 0.4);
     const fire = builds.nearest('fire', player.pos); player.safe = !!fire && fire.d < 16;
-    if (prey && (prey.dead || prey.out)) prey = null;
+    if (prey && (prey.dead || prey.out || prey.docile > 0)) prey = null;
     creatures.update(dt, player, game.level, onHurt, prey);
     flyDarts(dt);
     if (!player.dead && !testing) {
       player.food = Math.max(0, player.food - dt * 0.28);
       if (player.food <= 0) player.hp -= dt * 1.5; else if (player.hp < maxHp()) player.hp = Math.min(maxHp(), player.hp + dt * (player.safe ? 5 : 0.5));
-      for (const f of [0, 3.5]) world.near(player.pos.x + Math.sin(player.yaw) * f, player.pos.z + Math.cos(player.yaw) * f, 3, (o, d) => {
+      if (player.alt < 2) for (const f of player.mode === 'rex' ? [0, 3.5] : [0]) world.near(player.pos.x + Math.sin(player.yaw) * f, player.pos.z + Math.cos(player.yaw) * f, 3, (o, d) => {
         const k = KINDS[o.kind];
-        if (k.touch && d < k.touch + 0.8) { world.take(o); fx.burst(o.x, o.y + 0.8, o.z, k.chip, 7); gain(k.give); addXp(o.kind === 'egg' ? 15 : 2); drawGoal(); }
+        if (k.touch && d < k.touch + (player.mode === 'foot' ? 0 : 0.8)) { world.take(o); fx.burst(o.x, o.y + 0.8, o.z, k.chip, 7); gain(k.give); addXp(o.kind === 'egg' ? 15 : 2); drawGoal(); }
       });
       if (player.hp <= 0) {
         if (building) setBuild(null);
-        player.die(); shake += 1.5;
+        player.die(); firing = false; shake += 1.5; drawRide();
         const home = builds.nearest('chest', player.pos);
         if (!home) for (const k in game.bag) game.bag[k] -= Math.floor(game.bag[k] / 3);
         $('#deadtext').textContent = home ? 'Tu baúl lo ha guardado todo. Vuelves a tu base.' : 'Pierdes un tercio de lo que llevabas. Con un baúl en tu base no perderías nada.';
@@ -430,7 +505,7 @@ function step(dt) {
     if (building) builds.ghost(building, player.pos, player.yaw, canPay(game.bag, PIECES[building].cost));
   } else if (!playing) player.update(dt, still, camYaw, maxSt(), () => {});
   builds.update(dt, player.pos);
-  fly(dt, player.pos.x, player.pos.z, camYaw);
+  sky2.update(dt, player.pos.x, player.pos.z, camYaw);
   fx.update(dt);
 
   /* Cámara: sigue por detrás, se mece con el peso y tiembla en cada pisada. */
@@ -443,13 +518,14 @@ function step(dt) {
     camYaw = wrapAngle(camYaw + diff * (1 - Math.exp(-1.5 * (0.35 + 0.65 * Math.max(0, Math.cos(diff))) * dt)));
     camPitch = damp(camPitch, 0.24, 0.6, dt);
   }
-  const fast = clamp(player.speed / 12, 0, 1), dist = playing ? 14 + fast * 2.5 + (building ? 5 : 0) : 11;
+  const fast = clamp(player.speed / 12, 0, 1), dist = playing ? (reachCam = damp(reachCam, player.form.dist, 4, dt)) * (1 + fast * 0.18) + (building ? 5 : 0) : 11;
+  eye = damp(eye, player.form.eye, 5, dt); nearFade.value = damp(nearFade.value, building ? 1 : player.form.near, 4, dt);
   shake = Math.max(0, shake - dt * 5.5 * (0.3 + shake));
-  const sway = Math.sin(time * 5.2) * 0.12 * fast, bob = shake * 0.2 * Math.sin(time * 42);
-  const ly = player.pos.y + 4.4;
+  const sway = Math.sin(time * 5.2) * 0.12 * fast * player.form.heavy, bob = shake * 0.2 * Math.sin(time * 42);
+  const ly = player.pos.y + eye;
   look.set(player.pos.x + Math.sin(player.yaw) * 1.5 * fast, Math.abs(look.y - ly) > 8 ? ly : damp(look.y, ly, 8, dt), player.pos.z + Math.cos(player.yaw) * 1.5 * fast);
   camPos.set(look.x - Math.sin(camYaw) * Math.cos(camPitch) * dist, look.y + Math.sin(camPitch) * dist, look.z - Math.cos(camYaw) * Math.cos(camPitch) * dist);
-  camPos.y = Math.max(camPos.y, groundY(camPos.x, camPos.z) + 1.3, WATER + 1);
+  camPos.y = Math.max(camPos.y, groundY(camPos.x, camPos.z) + 0.6 + 0.7 * player.form.near, WATER + 0.6);
   camera.position.copy(camPos);
   camera.lookAt(look);
   camera.translateX(sway); camera.translateY(bob);
@@ -469,13 +545,14 @@ function hud() {
   $('#kmh').textContent = Math.round(kmh);
   $('#speed').style.transform = `scaleX(${clamp(kmh / 44, 0, 1)})`;
   $('#dist').textContent = Math.floor(game.dist).toLocaleString('es-ES') + ' m';
-  $('#hp').style.transform = `scaleX(${clamp(player.hp / maxHp(), 0, 1)})`;
+  const b = player.beast; $('#hp').style.transform = `scaleX(${clamp(b ? b.hp / b.maxHp : player.hp / maxHp(), 0, 1)})`;
   $('#st').style.transform = `scaleX(${clamp(player.stamina / maxSt(), 0, 1)})`;
   $('#fd').style.transform = `scaleX(${player.food / 100})`;
   const live = playing && !paused && !building && !player.dead && !meter.run;
   /* Animal dormido al alcance: botón de alimentar. */
   food = null;
-  if (live) for (const c of creatures.all) if (c.out && Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z) < c.sp.r + 7.5) food = c;
+  if (live) for (const c of creatures.all) if (c.out && Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z) < c.sp.r + (player.mode === 'rex' ? 7.5 : 4.5)) food = c;
+  const near = live ? findMount() : null; if (near !== mountable) { mountable = near; } if (playing) drawRide();
   $('#feedit').hidden = !food;
   if (food) {
     const kib = game.bag.kibble > 0;
@@ -483,20 +560,21 @@ function hud() {
     $('#feedit').disabled = food.fed > 0; target = food; targetT = 1;
   }
   /* Mira del dardo. */
-  aimed = live && !food && game.bag.dart ? pickAim() : null;
+  aimed = live && !food && game.bag[ammo.id] ? pickAim() : null;
   let seen = false;
   if (aimed) { SP.copy(aimed.pos); SP.y += aimed.sp.h * 0.55; SP.project(camera); seen = SP.z < 1 && Math.abs(SP.x) < 1 && Math.abs(SP.y) < 1; }
   $('#aim').hidden = !seen;
   if (seen) $('#aim').style.transform = `translate(${((SP.x + 1) / 2) * innerWidth}px,${((1 - SP.y) / 2) * innerHeight}px)`;
 
-  const t = target, on = t && targetT > 0 && !t.sink && !building && !t.ally;
+  const t = target, on = t && targetT > 0 && !t.sink && !building && !t.ally && !t.ridden;
   $('#target').hidden = !on;
   if (on) {
     const tame = t.out;
-    $('#tname').textContent = t.dead ? `${t.sp.name} · muerde para sacar carne` : tame ? `${t.sp.name} · doma ${Math.round(t.tame * 100)} %` : `${t.sp.name} · Nv ${t.level}`;
+    $('#tname').textContent = t.dead ? `${t.sp.name} · muerde para sacar carne` : tame ? `${t.sp.name} · doma ${Math.round(t.tame * 100)} %` : t.docile > 0 ? `${t.sp.name} · manso ${Math.ceil(t.docile)} s` : `${t.sp.name} · Nv ${t.level}`;
     $('#thp').style.transform = `scaleX(${clamp(tame ? t.tame : t.hp / t.maxHp, 0, 1)})`;
     $('#thp').classList.toggle('tame', tame);
-    $('#tsleep').style.transform = `scaleX(${t.dead ? 0 : t.sleep / 100})`;
+    $('#tsleep').style.transform = `scaleX(${t.dead ? 0 : Math.max(t.sleep, t.calm) / 100})`;
+    $('#tsleep').classList.toggle('calm', t.calm > t.sleep);
   }
 }
 function frame(now) {
@@ -509,5 +587,5 @@ function frame(now) {
   info.tris = renderer.info.render.triangles; info.calls = renderer.info.render.calls;
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing) save(); });
-if (import.meta.env.DEV) window.__g = { THREE, meter, feedNow: () => { barT = 1; step(1 / 60); return food; }, game, set, player, creatures, world, builds, input, step, camera, scene, info, fx, apply, save, shoot, setBuild, placePiece, drawBag, surfaceY, riverDist, sky, setYaw: (y) => { camYaw = y; }, setPitch: (y) => { camPitch = y; } };
+if (import.meta.env.DEV) window.__g = { THREE, sky2, setAmmo: (i) => { ammo = AMMO[i]; drawAmmo(); }, aimedNow: () => aimed, meter, feedNow: () => { barT = 1; step(1 / 60); return food; }, game, set, player, creatures, world, builds, input, step, camera, scene, info, fx, apply, save, shoot, setBuild, placePiece, drawBag, surfaceY, riverDist, sky, setYaw: (y) => { camYaw = y; }, setPitch: (y) => { camPitch = y; } };
 requestAnimationFrame(frame);

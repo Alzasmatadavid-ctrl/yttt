@@ -67,28 +67,30 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 
 export const time = { value: 0 };
 export const useTex = { value: 1 };
+export const nearFade = { value: 1 }; // a pie la cámara va más cerca
 export const mats = {};
 const swap = []; // materiales cuyo mapa se quita al apagar "Texturas"
 
 function patch(m, fn, key) { m.onBeforeCompile = fn; m.customProgramCacheKey = () => key; return m; }
-const NEAR_FADE = 'transformed *= smoothstep(4.0, 9.0, distance(instanceMatrix[3].xz, cameraPosition.xz));';
+const NEAR_FADE = 'transformed *= smoothstep(4.0 * uNear, 9.0 * uNear, distance(instanceMatrix[3].xz, cameraPosition.xz));';
 const FLAT_FACE = THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0');
 
 function solid(opts, key, flat = 0x555555) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, vertexColors: true, ...opts });
   swap.push({ m, map: m.map, normalMap: m.normalMap, flat });
   return patch(m, (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${key === 'wood' ? '' : NEAR_FADE}\n#endif`);
-    if (key === 'wood') s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vViewPosition.z < 12.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < 1.) discard;
-      if (vViewPosition.z < 8.) discard;`);
+    s.uniforms.uNear = nearFade;
+    s.vertexShader = 'uniform float uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${key === 'wood' ? '' : NEAR_FADE}\n#endif`);
+    if (key === 'wood') s.fragmentShader = 'uniform float uNear;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      if (vViewPosition.z < 12.5 * uNear && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < 1.) discard;
+      if (vViewPosition.z < 8. * uNear) discard;`);
   }, 'solid-' + key);
 }
 function leaf(map, sway) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true });
   return patch(m, (s) => {
-    s.uniforms.uTime = time; s.uniforms.uTex = useTex;
-    s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uTime = time; s.uniforms.uTex = useTex; s.uniforms.uNear = nearFade;
+    s.vertexShader = 'uniform float uTime, uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         vec2 ip = instanceMatrix[3].xz;
         float w = length(position.xz) * ${sway.toFixed(3)};
