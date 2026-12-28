@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Valle Rex</title>
-<meta name="claude:search" content="Juego 3D de supervivencia para móvil en vertical. Montas un T-Rex por un valle prehistórico sin fin: joystick para moverte, botón de ataque para cazar, talar y picar, recogida de huevos y bayas, niveles y medidor de fps. Estilo dibujo animado low poly, mundo abierto inspirado en los juegos de dinosaurios.">
+<meta name="claude:search" content="Juego 3D de supervivencia para móvil en vertical. Montas un T-Rex por un valle prehistórico sin fin: joystick para moverte, botón de ataque para cazar, talar y picar, dardos somníferos para domesticar dinosaurios, fabricación de objetos, construcción de una base, río, volcán, niveles y medidor de fps. Mundo abierto al atardecer inspirado en los juegos de dinosaurios.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
 </head>
@@ -22,25 +22,37 @@
     <button id="perf" aria-label="Medir fps"><b id="fps">–</b> fps<em>Medir</em></button>
     <div id="dist">0 m</div>
   </div>
-  <div id="target" hidden><span id="tname"></span><i class="bar"><s id="thp"></s></i></div>
+  <div id="tools">
+    <button data-open="craft">Fabricar</button><button id="b-build">Construir</button><button id="b-pack" data-open="pack" hidden>Manada <b id="npack">0</b></button>
+  </div>
+  <button id="b-gfx" data-open="gfx">Gráficos</button>
+  <div id="goal" hidden></div>
+  <div id="target" hidden><span id="tname"></span><i class="bar"><s id="thp"></s></i><i class="bar thin"><s id="tsleep"></s></i></div>
+  <div id="tray"><div id="pieces"></div><button id="b-done">Terminar</button></div>
   <div id="levelup" hidden><span>Sube:</span><button data-up="hp">Vida</button><button data-up="stamina">Energía</button><button data-up="dmg">Daño</button></div>
   <div id="feed" aria-live="polite"></div>
   <div id="bag">
-    <span><b id="i-wood">0</b>Madera</span><span><b id="i-stone">0</b>Piedra</span><span><b id="i-fiber">0</b>Fibra</span><span><b id="i-egg">0</b>Huevos</span>
+    <span><b id="i-wood">0</b>Madera</span><span><b id="i-stone">0</b>Piedra</span><span><b id="i-fiber">0</b>Fibra</span><span><b id="i-egg">0</b>Huevos</span><span><b id="i-kibble">0</b>Pienso</span>
     <button id="b-berry"><b id="i-berry">0</b>Bayas</button><button id="b-meat"><b id="i-meat">0</b>Carne</button>
   </div>
   <div id="velo"><b id="kmh">0</b> km/h<i class="bar"><s id="speed"></s></i></div>
   <div id="stick"><div id="knob"></div></div>
+  <button id="feedit" hidden></button>
+  <button id="dart"><b id="i-dart">0</b><span>Dardo</span></button>
   <button id="sprint">Correr</button>
-  <button id="attack" aria-label="Atacar"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M4 10c12-7 28-7 40 0l-3 9-4-6-4 9-4-8-5 9-5-9-4 8-4-9-4 6zM6 38l3-9 4 6 4-8 3 7 4-8 4 8 3-7 4 8 4-6 3 9c-11 6-25 6-36 0z"/></svg>Atacar</button>
+  <button id="attack"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M4 10c12-7 28-7 40 0l-3 9-4-6-4 9-4-8-5 9-5-9-4 8-4-9-4 6zM6 38l3-9 4 6 4-8 3 7 4-8 4 8 3-7 4 8 4-6 3 9c-11 6-25 6-36 0z"/></svg><span>Atacar</span></button>
 </div>
 
+<div id="aim" hidden></div>
+<section id="craft" class="panel" hidden><header><h2>Fabricar</h2><button data-close>Cerrar</button></header><p id="stock"></p><ul id="recipes"></ul></section>
+<section id="pack" class="panel" hidden><header><h2>Tu manada</h2><button data-close>Cerrar</button></header><p>Quien te sigue pelea a tu lado y mejora lo que recoges.</p><ul id="allies"></ul></section>
+<section id="gfx" class="panel" hidden><header><h2>Gráficos</h2><button data-close>Cerrar</button></header><p>Toca un efecto para encenderlo o apagarlo y mira los fps arriba.</p><div id="fxlist"></div></section>
 <div id="mbox" hidden><strong id="mtext"></strong><p id="mdata"></p><button id="mclose">Cerrar</button></div>
-<div id="dead" class="sheet" hidden><h2>Tu rex ha caído</h2><p>Pierdes un tercio de lo que llevabas. El nivel se queda contigo.</p><button id="again">Volver al valle</button></div>
+<div id="dead" class="sheet" hidden><h2>Tu rex ha caído</h2><p id="deadtext"></p><button id="again">Volver al valle</button></div>
 <div id="intro" class="sheet">
   <h1>Valle Rex</h1>
-  <p><b>Joystick</b> a la izquierda para moverte. <b>Atacar</b> a la derecha para cazar, talar árboles y picar rocas.</p>
-  <p>Pasa por encima de huevos y bayas para recogerlos. Toca la carne para curarte.</p>
+  <p><b>Joystick</b> a la izquierda para moverte. <b>Atacar</b> a la derecha para cazar, talar y picar.</p>
+  <p>Duerme animales con dardos y dales de comer: serán tu manada. Con lo que recojas, construye tu base.</p>
   <button id="play" disabled>Cargando…</button>
 </div>
 <script type="module" src="/src/main.js"></script>

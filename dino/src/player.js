@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { spawnModel, subClip } from './models.js';
 import { blob } from './fx.js';
 import { KINDS } from './world.js';
-import { clamp, damp, groundY, wrapAngle } from './util.js';
+import { WATER, clamp, damp, surfaceY, wrapAngle } from './util.js';
+import { mats } from './materials.js';
+import { boxUV, paint } from './shapes.js';
 
 const WALK = 5.5, SPRINT = 12; // m/s: 20 y 43 km/h
 const STRIDE = { walk: 5.2, run: 10.5 }; // velocidad a la que cada animación no patina
 const LOWER = /^(root|Body|Hips|Back|Tail)/;
 
-export function createPlayer(scene, { world, fx, onStep }) {
-  const m = spawnModel('trex', 5.4, [2.1, 3.0, 1.7]);
+export function createPlayer(scene, { world, builds, fx, onStep }) {
+  const m = spawnModel('trex', 5.4, { tint: [2.9, 2.5, 1.6], stripe: 0.75 });
   m.root.add(blob(1.5, 3.9));
   scene.add(m.root);
 
@@ -18,9 +20,14 @@ export function createPlayer(scene, { world, fx, onStep }) {
   const rider = spawnModel('human', 1.9);
   rider.body.rotation.y -= Math.PI / 2;
   const seat = new THREE.Group();
-  const saddle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.95, 8, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.55, 1), new THREE.MeshLambertMaterial({ color: 0x8a4b2a, flatShading: true }));
-  const cloth = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.7, 8, 1, false, 0, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.55, 1), new THREE.MeshLambertMaterial({ color: 0xe2543a, flatShading: true }));
-  cloth.position.y = -0.24; saddle.position.y = -0.02; saddle.material.side = cloth.material.side = THREE.DoubleSide;
+  const arch = (a, b, l, tint) => {
+    const g = paint(boxUV(new THREE.CylinderGeometry(a, b, l, 14, 3, false, 0, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.55, 1), 0.7), () => 1, tint);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, leather); m.castShadow = m.receiveShadow = true; return m;
+  };
+  const leather = mats.leather;
+  const saddle = arch(0.42, 0.5, 0.95, [0.5, 0.22, 0.09]), cloth = arch(0.72, 0.8, 0.75, [0.42, 0.06, 0.035]);
+  cloth.position.y = -0.24; saddle.position.y = -0.02;
   rider.root.position.y = -0.86;
   seat.add(saddle, cloth, rider.root);
   seat.updateMatrixWorld(true);
@@ -61,14 +68,15 @@ export function createPlayer(scene, { world, fx, onStep }) {
   for (const a of [bite, die]) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
 
   const p = {
-    pos: new THREE.Vector3(0, groundY(0, 0), 0), yaw: 0, speed: 0, dead: false,
+    pos: new THREE.Vector3(0, surfaceY(0, 0), 0), yaw: 0, speed: 0, dead: false,
     hp: 100, stamina: 100, food: 100, attacking: 0, slowed: 0, root: m.root, turn: 0,
   };
-  let wBite = 0, struck = false, phase = 0, flash = 0, roll = 0;
+  let wBite = 0, struck = false, phase = 0, flash = 0, roll = 0, lean = 0;
   const feet = [{ b: m.bones.BackFootL, y: 0, down: false }, { b: m.bones.BackFootR, y: 0, down: false }];
   const v = new THREE.Vector3();
 
   p.hurt = (d) => { p.hp = Math.max(0, p.hp - d); flash = 1; };
+  p.goto = (x, z) => { p.pos.set(x, surfaceY(x, z), z); p.speed = 0; };
   p.die = () => { p.dead = true; p.speed = 0; for (const n in lower) { lower[n].stop(); upper[n].stop(); } bite.stop(); die.reset().play(); };
   p.revive = () => { p.dead = false; die.stop(); for (const n in lower) { lower[n].play(); upper[n].play(); } };
   /** Punto donde cierran las mandíbulas. */
@@ -94,6 +102,8 @@ export function createPlayer(scene, { world, fx, onStep }) {
     let target = mag * (sprint ? SPRINT : WALK);
     p.slowed = Math.max(0, p.slowed - dt);
     if (p.slowed > 0) target *= 0.35;
+    p.wet = surfaceY(p.pos.x, p.pos.z) < WATER - 0.4;
+    if (p.wet) target *= 0.62;
     if (p.attacking > 0) target *= sprint ? 0.9 : 0.75;
     const acc = target > p.speed ? 6.5 : p.slowed > 0 ? 26 : 11;
     p.speed += clamp(target - p.speed, -acc * dt, acc * dt);
@@ -122,7 +132,12 @@ export function createPlayer(scene, { world, fx, onStep }) {
         }
       });
     }
-    p.pos.y = damp(p.pos.y, groundY(p.pos.x, p.pos.z), 14, dt);
+    builds.collide(p.pos.x, p.pos.z, 1.5, (nx, nz, push) => {
+      p.pos.x += nx * push; p.pos.z += nz * push;
+      const frontal = Math.max(0, -(nx * Math.sin(p.yaw) + nz * Math.cos(p.yaw)));
+      p.speed = Math.min(p.speed, 12 - 10 * frontal);
+    });
+    p.pos.y = damp(p.pos.y, surfaceY(p.pos.x, p.pos.z), 14, dt);
     p.moved = Math.hypot(p.pos.x - ox, p.pos.z - oz);
 
     /* Ataque: mantener pulsado encadena mordiscos. */
@@ -151,9 +166,10 @@ export function createPlayer(scene, { world, fx, onStep }) {
     mixer.update(dt);
 
     m.root.position.copy(p.pos);
-    const slope = Math.atan2(groundY(p.pos.x + Math.sin(p.yaw) * 2, p.pos.z + Math.cos(p.yaw) * 2) - groundY(p.pos.x - Math.sin(p.yaw) * 2, p.pos.z - Math.cos(p.yaw) * 2), 4);
+    const slope = clamp(Math.atan2(surfaceY(p.pos.x + Math.sin(p.yaw) * 2, p.pos.z + Math.cos(p.yaw) * 2) - surfaceY(p.pos.x - Math.sin(p.yaw) * 2, p.pos.z - Math.cos(p.yaw) * 2), 4), -0.35, 0.35);
     roll = damp(roll, -p.turn * p.speed * 0.012, 5, dt);
-    m.root.rotation.set(-slope, p.yaw, roll, 'YXZ');
+    lean = damp(lean, slope, 9, dt);
+    m.root.rotation.set(-lean, p.yaw, roll, 'YXZ');
     m.root.updateMatrixWorld(true);
 
     /* Pisadas: cuando el pie deja de bajar y toca suelo. */
