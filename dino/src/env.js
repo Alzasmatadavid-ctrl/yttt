@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, lerp, smooth } from './math.js';
+import { clamp, damp, lerp, smooth } from './math.js';
 
 /* Hora del día y clima. Todo lo que se dibuja lee de aquí su luz y su niebla. */
 const C = (r, g, b) => new THREE.Color().setRGB(r, g, b);
@@ -26,7 +26,7 @@ export const SKY = {
   uSun: { value: new THREE.Vector3(0.62, 0.46, 0.78).normalize() }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uDir: { value: new THREE.Vector3(0, 1, 0) },
   uZen: { value: C(0, 0, 0) }, uHaze: { value: C(0, 0, 0) }, uHazeS: { value: C(0, 0, 0) }, uSunC: { value: C(0, 0, 0) }, uLit: { value: C(0, 0, 0) }, uAmb: { value: C(0, 0, 0) },
   uCloudL: { value: C(0, 0, 0) }, uCloudD: { value: C(0, 0, 0) },
-  uNight: { value: 0 }, uCloud: { value: 0.4 }, uMist: { value: 0.3 }, uMistY: { value: -0.9 }, uWet: { value: 0 }, uFlash: { value: 0 },
+  uMistL: { value: -18 }, uMistK: { value: 0.03 }, uAirK: { value: 1 }, uMistC: { value: C(0, 0, 0) }, uNight: { value: 0 }, uCloud: { value: 0.4 }, uMist: { value: 0.3 }, uMistY: { value: -0.9 }, uWet: { value: 0 }, uFlash: { value: 0 },
 };
 export const SUN = SKY.uSun.value;
 THREE.Material.prototype.onBeforeCompile = function (s) { Object.assign(s.uniforms, SKY); };
@@ -38,19 +38,23 @@ export const SKY_GLSL = /* glsl */ `
     float h = max(d.y, 0.), s = max(dot(d, uSun), 0.);
     return mix(hazeColor(d), uZen, 1. - exp(-h * 3.4)) + uSunC * (pow(s, 24.) * .35 + pow(s, 220.) * 1.1);
   }
-  /* Lo alto asoma por encima de la bruma: así se ven las montañas y el volcán desde lejos. */
-  float farHaze(float fog, vec3 w, float d) { return mix(fog, min(fog, 1. - .85 * exp(-d * .00028)), smoothstep(7., 70., w.y * d)); }
-  /* Bruma baja: se acumula sobre el río y en las hondonadas. w = dirección de la mirada. */
-  float mistOf(vec3 w, float dist) {
-    float y = abs(w.y) < .001 ? .001 : w.y;
-    return 1. - exp(-uMist * .011 * exp(-max(cameraPosition.y - uMistY, 0.) * .15) * (1. - exp(-dist * y * .15)) / (y * .15));
-  }`;
+  uniform float uMistL, uMistK, uAirK; uniform vec3 uMistC;
+  float airLayer(float y, float L, float h) { return y < L ? y - L : h * (1. - exp(-(y - L) / h)); }
+  /* Aire: bruma fina pegada al suelo, transparente en lo alto, y mar de bruma espeso por debajo de su nivel.
+     Devuelve (cuánto tapa, qué parte es mar de bruma). w = dirección de la mirada; d = distancia. */
+  vec2 airOf(vec3 w, float d) {
+    float y0 = cameraPosition.y, dy = w.y * d, a, m, n = d * .00013;
+    if (abs(dy) < .6) { a = (y0 < 0. ? 1. : exp(-y0 / 38.)) * d; m = (y0 < uMistL ? 1. : exp(-(y0 - uMistL) / 3.5)) * d; }
+    else { float y1 = y0 + dy, k = 1. / abs(w.y); a = abs(airLayer(y1, 0., 38.) - airLayer(y0, 0., 38.)) * k; m = abs(airLayer(y1, uMistL, 3.5) - airLayer(y0, uMistL, 3.5)) * k; }
+    a = a * .0062 * uAirK + n; m *= uMistK; return vec2(1. - exp(-a - m), m / (a + m + 1e-5));
+  }
+  vec3 airColor(vec3 w, vec2 f) { return mix(hazeColor(w), uMistC, f.y); }`;
 
 export const env = {
   hour: 9, speed: 1, weather: 'clear', next: 90, auto: true,
   light: new THREE.Color(), power: 0, up: new THREE.Color(), low: new THREE.Color(), fill: 0,
   rain: 0, rays: 1, lo: new THREE.Vector3(1, 1, 1), hi: new THREE.Vector3(1, 1, 1), night: 0, bolt: false,
-  far: 134, near: 58, inside: null, rainKind: 'rain',
+  far: 1e6, near: 9e5, inside: null, rainKind: 'rain', air: 1, mist: -18, cloudy: 0.4,
 };
 const now = { ...WEATHER.clear }, a = new THREE.Color(), grey = new THREE.Color();
 let bolt = 6;
@@ -108,12 +112,16 @@ export function updateEnv(dt) {
   env.rain = now.rain; U.uWet.value = clamp(U.uWet.value + (now.rain > 0.25 ? dt / 14 : -dt / 40), 0, 1);
   env.rays = clamp(smooth(-0.02, 0.12, e) * (1 - g * 1.2), 0, 1);
   env.lo.set(...A.lo3.map((v, n) => lerp(v, B.lo3[n], t))); env.hi.set(...A.hi3.map((v, n) => lerp(v, B.hi3[n], t)));
-  env.near = lerp(58, 34, clamp(g * 0.6 + now.rain * 0.4, 0, 1)); env.far = 134; U.uMistY.value = -0.9;
+  env.near = 9e5; env.far = 1e6;
+  /* El mar de bruma sube de noche y con tormenta. */
+  const lv = lerp(-18, 3.2, clamp(env.night * 0.95 + now.rain * 0.8 + (now.mist > 1.5 ? 0.55 : 0), 0, 1)); env.mist = dt ? damp(env.mist, lv, 0.12, dt) : lv;
+  U.uMistL.value = env.mist; U.uMistK.value = 0.034; U.uAirK.value = env.air * (0.62 + now.mist * 1.05) * (1 + 0.5 * (1 - smooth(0.05, 0.42, Math.abs(e)))); env.cloudy = now.cloud;
+  U.uMistC.value.setRGB(0.8, 0.86, 0.95).multiply(U.uAmb.value).multiplyScalar(0.74).add(a.copy(U.uLit.value).multiplyScalar(0.36 * clamp(U.uDir.value.y + 0.35, 0, 1))).lerp(U.uHaze.value, 0.25);
   if (env.inside) { // dentro de una cueva: ni sol ni cielo, solo el color de la gruta
     const c = env.inside;
     U.uHaze.value.copy(c.haze); U.uHazeS.value.copy(c.haze); U.uZen.value.copy(c.haze); U.uSunC.value.setRGB(0, 0, 0);
     env.power = 0; env.fill = c.fill; env.up.copy(c.up); env.low.copy(c.low); U.uLit.value.setRGB(0, 0, 0); U.uAmb.value.copy(c.up).multiplyScalar(c.fill * 0.36);
-    U.uMist.value = 0; U.uFlash.value = 0; U.uWet.value = 0.55; env.rain = 0; env.rays = 0; env.near = 6; env.far = 62; env.lo.set(0.96, 0.98, 1.06); env.hi.set(1.06, 1, 0.94);
+    U.uMist.value = 0; U.uAirK.value = 0; U.uMistK.value = 0; U.uFlash.value = 0; U.uWet.value = 0.55; env.rain = 0; env.rays = 0; env.near = 6; env.far = 62; env.lo.set(0.96, 0.98, 1.06); env.hi.set(1.06, 1, 0.94);
   }
 }
 updateEnv(0);

@@ -16,15 +16,15 @@ export function createWater(scene) {
   const mirror = new THREE.PerspectiveCamera();
   mirror.layers.set(1);
   const u = { tN: { value: tex.rockN }, tR: { value: target.texture }, uTime: time, uM: { value: new THREE.Matrix4() }, uReal: { value: 0 }, uFar: { value: 132 }, ...MAP };
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(272, 272).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(7200, 7200).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: u,
     vertexShader: `uniform mat4 uM; varying highp vec3 vP; varying vec4 vR;
       void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; vR = uM * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `precision highp float; uniform sampler2D tN, tR; uniform float uTime, uReal, uFar; varying highp vec3 vP; varying vec4 vR;
+    fragmentShader: `precision highp float; uniform sampler2D tN, tR, uVeg; uniform float uTime, uReal, uFar; varying highp vec3 vP; varying vec4 vR;
       ${TERRAIN_GLSL} ${SKY_GLSL}
       void main() {
         float depth = ${WATER.toFixed(2)} - groundY(vP.xz);
-        if (depth < 0.) discard;
+        if (depth < 0. || texture2D(uVeg, mapUV(vP.xz)).a > .5) discard; /* en los cañones no hay agua, sino bruma */
         vec3 v = vP - cameraPosition; float dist = length(v); v /= dist;
         vec2 p = mod(vP.xz, 90.);
         vec2 n = (texture2D(tN, p / 9. + vec2(uTime * .035, uTime * .01)).xy + texture2D(tN, p / 15. - vec2(uTime * .02, uTime * -.017)).xy - 1.) * .42 * smoothstep(150., 10., dist) ;
@@ -41,7 +41,7 @@ export function createWater(scene) {
         float foam = smoothstep(.22, .0, depth + (n.x + n.y) * .35) * .5;
         c = mix(c, vec3(.8, .8, .76) * (uAmb * .8 + uLit * .6), foam);
         float a = mix(smoothstep(0., .5, depth) * .62 + .3, 1., f);
-        c = mix(c, hazeColor(v), 1. - (1. - smoothstep(45., uFar, dist)) * exp(-dist * .0015) * (1. - mistOf(v, dist)));
+        vec2 af = airOf(v, dist); c = mix(c, airColor(v, af), af.x);
         gl_FragColor = vec4(c, a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -54,9 +54,9 @@ export function createWater(scene) {
   return {
     mesh, planar: true,
     update(x, z) {
-      mesh.position.set(Math.round(x), WATER, Math.round(z));
+      mesh.position.set(0, WATER, 0);
       if (Math.hypot(x - ax, z - az) > 7) { ax = x; az = z; dist = waterDist(x, z, 150); }
-      mesh.visible = dist < 1e6 && !env.inside;
+      mesh.visible = !env.inside;
     },
     render(renderer, camera) {
       const on = this.planar && mesh.visible && dist < 95;

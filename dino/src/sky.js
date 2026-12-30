@@ -1,43 +1,65 @@
 import * as THREE from 'three';
 import { tex, time } from './materials.js';
 import { SKY, SKY_GLSL, env } from './env.js';
-import { HALF, N, STEP, biome, groundY, height, look, noise } from './terrain.js';
-import { BIOMES, VOLCANO } from './places.js';
+import { MAP, TERRAIN_GLSL, groundY } from './terrain.js';
+import { CLOUDS, VOLCANO } from './places.js';
+import { clamp } from './math.js';
 
-/* Lo lejano se guarda al fondo del todo: siempre queda detrás de lo cercano. */
-const FAR_Z = 'gl_Position.z = (.9990 + .0009 * clamp(length(mv.xyz) / 8000., 0., 1.)) * gl_Position.w;';
 const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 
-/** El mapa entero en pequeño: montañas, volcán y costa que se ven desde lejos. */
-function horizon() {
-  const Q = 12, M = N / Q, P = [], C = [], I = [], c = new THREE.Color(), tint = BIOMES.map((b) => new THREE.Color(b.color)), sand = new THREE.Color('#d8bc88'), snow = new THREE.Color('#eef4fa'), ash = new THREE.Color('#2c2727'), rock = new THREE.Color('#6d655c');
-  const H = (i, j) => { let s = 0, n = 0; for (let b = -4; b <= 4; b += 4) for (let a = -4; a <= 4; a += 4) { s += height[Math.min(N - 1, Math.max(0, j * Q + b)) * N + Math.min(N - 1, Math.max(0, i * Q + a))]; n++; } return s / n; };
-  for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) {
-    const k = Math.min(N - 1, j * Q) * N + Math.min(N - 1, i * Q), y = H(i, j), L = k * 4;
-    P.push(i * Q * STEP - HALF, y, j * Q * STEP - HALF);
-    const steep = Math.hypot(H(i + 1, j) - y, H(i, j + 1) - y) / (Q * STEP);
-    c.copy(tint[biome[k]]).multiplyScalar(0.62 + 0.4 * noise(i * 0.7, j * 0.7)).lerp(sand, (look[L] / 255) * 0.5).lerp(ash, (look[L + 3] / 255) * 0.6).lerp(rock, Math.min(0.85, Math.max(0, steep - 0.45) * 1.6)).lerp(snow, (look[L + 1] / 255) * (1 - 0.6 * Math.min(1, Math.max(0, steep - 0.7) * 2)));
-    C.push(c.r, c.g, c.b);
-    if (i < M && j < M && Math.max(y, H(i + 1, j), H(i, j + 1), H(i + 1, j + 1)) > -2) { const v = j * (M + 1) + i; I.push(v, v + M + 1, v + 1, v + 1, v + M + 1, v + M + 2); }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.ShaderMaterial({
-    uniforms: { tR: { value: tex.rock } },
-    vertexShader: `attribute vec3 color; varying vec3 vC, vN; varying highp vec3 vW; void main() { vC = color; vN = normal; vW = position; vec4 mv = viewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; ${FAR_Z} }`,
-    fragmentShader: `uniform sampler2D tR; varying vec3 vC, vN; varying highp vec3 vW; ${SKY_GLSL}
+/** Mar de bruma y capa de nubes: dos superficies que se funden con el terreno. */
+function sheets(scene) {
+  const g = new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), u = { tC: { value: tex.fbm }, uTime: time, uCov: { value: 0.5 }, ...MAP };
+  const vs = 'varying highp vec3 vP; void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+  const mist = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: u, vertexShader: vs,
+    fragmentShader: `precision highp float; uniform sampler2D tC; uniform float uTime; varying highp vec3 vP; ${TERRAIN_GLSL} ${SKY_GLSL}
       void main() {
-        vec3 v = vW - cameraPosition; float d = length(v); v /= d; if (d < 96.) discard;
-        vec3 n = normalize(vN), c = vC * (.72 + .8 * texture2D(tR, vW.xz / 70.).g) * (uAmb * (.62 + .38 * n.y) + uLit * max(dot(n, uDir), 0.));
-        gl_FragColor = vec4(mix(c, hazeColor(v), farHaze(1., v, d)), 1.);${OUT}
+        vec3 v = vP - cameraPosition; float d = length(v); v /= d; vec2 q = mod(vP.xz, 4096.);
+        float T = vP.y - groundY(vP.xz); if (T < -4.) discard;
+        float k = smoothstep(2600., 300., d), b = texture2D(tC, q / 512. + uTime * vec2(.0011, .0006)).g * .62 + texture2D(tC, q / 146.3 - uTime * vec2(.0021, -.0013)).g * .38 * k + .19 * (1. - k);
+        float b2 = texture2D(tC, (q + uDir.xz * 17.) / 512. + uTime * vec2(.0011, .0006)).g * .62 + texture2D(tC, (q + uDir.xz * 17.) / 146.3 - uTime * vec2(.0021, -.0013)).g * .38 * k + .19 * (1. - k); /* un poco más hacia el sol: da relieve */
+        float a = smoothstep(-2., 11., T + (b - .5) * 15.) * smoothstep(.3, 5., abs(cameraPosition.y - vP.y));
+        a *= mix(.8, .97, smoothstep(.05, .5, 1. - abs(v.y)));
+        vec3 c = uMistC * (.7 + .5 * b) * (1. + clamp((b - b2) * 2.4, -.42, .5)) + uSunC * pow(max(dot(v, uSun), 0.), 5.) * .4 * b;
+        vec2 f = airOf(v, d); c = mix(c, hazeColor(v), (1. - exp(-d * .00022)) * .85);
+        gl_FragColor = vec4(c, a);${OUT}
+      }` }));
+  const deck = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: vs,
+    fragmentShader: `precision highp float; uniform sampler2D tC; uniform float uTime, uCov; varying highp vec3 vP; ${TERRAIN_GLSL} ${SKY_GLSL}
+      float dens(vec2 q) { return texture2D(tC, q / 3400. + uTime * .0003).r * .55 + texture2D(tC, q / 1150. + uTime * .0005).g * .33 + texture2D(tC, q / 310. + uTime * .0009).g * .14; }
+      void main() {
+        vec3 v = vP - cameraPosition; float d = length(v); v /= d; vec2 q = vP.xz;
+        float n = dens(q), lo = mix(.66, .2, uCov), a = smoothstep(lo, lo + .2, n); if (a < .01) discard;
+        float n2 = dens(q + uDir.xz * 48.), sh = clamp((n - n2) * 4.2, -.4, .5), top = step(0., cameraPosition.y - vP.y);
+        a *= smoothstep(0., 34., abs(vP.y - groundY(q))) * smoothstep(2., 26., abs(cameraPosition.y - vP.y)) * smoothstep(4300., 1500., d) * mix(.62, .95, a);
+        vec3 c = mix(mix(uCloudL, uCloudD, smoothstep(lo + .1, lo + .75, n) * .85), uCloudL * (.8 + .34 * n), top) * (1. + sh * mix(.5, 1., top)) + uSunC * pow(max(dot(v, uSun), 0.), 6.) * .55 * (1.2 - a);
+        c = mix(c, hazeColor(v), 1. - exp(-d * .00022)); gl_FragColor = vec4(c + uFlash * .5, a);${OUT}
+      }` }));
+  deck.position.y = CLOUDS; mist.renderOrder = 3; deck.renderOrder = 4;
+
+  /* Jirones de nube con volumen alrededor de quien vuela a la altura de la capa. */
+  const n = 80, s = new THREE.InstancedBufferGeometry(), o = new Float32Array(n * 4).map(() => Math.random());
+  s.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); s.setIndex([0, 1, 2, 0, 2, 3]); s.setAttribute('aO', new THREE.InstancedBufferAttribute(o, 4)); s.instanceCount = n;
+  const puffs = new THREE.Mesh(s, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...u, tP: { value: tex.puff } },
+    vertexShader: `attribute vec4 aO; uniform float uTime; uniform sampler2D tC; uniform float uCov; varying vec2 vU; varying float vA, vS; varying highp vec3 vP;
+      void main() {
+        const highp vec3 B = vec3(620., 74., 620.); highp vec3 c = vec3(cameraPosition.x, ${CLOUDS.toFixed(1)}, cameraPosition.z), p = aO.xyz * B; p.x += uTime * 2.2;
+        p.xz = c.xz + mod(p.xz - c.xz + B.xz * .5, B.xz) - B.xz * .5; p.y = c.y + (aO.y - .5) * B.y;
+        float w = 26. + 46. * aO.w, r = aO.w * 6.28 + uTime * .01 * (aO.x - .5), d = distance(p, cameraPosition), n = texture2D(tC, p.xz / 3400. + uTime * .0003).r * .55 + texture2D(tC, p.xz / 1150. + uTime * .0005).g * .33 + texture2D(tC, p.xz / 310. + uTime * .0009).g * .14, lo = mix(.66, .2, uCov);
+        vA = smoothstep(9., 46., d) * smoothstep(300., 190., d) * smoothstep(lo - .05, lo + .3, n) * .62; vS = aO.y; vU = vec2(position.x * cos(r) - position.y * sin(r), position.x * sin(r) + position.y * cos(r)) * .5 + .5; vP = p;
+        vec4 mv = viewMatrix * vec4(p, 1.); mv.xy += position.xy * w * vec2(1.25, .8); gl_Position = projectionMatrix * mv; if (vA < .01) gl_Position = vec4(2., 2., 2., 1.);
       }`,
-  }));
+    fragmentShader: `uniform sampler2D tP; varying vec2 vU; varying float vA, vS; varying highp vec3 vP; ${SKY_GLSL}
+      void main() { vec4 p = texture2D(tP, vU); float a = p.a * vA; if (a < .01) discard; vec3 v = normalize(vP - cameraPosition); vec3 c = mix(uCloudD, uCloudL, clamp(p.g * .55 + vS * .6, 0., 1.)) + uSunC * pow(max(dot(v, uSun), 0.), 6.) * .6 * (1. - p.a * .6); gl_FragColor = vec4(c, a);${OUT} }` }));
+  puffs.renderOrder = 5;
+  for (const m of [mist, deck, puffs]) { m.frustumCulled = false; scene.add(m); }
+  return { mist, deck, puffs, on: true, update(c) { const f = !env.inside && this.on; mist.visible = f; mist.position.set(c.x, env.mist, c.z); deck.visible = f && this.clouds; deck.position.set(c.x, CLOUDS, c.z); puffs.visible = deck.visible && Math.abs(c.y - CLOUDS) < 130; u.uCov.value = clamp(env.cloudy * 0.62, 0, 1); }, clouds: true };
 }
 
 /** Cielo con nubes, luna y estrellas, horizonte real y volcán humeante. */
 export function createSky(scene) {
   const g = new THREE.Group();
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(520, 32, 16), new THREE.ShaderMaterial({
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5000, 32, 16), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: { tC: { value: tex.clouds }, uTime: time },
     vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -52,7 +74,7 @@ export function createSky(scene) {
         }
         if (v.y > .02) {
           vec3 k = texture2D(tC, v.xz / (v.y + .22) * .13 + vec2(uTime * .0012, 0.)).rgb;
-          float a = clamp(k.r * (.5 + uCloud * .8) + max(uCloud - .65, 0.) * 1.7, 0., 1.) * smoothstep(.02, .22, v.y);
+          float a = clamp(k.r * (.5 + uCloud * .8) + max(uCloud - .65, 0.) * 1.7, 0., 1.) * smoothstep(.02, .22, v.y) * .75;
           c = mix(c, mix(uCloudD, uCloudL + uSunC * .55 * pow(max(dot(v, uSun), 0.), 4.), k.g), a) + uFlash * .7 * k.g;
         }
         c += uSunC * 9. * smoothstep(.9993, .9997, dot(v, uSun));
@@ -60,7 +82,6 @@ export function createSky(scene) {
       }`,
   }));
   dome.renderOrder = -10; g.add(dome);
-  const land = horizon(); land.renderOrder = -8;
 
   /* Humo y resplandor del volcán, en un solo dibujo. */
   const puffs = 18, s = new THREE.InstancedBufferGeometry();
@@ -75,7 +96,7 @@ export function createSky(scene) {
         float t = aI < 0. ? 0. : fract(aI / ${puffs}. + uTime * .013), w = aI < 0. ? 105. : 48. + t * 250., r = aI + t * 1.4;
         vT = aI < 0. ? -1. : t; vU = vec2(position.x * cos(r) - position.y * sin(r), position.x * sin(r) + position.y * cos(r)) * .5 + .5; if (aI < 0.) vU = position.xy * .5 + .5;
         vec3 o = uO + (aI < 0. ? vec3(0., 6., 0.) : vec3(-t * t * 330. + sin(t * 9. + aI) * 16., 12. + t * 390., cos(aI * 2.) * 16. + t * 90.));
-        vec4 mv = viewMatrix * vec4(o, 1.); mv.xy += position.xy * w * (aI < 0. ? vec2(1., .55) : vec2(1.)); gl_Position = projectionMatrix * mv; ${FAR_Z} gl_Position.z -= .00004 * gl_Position.w;
+        vec4 mv = viewMatrix * vec4(o, 1.); mv.xy += position.xy * w * (aI < 0. ? vec2(1., .55) : vec2(1.)); gl_Position = projectionMatrix * mv; 
       }`,
     fragmentShader: `uniform sampler2D tP; uniform float uTime; varying vec2 vU; varying float vT; ${SKY_GLSL}
       void main() {
@@ -84,15 +105,17 @@ export function createSky(scene) {
         else { float a = p.a * min(1., vT * 9.) * pow(1. - vT, 1.2) * .82; vec3 c = p.rgb * mix(vec3(.3, .27, .27), vec3(.85, .8, .78), vT) * (uAmb + uLit * .45) + vec3(1.6, .35, .06) * smoothstep(.14, 0., vT); gl_FragColor = vec4(c * a, a); }${OUT}
       }`,
   }));
-  smoke.renderOrder = -6;
-  const back = new THREE.Group(); back.add(g, land, smoke);
+  smoke.renderOrder = 2;
+  const back = new THREE.Group(); back.add(g, smoke);
   back.traverse((o) => { o.frustumCulled = false; o.layers.enable(1); });
   scene.add(back);
+
+  const sheet = sheets(scene);
 
   /* Sol (o luna) con sombras que siguen al jugador. */
   const sun = new THREE.DirectionalLight(0xffffff, 4), hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 2);
   sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536);
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 170 });
+  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 1, far: 230 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.12; sun.shadow.intensity = 0.92;
   sun.layers.enable(1); hemi.layers.enable(1);
   scene.add(sun, sun.target, hemi);
@@ -100,10 +123,10 @@ export function createSky(scene) {
   const q = new THREE.Quaternion(), qi = new THREE.Quaternion(), v = new THREE.Vector3(), dir = new THREE.Vector3(), F = new THREE.Vector3(0, 0, 1);
   let t = 0;
   return {
-    group: back, sun, shadows: true,
+    group: back, sun, shadows: true, sheet,
     update(dt, camera, focus, yaw) {
-      back.visible = !env.inside;
-      g.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
+      back.visible = !env.inside; sheet.update(camera.position);
+      g.position.set(camera.position.x, camera.position.y - 60, camera.position.z);
       if ((t -= dt) < 0 || dir.dot(SKY.uDir.value) < 0.998) { t = 1.5; dir.copy(SKY.uDir.value); q.setFromUnitVectors(F, dir); qi.copy(q).invert(); }
       sun.color.copy(env.light); sun.intensity = env.power; hemi.color.copy(env.up); hemi.groundColor.copy(env.low); hemi.intensity = env.fill;
       sun.castShadow = this.shadows && !env.inside && env.power > 0.25;
@@ -113,7 +136,7 @@ export function createSky(scene) {
       v.set(focus.x + Math.sin(yaw) * 16, focus.y, focus.z + Math.cos(yaw) * 16).applyQuaternion(qi);
       v.x = Math.round(v.x / px) * px; v.y = Math.round(v.y / px) * px;
       v.applyQuaternion(q);
-      sun.target.position.copy(v); sun.position.copy(v).addScaledVector(dir, 90);
+      sun.target.position.copy(v); sun.position.copy(v).addScaledVector(dir, 120);
     },
   };
 }

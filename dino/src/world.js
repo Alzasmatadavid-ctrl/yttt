@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import * as shapes from './shapes.js';
 import { GRASS_R, mats } from './materials.js';
 import { biomeAt, cellKey, dirtAt, floors, groundY, riverDist, seeded, slopeAt, trailDist, wrapAngle, WATER } from './util.js';
-import { BIOMES, PLACES } from './places.js';
+import { fondoDist } from './terrain.js';
+import { BIOMES, PLACES, START } from './places.js';
 
 const CHUNK = 32;
 const VIEW = 4; // trozos visibles en cada dirección (~130 m)
@@ -44,6 +45,8 @@ const FLORA = {
   pantano: [['mangrove', 5, 6, true], ['dead', 0, 1.6], ['kapok', 0, 0.7], ['lily', 6, 4], ['reed', 7, 6], ['fern', 4, 5], ['banana', 1, 4], ['mushroom', 0, 3], ['log', 0, 1.3], ['bush', 0, 2], ['egg', 0, 0.3]],
   nieve: [['pine', 4, 6, true], ['rock', 0, 2.4], ['dead', 0, 0.9], ['crystal', 0, 0.66], ['log', 0, 0.8], ['egg', 0, 0.3]],
   volcan: [['dead', 1, 3], ['rock', 1, 3], ['ember', 0, 1.1], ['log', 0, 0.8], ['egg', 0, 0.3]],
+  laderas: [['pine', 1, 6, true], ['oak', 0.5, 3.4, true], ['rock', 0, 2.2], ['bush', 0, 2.2], ['log', 0, 0.6], ['mushroom', 0, 0.8], ['egg', 0, 0.3], ['fern', 1, 3]],
+  fondo: [['dead', 1, 2.6], ['mushroom', 3, 6], ['rock', 1, 3], ['ember', 0.2, 1.4], ['crystal', 0.4, 1.4], ['fern', 5, 6], ['bones', 0, 0.8]],
   costa: [['palm', 1, 3], ['rock', 0, 1.3], ['log', 0, 1], ['bush', 0, 1.6], ['shell', 0, 4], ['egg', 0, 0.5]],
 };
 
@@ -63,13 +66,20 @@ export function createWorld(scene) {
     if (def.far) distant[k] = set(true, def.far);
   }
 
-  /* ---------- Suelo que acompaña al jugador ---------- */
-  const SEG = 90, CELL = 3;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(SEG * CELL, SEG * CELL, SEG, SEG).rotateX(-Math.PI / 2), mats.ground);
-  ground.geometry.deleteAttribute('uv');
-  ground.frustumCulled = false; ground.receiveShadow = true; ground.layers.enable(1);
-  scene.add(ground);
-  const moveGround = (x, z) => { const sx = Math.round(x / 12) * 12, sz = Math.round(z / 12) * 12; ground.position.set(sx, 0, sz); mats.offset.value.set(sx, sz); };
+  /* ---------- Suelo: rejillas anidadas, finas cerca y anchas lejos, hasta el borde del mundo ---------- */
+  const floor = new THREE.Group(); scene.add(floor);
+  const tile = (geo, mat, cell, snap) => { const m = new THREE.Mesh(geo, mat); m.scale.set(cell, 1, cell); m.userData.snap = snap; m.layers.enable(1); m.receiveShadow = mat === mats.ground; floor.add(m); return m; };
+  const grid = (x0, z0, x1, z1) => {
+    const P = [], I = [], w = x1 - x0 + 1; for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) P.push(x, 0, z);
+    for (let z = 0; z < z1 - z0; z++) for (let x = 0; x < x1 - x0; x++) { const v = z * w + x; if ((x + z + x0 + z0) & 1) I.push(v, v + w, v + 1, v + 1, v + w, v + w + 1); else I.push(v, v + w, v + w + 1, v, v + w + 1, v + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 200); return g;
+  };
+  const ground = tile(grid(-45, -45, 45, 45), mats.ground, 3, 12); ground.frustumCulled = false;
+  for (const [n, h, cell, snap, mat] of [[42, 9, 12, 36, mats.ground1], [48, 12, 36, 72, mats.ground1]])
+    for (const q of [[-n, h, 0, n], [0, h, n, n], [-n, -n, 0, -h], [0, -n, n, -h], [-n, -h, -h, h], [h, -h, n, h]]) tile(grid(...q), mat, cell, snap);
+  for (const q of [[-33, -33, 0, 0], [0, -33, 33, 0], [-33, 0, 0, 33], [0, 0, 33, 33]]) tile(grid(...q), mats.ground2, 96, 0);
+  const moveGround = (x, z) => { for (const m of floor.children) { const s = m.userData.snap; if (s) m.position.set(Math.round(x / s) * s, 0, Math.round(z / s) * s); } };
   const grass = new THREE.Mesh(shapes.grassField(8500, GRASS_R), mats.grass);
   grass.frustumCulled = false; grass.receiveShadow = true;
   scene.add(grass);
@@ -78,23 +88,24 @@ export function createWorld(scene) {
   const chunks = new Map();
   const gone = new Map(); // recursos ya recogidos -> instante en que vuelven
   const moving = new Set();
-  let shown = true, clock = 0, pcx = NaN, pcz = NaN, dirty = true, dense = true, pyaw = 0, half = 0.5, X = 0, Z = 0;
+  let shown = true, sky = false, clock = 0, pcx = NaN, pcz = NaN, dirty = true, dense = true, pyaw = 0, half = 0.5, X = 0, Z = 0;
 
   function build(cx, cz) {
     const rnd = seeded(cx, cz), list = [], X0 = cx * CHUNK, Z0 = cz * CHUNK;
     const zones = new Set([[0.5, 0.5], [0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]].map(([a, b]) => biomeAt(X0 + a * CHUNK, Z0 + b * CHUNK)));
     const keep = PLACES.filter((p) => Math.hypot(p.x - X0 - 16, p.z - Z0 - 16) < p.r + 40);
     const thick = 0.5 + 0.25 * (Math.sin(cx * 0.9 + 1.3) + Math.cos(cz * 0.8 - cx * 0.35)); // 0 claro, 1 espesura
-    for (const zone of zones) for (const [kind, min, more, clump] of FLORA[BIOMES[zone].id]) {
+    if (fondoDist(X0 + 16, Z0 + 16) < 90) zones.add(-1);
+    for (const zone of zones) for (const [kind, min, more, clump] of FLORA[zone < 0 ? 'fondo' : BIOMES[zone].id]) {
       const K = KINDS[kind], tree = K.far || K.tree, n = Math.round(min + more * (clump ? thick : rnd()));
       for (let i = 0; i < n; i++) {
         const x = X0 + rnd() * CHUNK, z = Z0 + rnd() * CHUNK, s = kind === 'egg' ? 1 : tree ? 0.85 + rnd() * 0.4 : 0.75 + rnd() * 0.6, ry = rnd() * 6.283;
-        if (biomeAt(x, z) !== zone || Math.hypot(x, z) < 12) continue;
-        const y = groundY(x, z), river = riverDist(x, z);
-        if (kind === 'lily' ? y > WATER - 0.35 || y < -4 : kind === 'reed' ? y > 0.5 || y < -1.9 : kind === 'mangrove' ? y < -2.6 : y < (kind === 'shell' ? -0.8 : -0.35) || river < K.bank) continue;
-        if (kind === 'palm' && BIOMES[zone].id === 'desierto' && river > 45) continue;
+        const y = groundY(x, z), river = riverDist(x, z), low = zone < 0;
+        if (low ? y > -30 || slopeAt(x, z) > 0.7 : biomeAt(x, z) !== zone || Math.hypot(x - START[0], z - START[1]) < 22) continue;
+        if (!low) { if (kind === 'lily' ? y > WATER - 0.35 || y < -4 : kind === 'reed' ? y > 0.5 || y < -1.9 : kind === 'mangrove' ? y < -2.6 : y < (kind === 'shell' ? -0.8 : -0.35) || river < K.bank) continue;
+        if (kind === 'palm' && BIOMES[zone].id === 'desierto' && river > 45) continue; }
         const td = trailDist(x, z);
-        if (tree ? td < 4.6 + K.solid || dirtAt(x, z) > (zone === 0 ? 0.55 : 1.1) || y > 118 || slopeAt(x, z) > 0.85 : kind !== 'egg' && td < 2.6) continue;
+        if (tree ? td < 4.6 + K.solid || dirtAt(x, z) > (zone === 0 ? 0.55 : 1.1) || y > (kind === 'pine' ? 215 : 150) || slopeAt(x, z) > 0.85 : kind !== 'egg' && td < 2.6) continue;
         if (keep.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * (p.kind === 'cueva' ? 0.95 : K.decor ? 0.85 : 1.02))) continue;
         // Entre tronco y tronco siempre cabe un rex.
         if (K.solid && list.some((o) => KINDS[o.kind].solid && Math.hypot(o.x - x, o.z - z) < 3.7 + K.solid + KINDS[o.kind].solid)) continue;
@@ -135,19 +146,19 @@ export function createWorld(scene) {
       place(o);
       }
     }
-    for (const k in meshes) { for (const m of meshes[k]) { m.count = n[k]; m.visible = shown && n[k] > 0; } for (const m of distant[k] || []) { m.count = f[k]; m.visible = shown && f[k] > 0; } }
+    for (const k in meshes) { for (const m of meshes[k]) { m.count = n[k]; m.visible = shown && !sky && n[k] > 0; } for (const m of distant[k] || []) { m.count = f[k]; m.visible = shown && !sky && f[k] > 0; } }
   }
 
   return {
     meshes, grass,
     refresh() { dirty = true; },
     /** Dentro de una cueva el exterior no se dibuja. */
-    show(on) { shown = on; ground.visible = on; grass.visible = on && this.grassOn; dirty = true; }, grassOn: true,
+    show(on) { shown = on; floor.visible = on; grass.visible = on && this.grassOn; dirty = true; }, grassOn: true,
     setGrass(on) { this.grassOn = on; grass.visible = on && shown; },
     setDense(on) { dense = on; dirty = true; },
     /** `yaw` y `fov`: hacia dónde mira la cámara y su semiángulo horizontal. */
-    update(dt, px, pz, yaw, fov) {
-      clock += dt; X = px; Z = pz;
+    update(dt, px, pz, yaw, fov, high = 0) {
+      clock += dt; X = px; Z = pz; const up = high > 126; if (up !== sky) { sky = up; dirty = true; } grass.visible = shown && this.grassOn && high < 40;
       if (Math.abs(wrapAngle(yaw - pyaw)) > 0.25 || Math.abs(fov - half) > 0.02) { pyaw = yaw; half = fov; dirty = true; }
       moveGround(px, pz);
       const cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK);

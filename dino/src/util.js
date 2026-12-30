@@ -1,5 +1,5 @@
 export * from './math.js';
-export { WATER, groundY, riverDist, trailDist, dirtAt, biomeAt, lookAt, slopeAt } from './terrain.js';
+export { WATER, groundY, riverDist, trailDist, dirtAt, biomeAt, lookAt, slopeAt, fondoDist } from './terrain.js';
 import { groundY } from './terrain.js';
 
 /* ---------- Suelos por encima del terreno ----------

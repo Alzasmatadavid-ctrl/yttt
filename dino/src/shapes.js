@@ -50,14 +50,14 @@ function trunk(r0, r1, h, bend, seg = 5) {
   g.computeVertexNormals();
   return g;
 }
-export function pine() {
-  const list = [], r = seeded(3, 5);
-  for (let l = 0; l < 7; l++) {
-    const t = l / 6, y = 2.6 + 7.4 * t, L = 3.7 - 2.6 * t;
-    for (let i = 0; i < 6; i++) list.push(card(L * (0.85 + r() * 0.3), L * 1.05, 0.35, L * 0.4, 2, y + r() * 0.6, (i / 6) * 6.283 + l * 0.9 + r() * 0.3, 0.05, 0.75 + 0.35 * t));
+export function pine(lod) {
+  const list = [], r = seeded(3, 5), LV = lod ? 6 : 13, K = lod ? 4 : 6, H = 15.5;
+  for (let l = 0; l < LV; l++) {
+    const t = l / (LV - 1), y = 2.1 + (H - 3.1) * t ** 0.92, L = (3.5 * (1 - t) ** 0.8 + 0.62) * (0.86 + 0.24 * r()), sh = 0.62 + 0.42 * t;
+    for (let i = 0; i < K; i++) { const q = L * (0.72 + r() * 0.5); list.push(card(q, q * (lod ? 1.25 : 0.95), 0.25 + 0.5 * t, q * (0.42 - 0.2 * t), lod ? 1 : 2, y + r() * 0.8, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.04, sh * (0.85 + 0.3 * r()))); }
   }
-  for (let i = 0; i < 3; i++) list.push(card(0.7, 1.1, 2.3, 0, 1, 10, i * 2.1, 0, 1.1));
-  return [['trunk', paint(trunk(0.42, 0.1, 11.4, 0), (x, y) => 0.55 + 0.05 * y)], ['pine', mergeGeometries(list)]];
+  for (let i = 0; i < 3; i++) list.push(card(0.55, 1, 1.9, 0, 1, H - 1.4, i * 2.1, 0, 1.1));
+  return [['trunk', lod ? far(0.34, 0.07, H - 0.6, BARK) : paint(trunk(0.4, 0.05, H, 0, 6), (x, y) => 0.5 + 0.035 * y)], ['pine', mergeGeometries(list)]];
 }
 export function palm(lod) {
   if (lod) return [['trunk', far(0.34, 0.2, 9.4, [1, 0.95, 0.88])], ['palm', mergeGeometries(Array.from({ length: 8 }, (_, i) => card(4.4, 2.3, i % 2 ? 2 : 0.9, i % 2 ? 2.8 : 3.2, 2, 9.1, i * 0.785, 0.05, 0.9)))]];
@@ -110,7 +110,7 @@ const MOSS = [0.82, 0.92, 0.66], PALE = [1.25, 1.2, 1.05];
 export function jungle(lod) {
   const r = seeded(9, 4), leaves = [];
   if (lod) { crown(leaves, [0.3, 13.6, 0], 5, 3.4, 9, 3, r, 0.95); return [['trunk', far(0.6, 0.3, 12.5, MOSS)], ['crown', mergeGeometries(leaves)]]; }
-  crown(leaves, [0.4, 15, 0.2], 3.9, 2.4, 11, 2.1, r, 1.05); crown(leaves, [3, 12.8, 1.2], 3, 1.9, 9, 1.8, r, 0.92); crown(leaves, [-2.5, 12.6, -1.6], 3.2, 1.9, 9, 1.9, r, 0.9); crown(leaves, [-0.4, 12.9, 3], 2.6, 1.7, 7, 1.7, r, 0.88);
+  crown(leaves, [0.4, 15, 0.2], 3.7, 2.3, 17, 1.8, r, 1.05); crown(leaves, [3, 12.8, 1.2], 2.9, 1.8, 13, 1.55, r, 0.92); crown(leaves, [-2.5, 12.6, -1.6], 3.1, 1.8, 13, 1.6, r, 0.9); crown(leaves, [-0.4, 12.9, 3], 2.5, 1.6, 10, 1.5, r, 0.88);
   const hang = []; vines(hang, 2.6, 11.8, 0.6, 7, 1.7); vines(hang, -2.2, 11.6, -1.4, 5.5, 1.5);
   const wood = [stem(0.55, 0.26, 13.4, 0.5, MOSS), ...[[3, 12.6, 1.2], [-2.5, 12.4, -1.6], [-0.4, 12.6, 2.8]].map((e) => paint(limb([0.25, 9.3, 0], e, 0.2, 0.08), () => 0.75, MOSS))];
   return [['trunk', mergeGeometries(wood.map(flat))], ['crown', mergeGeometries(leaves)], ['vine', mergeGeometries(hang)]];
@@ -218,27 +218,28 @@ const BARK = [1, 0.95, 0.85], DRY = [1.15, 1.02, 0.86], BURNT = [0.55, 0.5, 0.48
 /** Roble: copa redonda y ancha. */
 export function oak(lod) {
   const r = seeded(31, 4), leaves = [];
-  if (lod) { crown(leaves, [0, 7.8, 0], 4.6, 3.4, 9, 2.9, r, 1); return [['trunk', far(0.6, 0.35, 6.5, BARK)], ['crown', mergeGeometries(leaves)]]; }
-  crown(leaves, [0, 9, 0], 3.7, 2.5, 11, 2.1, r, 1.08); crown(leaves, [2.7, 7, 1], 2.7, 1.9, 8, 1.8, r, 0.95); crown(leaves, [-2.5, 7.2, -1.4], 2.8, 1.9, 8, 1.8, r, 0.95); crown(leaves, [0.2, 6.9, -2.9], 2.5, 1.8, 7, 1.7, r, 0.9);
-  return [['trunk', merged([stem(0.66, 0.36, 7, 0.2, BARK), ...[[2.5, 6.9, 1], [-2.4, 7, -1.3], [0.2, 6.8, -2.6]].map((e) => paint(limb([0.05, 4, 0], e, 0.26, 0.1), () => 0.8, BARK))])], ['crown', mergeGeometries(leaves)]];
+  if (lod) { crown(leaves, [0, 8.4, 0], 4.7, 3.6, 13, 2.7, r, 1); return [['trunk', far(0.55, 0.3, 6.8, BARK)], ['leafy', mergeGeometries(leaves)]]; }
+  const L = [[0.2, 10.6, 0.1, 2.7, 2, 15], [2.9, 8.7, 0.8, 2.3, 1.6, 12], [-2.6, 9, -1.2, 2.4, 1.7, 12], [0.4, 8.4, -3, 2.1, 1.5, 11], [-1, 8.2, 2.9, 2.2, 1.5, 11], [3.4, 6.5, -1.9, 1.5, 1.05, 8], [-3.5, 6.7, 1.3, 1.6, 1.1, 8]];
+  for (const [x, y, z, R, H, n] of L) crown(leaves, [x, y, z], R, H, n, 1.5, r, 0.78 + 0.028 * y);
+  return [['trunk', merged([stem(0.6, 0.3, 7.6, 0.3, BARK), ...L.slice(1).map(([x, y, z], i) => paint(limb([0.05, 3.2 + (i % 3) * 0.9, 0], [x * 0.86, y - 0.3, z * 0.86], 0.2, 0.06), () => 0.8, BARK))])], ['leafy', mergeGeometries(leaves)]];
 }
 /** Acacia: sombrilla plana de la sabana. */
 export function acacia(lod) {
   const r = seeded(14, 7), leaves = [];
-  if (lod) { crown(leaves, [0, 7, 0], 4.8, 0.9, 9, 2.4, r, 1); return [['trunk', far(0.32, 0.2, 6.6, DRY)], ['crown', mergeGeometries(leaves)]]; }
+  if (lod) { crown(leaves, [0, 7, 0], 4.8, 0.9, 9, 2.4, r, 1); return [['trunk', far(0.32, 0.2, 6.6, DRY)], ['leafy', mergeGeometries(leaves)]]; }
   const tips = [[2.7, 7, 0.4], [-1.9, 7.5, 1.7], [0.5, 6.9, -2.6], [0.4, 7.9, 0.2]];
-  for (const p of tips) crown(leaves, p, 2.7, 0.62, 9, 1.55, r, 1.02);
-  return [['trunk', merged([stem(0.38, 0.22, 4, 0.5, DRY), ...tips.map((e) => paint(limb([0.42, 3.3, 0], [e[0], e[1] - 0.2, e[2]], 0.19, 0.07), () => 0.8, DRY))])], ['crown', mergeGeometries(leaves)]];
+  for (const p of tips) crown(leaves, p, 2.8, 0.55, 15, 1.3, r, 1.02);
+  return [['trunk', merged([stem(0.38, 0.22, 4, 0.5, DRY), ...tips.map((e) => paint(limb([0.42, 3.3, 0], [e[0], e[1] - 0.2, e[2]], 0.19, 0.07), () => 0.8, DRY))])], ['leafy', mergeGeometries(leaves)]];
 }
 /** Baobab: tronco barrigudo y ramas cortas. */
 export function baobab(lod) {
   const r = seeded(17, 3), leaves = [], tips = Array.from({ length: 7 }, (_, i) => { const a = i * 0.9 + 0.3; return [Math.cos(a) * 4.6, 13 + (i % 3) * 1.3, Math.sin(a) * 4.6]; });
-  if (lod) { crown(leaves, [0, 14, 0], 6, 2, 10, 2.8, r, 0.95); return [['trunk', far(2.9, 1.5, 12, DRY)], ['crown', mergeGeometries(leaves)]]; }
+  if (lod) { crown(leaves, [0, 14, 0], 6, 2, 10, 2.8, r, 0.95); return [['trunk', far(2.9, 1.5, 12, DRY)], ['leafy', mergeGeometries(leaves)]]; }
   const body = new THREE.CylinderGeometry(1, 1, 12, 14, 7, true).translate(0, 5.6, 0), p = body.attributes.position, u = body.attributes.uv;
   for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / 11.6, k = (3 - 1.5 * t * t + 0.35 * Math.sin(t * 5)) * (1 + 0.05 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 7)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); u.setXY(i, u.getX(i) * 6, y / 2.4); }
   body.computeVertexNormals();
   for (const e of tips) crown(leaves, e, 1.9, 0.9, 6, 1.35, r, 0.95);
-  return [['trunk', merged([paint(body, (x, y) => 0.62 + 0.03 * y, DRY), ...tips.map((e) => paint(limb([e[0] * 0.24, 10.6, e[2] * 0.24], e, 0.75, 0.16), () => 0.85, DRY))])], ['crown', mergeGeometries(leaves)]];
+  return [['trunk', merged([paint(body, (x, y) => 0.62 + 0.03 * y, DRY), ...tips.map((e) => paint(limb([e[0] * 0.24, 10.6, e[2] * 0.24], e, 0.75, 0.16), () => 0.85, DRY))])], ['leafy', mergeGeometries(leaves)]];
 }
 /** Mangle: se sostiene sobre raíces zancudas. */
 export function mangrove(lod) {

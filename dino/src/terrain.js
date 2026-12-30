@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clamp, lerp, seeded, smooth } from './math.js';
-import { BIOMES, LAKES, PLACES, RIVERS, TRAILS, VOLCANO } from './places.js';
+import { BIOMES, FONDO, LAKES, PLACES, RANGES, RIVERS, TRAILS, VOLCANO } from './places.js';
 
 /* El mundo entero se calcula una vez al cargar y se guarda en una cuadrícula: altura, zona, ríos y sendas.
    Los pies (JS) y los dibujos (GLSL) leen la misma cuadrícula, así que siempre coinciden. */
@@ -54,13 +54,31 @@ function stamp(grid, pts, reach, scale, minus = 0) {
     }
   }
 }
-export const paths = { rivers: [], trails: [] };
+export const paths = { rivers: [], trails: [], fondo: [] };
+export const fondo = new Uint8Array(N * N).fill(255); // metros hasta el eje del cañón más cercano
+export const VEG = 512, veg = new Uint8Array(VEG * VEG * 4); // bosque lejano: R espesura · G zona · B tono · A cañón
 
 /** Genera el mundo por tandas para no congelar la pantalla. `tick(0..1)` avisa del avance. */
 export async function buildTerrain(tick = () => {}) {
   for (const r of RIVERS) { const c = curve(r, 9, 46); paths.rivers.push(c); stamp(river, c, 250, 1); }
   for (const l of LAKES) stamp(river, [[l.x, l.z]], 250 + l.r, 1, Math.max(0, l.r - 8));
   for (const t of TRAILS) { const c = curve(t, 4, 16); paths.trails.push(c); stamp(trail, c, 25, 10); }
+
+  const rise = new Float32Array(N * N), deep = new Float32Array(N * N);
+  for (const g of RANGES) for (const [x, z] of curve(g.pts, 14, 60)) {
+    const R = Math.ceil(g.w / STEP), ci = Math.round((x + HALF) / STEP), cj = Math.round((z + HALF) / STEP);
+    for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(N - 1, ci + R); i++) {
+      const u = 1 - Math.hypot(i * STEP - HALF - x, j * STEP - HALF - z) / g.w, k = j * N + i; if (u <= 0) continue;
+      const v = g.h * u * u * (1.7 - 0.7 * u); if (v > rise[k]) rise[k] = v;
+    }
+  }
+  for (const f of FONDO) {
+    const c = curve(f, 7, 34); paths.fondo.push(c);
+    c.forEach(([x, z], n) => {
+      const dep = smooth(0, 1, Math.min(n, c.length - 1 - n) / 26), R = Math.ceil(170 / STEP), ci = Math.round((x + HALF) / STEP), cj = Math.round((z + HALF) / STEP);
+      for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(N - 1, ci + R); i++) { const d = Math.hypot(i * STEP - HALF - x, j * STEP - HALF - z), k = j * N + i; if (d < fondo[k]) { fondo[k] = d; deep[k] = dep; } }
+    });
+  }
 
   const B = BIOMES.length - 1, W = new Float32Array(BIOMES.length), COSTA = B;
   let t0 = performance.now();
@@ -87,20 +105,26 @@ export async function buildTerrain(tick = () => {}) {
       if (W[1] > 0.004) h += W[1] * (4.2 + 4.2 * n1 + 1.1 * n2 + 24 * smooth(0.74, 0.86, noise(x / 150 + 3, z / 150)));
       if (W[2] > 0.004) h += W[2] * (4.5 + 3 * n1 + 6.5 * ridge(noise((x * 0.8 + z * 0.4) / 62, (z * 0.8 - x * 0.4) / 170)) ** 2 + 34 * smooth(0.66, 0.735, noise(x / 240 + 17, z / 240)));
       if (W[3] > 0.004) h += W[3] * (-2.3 + 3.1 * n2 + 1.1 * n3 + 1.4 * n1);
-      if (W[4] > 0.004) { const r1 = ridge(noise(x / 520 + 2, z / 520)), r2 = ridge(noise(x / 190, z / 190 + 8)); h += W[4] * (14 + 190 * r1 * r1 * r1 * (0.45 + 0.55 * r2) + 16 * n2 + 3 * n3); }
+      if (W[4] > 0.004) { const r1 = ridge(noise(x / 520 + 2, z / 520)), r2 = ridge(noise(x / 190, z / 190 + 8)); h += W[4] * (14 + 235 * r1 * r1 * r1 * (0.45 + 0.55 * r2) + 16 * n2 + 3 * n3); }
       if (W[5] > 0.004) h += W[5] * (9 + 7 * n1 + 9 * ridge(n2) ** 3 + 1.5 * n3);
       if (W[6] > 0.004) h += W[6] * (6 + 15 * n1 + 4 * n2 + 0.7 * n3);
+      if (W[7] > 0.004) h += W[7] * (9 + 11 * n1 + 4 * n2 + 0.8 * n3);
+      if (rise[k] > 0) { const r1 = ridge(noise(x / 155 + 5, z / 155)), r2 = ridge(noise(x / 63, z / 63 + 9)); const wx = x + 26 * n3, wz = z - 26 * n2, r3 = ridge(noise(wx / 41 + 3, wz / 41)), s = smooth(14, 95, rise[k]); h += rise[k] * (0.55 + 0.4 * r1 * r1 + 0.24 * r2 * r2 * r1) + s * (15 * r3 * r3 * r2 + 7 * n3 + 4 * ridge(noise(x / 17, z / 17 + 40)) ** 2); }
       const vd = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
       if (vd < VOLCANO.r) { const u = 1 - vd / VOLCANO.r; h += VOLCANO.h * u ** 1.75 * (0.94 + 0.12 * n2) - (vd < VOLCANO.crater ? 46 * smooth(VOLCANO.crater, VOLCANO.crater * 0.45, vd) : 0); }
 
       /* Orilla del mar y riberas. */
       const land = 1 - smooth(2480, 3080, edge), d = river[k];
       h = lerp(-13, h, land);
-      if (d < 200) { const wide = 58 + Math.max(0, h - 8) * 1.1; h = h * smooth(11, wide, d) + 0.25 - 3.1 * (1 - smooth(7, 18, d)); }
+      if (d < 240) { const wide = Math.min(238, 58 + Math.max(0, h - 8) * 1.1); h = h * smooth(11, wide, d) + 0.25 * (1 - smooth(200, 240, d)) - 3.1 * (1 - smooth(7, 18, d)); }
+      if (fondo[k] < 140 && deep[k] > 0) { // paredes del cañón, con repisas
+        const wi = 27 + 26 * noise(x / 140 + 70, z / 140), u = clamp((fondo[k] + 11 * (n3 - 0.5) - wi) / 38, 0, 1), st = Math.floor(u * 3) / 3, w = lerp(u, st + smooth(0.45, 1, (u - st) * 3) / 3, 0.75), bed = -58 - 34 * noise(x / 260, z / 260) + 7 * n2 + 2 * n3;
+        h = lerp(h, lerp(bed, h, w), deep[k] * (1 - smooth(110, 140, fondo[k])));
+      }
 
       /* Aspecto: arena, nieve, sequedad y ceniza. */
       const td = trail[k] / 10, beach = smooth(0.62, 0.45, land) , patch = 0.85 * smooth(0.66, 0.82, noise(x / 37 + 90, z / 37));
-      const alt = (W[4] + W[6] * 0.6) * smooth(26, 60, h + 14 * n2), bank = W[4] > 0.5 ? 0 : 1 - smooth(14, 21, d);
+      const alt = Math.max((W[4] + W[6] * 0.6) * smooth(26, 60, h + 14 * n2), (1 - W[5]) * (1 - W[2]) * smooth(168, 235, h + 46 * n2)), bank = W[4] > 0.5 ? 0 : 1 - smooth(14, 21, d);
       const sand = Math.max(W[2], beach, bank * (1 - 0.6 * W[3]), 0.86 * (1 - smooth(1.6, 5, td)), patch * W[0], 0.32 * W[1] * n2 * 2);
       const snow = Math.max(W[4] * smooth(0.18, 0.62, W[4] + 0.25 * n2), alt) * (1 - 0.35 * (1 - smooth(1.6, 4, td)));
       look[k * 4] = 255 * clamp(sand, 0, 1); look[k * 4 + 1] = 255 * clamp(snow, 0, 1);
@@ -114,16 +138,29 @@ export async function buildTerrain(tick = () => {}) {
 
   /* Terreno llano para aldeas, reino y bocas de cueva. */
   for (const p of PLACES) {
-    const y = Math.max(groundY(p.x, p.z), 1.3); p.y = p.kind === 'cueva' ? y : +y.toFixed(2);
+    const y = p.kind === 'guarida' ? groundY(p.x, p.z) + 46 : Math.max(groundY(p.x, p.z), 1.3); p.y = p.kind === 'cueva' ? y : +y.toFixed(2);
     const R = Math.ceil((p.r * 1.9) / STEP), ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
     for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
-      const d = Math.hypot(i * STEP - HALF - p.x, j * STEP - HALF - p.z), k = j * N + i, t = smooth(p.r, p.r * 1.85, d);
-      height[k] = lerp(p.y, height[k], t);
+      const d = Math.hypot(i * STEP - HALF - p.x, j * STEP - HALF - p.z), k = j * N + i, t = smooth(p.r, p.r * 1.85, d + (p.kind === 'guarida' ? 16 * (noise(i * 0.12, j * 0.12) - 0.5) : 0));
+      height[k] = lerp(p.y, height[k], t); if (p.kind === 'guarida' || p.kind === 'faro') continue;
       if (p.kind !== 'cueva') look[k * 4] = Math.max(look[k * 4], 255 * 0.8 * (1 - smooth(p.r * 0.5, p.r * 0.95, d + 6 * (noise(i * 0.7, j * 0.7) - 0.5))));
     }
   }
+  forest();
   upload();
   tick(1);
+}
+
+/** Bosque lejano en pequeño: cuánto arbolado hay y de qué zona, para pintarlo a kilómetros. */
+const WOODS = { selva: 0.98, bosque: 0.8, pantano: 0.62, nieve: 0.5, laderas: 0.62, sabana: 0.14, costa: 0.24, volcan: 0.12, desierto: 0 };
+function forest() {
+  const S = SIZE / VEG;
+  for (let j = 0; j < VEG; j++) for (let i = 0; i < VEG; i++) {
+    const x = (i + 0.5) * S - HALF, z = (j + 0.5) * S - HALF, k = (j * VEG + i) * 4, y = groundY(x, z), b = biomeAt(x, z), sl = Math.hypot(groundY(x + 6, z) - groundY(x - 6, z), groundY(x, z + 6) - groundY(x, z - 6)) / 12;
+    let w = WOODS[BIOMES[b].id] * (0.35 + 0.9 * smooth(0.25, 0.7, noise(x / 95 + 4, z / 95))) * (1 - smooth(0.62, 0.95, sl)) * (1 - smooth(165, 215, y)) * (y < 0.5 ? 0 : 1) * smooth(12, 26, riverDist(x, z));
+    if (trailDist(x, z) < 6) w *= 0.3; for (const p of PLACES) if (Math.hypot(p.x - x, p.z - z) < p.r * 1.3) w = 0;
+    veg[k] = 255 * clamp(w, 0, 1); veg[k + 1] = b * 25; veg[k + 2] = 255 * noise(x / 60 + 8, z / 60); veg[k + 3] = fondoDist(x, z) < 138 ? 255 : 0;
+  }
 }
 
 /* ---------- Lecturas ---------- */
@@ -142,16 +179,18 @@ export const biomeAt = (x, z) => biome[cell(x, z)];
 /** 0 = hierba, 1 = tierra o arena. */
 export const dirtAt = (x, z) => look[cell(x, z) * 4] / 255;
 export const lookAt = (x, z, c) => look[cell(x, z) * 4 + c] / 255;
+export const fondoDist = (x, z) => fondo[cell(x, z)];
 export const slopeAt = (x, z) => Math.hypot(groundY(x + 2, z) - groundY(x - 2, z), groundY(x, z + 2) - groundY(x, z - 2)) / 4;
 
 /* ---------- Las mismas lecturas en la tarjeta gráfica ---------- */
-export const MAP = { uH: { value: null }, uLook: { value: null } };
+export const MAP = { uH: { value: null }, uLook: { value: null }, uVeg: { value: null } };
 function upload() {
   const half = new Uint16Array(N * N);
   for (let i = 0; i < half.length; i++) half[i] = THREE.DataUtils.toHalfFloat(height[i]);
   const h = new THREE.DataTexture(half, N, N, THREE.RedFormat, THREE.HalfFloatType), l = new THREE.DataTexture(look, N, N, THREE.RGBAFormat);
   for (const t of [h, l]) { t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; }
-  MAP.uH.value = h; MAP.uLook.value = l;
+  const v = new THREE.DataTexture(veg, VEG, VEG, THREE.RGBAFormat); v.magFilter = v.minFilter = THREE.NearestFilter; v.needsUpdate = true;
+  MAP.uH.value = h; MAP.uLook.value = l; MAP.uVeg.value = v;
 }
 export const TERRAIN_GLSL = /* glsl */ `
   uniform highp sampler2D uH; uniform sampler2D uLook;
