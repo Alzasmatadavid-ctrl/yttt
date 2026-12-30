@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, seeded, smooth } from './math.js';
 import { SKY } from './env.js';
-import bin from '../models/body.bin?inline';
-import skinM from '../textures/skin_m.webp?inline';
-import skinF from '../textures/skin_f.webp?inline';
-import maskM from '../textures/skin_mk.webp?inline';
-import maskF from '../textures/skin_fk.webp?inline';
-import browT from '../textures/brows.webp?inline';
-const sheets = import.meta.glob('../textures/{h,c}_*.webp', { query: '?inline', import: 'default', eager: true });
+import bin from '../models/body.bin?url';
+import skinM from '../textures/skin_m.webp?url';
+import skinF from '../textures/skin_f.webp?url';
+import maskM from '../textures/skin_mk.webp?url';
+import maskF from '../textures/skin_fk.webp?url';
+import browT from '../textures/brows.webp?url';
+const sheets = import.meta.glob('../textures/{h,c}_*.webp', { query: '?url', import: 'default', eager: true });
 
 /* Persona paramétrica: la malla, los huesos y la ropa se recalculan con cada deslizador. */
 let H, buf, off;
@@ -16,9 +16,8 @@ const T = {}, cache = {};
 const arr = (Type, [o, n]) => new Type(buf, off + o, n);
 
 export async function loadBody() {
-  const s = atob(bin.slice(bin.indexOf(',') + 1)), b = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-  buf = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  const r = await (await fetch(bin)).arrayBuffer(), h = new Uint8Array(r, 0, 2);
+  buf = h[0] === 31 && h[1] === 139 ? await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r;
   const n = new DataView(buf).getUint32(0, true);
   H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); off = 4 + n;
   const l = new THREE.TextureLoader(), one = async (k, uri, srgb) => { const t = await l.loadAsync(uri); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; T[k] = t; };
@@ -278,9 +277,9 @@ function dress(L, body, O, N, J, P) {
   if (!suit) {
     /* Torso */
     if (W.torso === 'cloth') { shell({ torso: [0.02, 0.99], arm: [-1, 0.62] }, 0.013, c1, CLOTH, { flare: 0.9 }); belt(0.17, dark(c2, 0.6), LEATHER); }
-    if (W.torso === 'leather') { shell({ torso: [0.0, 0.985], arm: [-1, 0.2] }, 0.013, c1, LEATHER, { paint: (i, z) => (Math.abs(O[i * 3]) < 0.035 || z[1] > 0.93 ? dark(c1, 0.6) : c1) }); shell({ arm: [0.05, 0.9] }, 0.009, c2, CLOTH, { flare: 0.6 }); belt(0.15, dark(c1, 0.45), LEATHER); strapX(dark(c1, 0.45)); for (const [s, k] of SID) shoulderPad(s, k, 0.098, dark(c1, 0.8), LEATHER, 2); }
-    if (W.torso === 'fur') { shell({ torso: [-0.03, 0.99], arm: [-1, 1.55] }, 0.03, c1, FUR, { lump: 0.008, flare: 0.3 }); belt(0.17, dark(c2, 0.5), LEATHER); const c = core(0.985); rigid(new THREE.TorusGeometry(0.115, 0.045, 7, 16).rotateX(Math.PI / 2 - 0.25).scale(1.25, 1, 1).translate(c.x, c.y + 0.01, c.z), dark(c2, 1.15), FUR, 'spine_03'); for (const [s, k] of SID) shoulderPad(s, k, 0.12, c2, FUR, 1, 0.2); }
-    if (W.torso === 'plate') { shell({ arm: [0.0, 1.95] }, 0.008, dark(c1, 0.7), CLOTH); shell({ torso: [0.02, 0.98] }, 0.02, steel, METAL, { paint: (i, z) => (z[1] > 0.88 || Math.abs(z[1] - 0.32) < 0.04 ? c1 : steel) }); belt(0.13, dark(c1, 0.6), LEATHER); for (const [s, k] of SID) { shoulderPad(s, k, 0.112, steel, METAL, 3, 0.25); shell({ arm: [1.12, 1.9] }, 0.018, steel, METAL, { keep: true }); break; } shoulderPad('_r', -1, 0.112, steel, METAL, 3, 0.25); }
+    if (W.torso === 'leather') { shell({ torso: [0.0, 0.985], arm: [-1, 0.2] }, 0.013, c1, LEATHER, { paint: (i, z) => (Math.abs(O[i * 3]) < 0.035 || z[1] > 0.93 ? dark(c1, 0.6) : c1) }); shell({ arm: [0.05, 0.9] }, 0.009, c2, CLOTH, { flare: 0.6 }); belt(0.15, dark(c1, 0.45), LEATHER); strapX(dark(c1, 0.45)); for (const [s, k] of SID) shoulderPad(s, k, 0.076, dark(c1, 0.8), LEATHER, 2, 0.5); }
+    if (W.torso === 'fur') { shell({ torso: [-0.03, 0.99], arm: [-1, 1.55] }, 0.03, c1, FUR, { lump: 0.008, flare: 0.3 }); belt(0.17, dark(c2, 0.5), LEATHER); const c = core(0.985); rigid(new THREE.TorusGeometry(0.115, 0.045, 7, 16).rotateX(Math.PI / 2 - 0.25).scale(1.25, 1, 1).translate(c.x, c.y + 0.01, c.z), dark(c2, 1.15), FUR, 'spine_03'); for (const [s, k] of SID) shoulderPad(s, k, 0.098, c2, FUR, 1, 0.4); }
+    if (W.torso === 'plate') { shell({ arm: [0.0, 1.95] }, 0.008, dark(c1, 0.7), CLOTH); shell({ torso: [0.02, 0.98] }, 0.02, steel, METAL, { paint: (i, z) => (z[1] > 0.88 || Math.abs(z[1] - 0.32) < 0.04 ? c1 : steel) }); belt(0.13, dark(c1, 0.6), LEATHER); for (const [s, k] of SID) { shoulderPad(s, k, 0.09, steel, METAL, 3, 0.4); shell({ arm: [1.12, 1.9] }, 0.018, steel, METAL, { keep: true }); break; } shoulderPad('_r', -1, 0.112, steel, METAL, 3, 0.25); }
     /* Piernas */
     if (W.legs === 'cloth') shell({ leg: [-2, 1.88], torso: [-1, 0.2] }, 0.013, c2, CLOTH, { flare: 0.7 });
     if (W.legs === 'leather') { shell({ leg: [-2, 1.9], torso: [-1, 0.2] }, 0.01, dark(c2, 0.75), LEATHER); for (const [s] of SID) { band(mid(jv('thigh' + s), jv('calf' + s), 0.42), dir(jv('thigh' + s), jv('calf' + s)), 0.018, 0.012, dark(c1, 0.5), LEATHER, { ['thigh' + s]: 1 }, { leg: [0, 1.05] }); rigid(new THREE.SphereGeometry(0.058, 10, 6, 0, 6.2832, 0, 1.4).rotateX(1.5).scale(1, 1.15, 0.7).translate(jv('calf' + s).x, jv('calf' + s).y + 0.01, jv('calf' + s).z + 0.034), dark(c1, 0.8), LEATHER, 'calf' + s); } }

@@ -151,7 +151,7 @@ export function createMinds(ctx) {
   }
 
   const M = {
-    list, live, traces, bondOf, nameOf, homeOf, snatch, startTrial, finish, go,
+    list, live, traces, bondOf, nameOf, homeOf, snatch, startTrial, finish, go, wild: WILD,
     get mate() { return sv().mate ? live.get('mate:' + sv().mate.id) || list.find((D) => D.role === 'mate') : null; },
     /** Crea o devuelve al compañero cerca de quien juega. */
     summonMate(x, z, yaw = 0) { const m = sv().mate; if (!m || !hasDragon(m.spec.kind)) return null; let D = list.find((q) => q.role === 'mate'); if (!D) { D = spawn({ ...m.spec, id: m.id }, 'mate'); D.data = m; D.hp = D.max * (m.hp || 1); } D.place(x, z, yaw); go(D, m.order === 'stay' ? 'stay' : 'follow'); return D; },

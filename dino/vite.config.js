@@ -1,10 +1,4 @@
 import { defineConfig } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 
-// Todo el juego (código + modelos) sale en un único index.html.
-export default defineConfig({
-  base: './',
-  assetsInclude: ['**/*.glb', '**/*.bin'],
-  plugins: [viteSingleFile()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 6000 },
-});
+// El juego sale en varios archivos con rutas relativas: así el móvil los descarga en paralelo y se ve el menú enseguida.
+export default defineConfig({ base: './', assetsInclude: ['**/*.bin'], build: { target: 'es2022', chunkSizeWarningLimit: 6000, assetsInlineLimit: 0 } });

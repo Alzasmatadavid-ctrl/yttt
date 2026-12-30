@@ -17,7 +17,10 @@ const MAKE = {
   meat: () => [col(new THREE.SphereGeometry(0.065, 10, 8).scale(0.8, 1.1, 0.75).translate(0, 0.1, 0.02), '#7a2a20'), col(cyl(0.012, 0.014, 0.12, -0.05), BONE)],
   fish: () => [col(new THREE.SphereGeometry(0.07, 10, 8).scale(0.35, 1.9, 0.75).translate(0, 0.08, 0), '#8fa3a8', 0.3, 0.35), col(new THREE.ConeGeometry(0.05, 0.09, 5).scale(0.3, 1, 1).translate(0, -0.08, 0), '#5f7278')],
   mask: () => [col(new THREE.SphereGeometry(0.08, 10, 8).scale(1, 0.8, 0.7), DARKW)],
-  wing: () => [],
+  bundle: () => [col(new THREE.SphereGeometry(0.3, 12, 9).scale(1, 0.72, 0.9).translate(0, 0.2, 0), '#8a6f4a'), col(new THREE.TorusGeometry(0.12, 0.03, 6, 12).rotateX(1.57).translate(0, 0.4, 0), ROPE), col(new THREE.ConeGeometry(0.13, 0.2, 8).rotateX(Math.PI).translate(0, 0.5, 0), '#8a6f4a')],
+  scale: () => [0, 1, 2].map((i) => col(new THREE.SphereGeometry(0.11, 8, 6).scale(0.8, 0.16, 1.2).rotateY(i * 2.1).translate(Math.sin(i * 2.1) * 0.15, 0.03 + i * 0.012, Math.cos(i * 2.1) * 0.15), ['#2e2b30', '#4a4038', '#5b4a38'][i], 0.3, 0.35)),
+  tracks: () => { const l = []; for (const [a, r] of [[-0.55, 0.8], [0, 0.95], [0.55, 0.8]]) l.push(col(new THREE.SphereGeometry(0.12, 7, 5).scale(0.6, 0.12, 2.6).translate(0, 0.02, 0.3).rotateY(a).translate(Math.sin(a) * r * 0.25, 0, Math.cos(a) * r * 0.25), '#241c15', 0, 0.95)); l.push(col(new THREE.SphereGeometry(0.22, 9, 6).scale(1, 0.1, 0.9).translate(0, 0.02, -0.05), '#241c15', 0, 0.95)); return l; },
+  digg: () => [col(new THREE.SphereGeometry(0.42, 20, 16).scale(0.78, 1.08, 0.78).translate(0, 0.42, 0), '#5a4a3a', 0.25, 0.42)],
 };
 let mat; const cache = {};
 export function gearMat() { if (mat) return mat; mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }); mat.onBeforeCompile = (s) => { s.vertexShader = 'attribute vec2 aM; varying vec2 vMt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMt = aM;'); s.fragmentShader = 'varying vec2 vMt;\n' + s.fragmentShader.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMt.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max(0., vMt.x) * .55;').replace('#include <emissivemap_fragment>', 'if (vMt.x < -.5) totalEmissiveRadiance += vec3(4., 1.9, .5);'); }; mat.customProgramCacheKey = () => 'gear'; return mat; }
