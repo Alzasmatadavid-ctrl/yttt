@@ -53,8 +53,8 @@ function trunk(r0, r1, h, bend, seg = 5) {
 export function pine(lod) {
   const list = [], r = seeded(3, 5), LV = lod ? 6 : 13, K = lod ? 4 : 6, H = 15.5;
   for (let l = 0; l < LV; l++) {
-    const t = l / (LV - 1), y = 2.1 + (H - 3.1) * t ** 0.92, L = (3.5 * (1 - t) ** 0.8 + 0.62) * (0.86 + 0.24 * r()), sh = 0.62 + 0.42 * t;
-    for (let i = 0; i < K; i++) { const q = L * (0.72 + r() * 0.5); list.push(card(q, q * (lod ? 1.25 : 0.95), 0.25 + 0.5 * t, q * (0.42 - 0.2 * t), lod ? 1 : 2, y + r() * 0.8, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.04, sh * (0.85 + 0.3 * r()))); }
+    const t = l / (LV - 1), y = 3.1 + (H - 4.1) * t ** 0.94, L = (3.5 * (1 - t) ** 0.8 + 0.62) * (0.86 + 0.24 * r()), sh = 0.62 + 0.42 * t;
+    for (let i = 0; i < K; i++) { const q = L * (0.72 + r() * 0.5); list.push(card(q, q * (lod ? 1.25 : 0.95), 0.3 + 0.45 * t, q * (0.36 - 0.14 * t), lod ? 1 : 2, y + r() * 0.8, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.04, sh * (0.85 + 0.3 * r()))); }
   }
   for (let i = 0; i < 3; i++) list.push(card(0.55, 1, 1.9, 0, 1, H - 1.4, i * 2.1, 0, 1.1));
   return [['trunk', lod ? far(0.34, 0.07, H - 0.6, BARK) : paint(trunk(0.4, 0.05, H, 0, 6), (x, y) => 0.5 + 0.035 * y)], ['pine', mergeGeometries(list)]];
@@ -199,18 +199,26 @@ export function egg() {
 }
 /** Mata de hierba: siete briznas finas; la posición la pone la tarjeta gráfica. */
 export function grassField(count, area) {
-  const g = new THREE.InstancedBufferGeometry(), P = [], C = [], r = seeded(11, 4);
-  for (let b = 0; b < 7; b++) {
-    const a = r() * 6.283, x = (r() - 0.5) * 0.7, z = (r() - 0.5) * 0.7, h = 0.42 + r() * 0.42, w = 0.026 + r() * 0.012, lx = (r() - 0.5) * 0.35, lz = (r() - 0.5) * 0.35;
-    P.push(x - Math.cos(a) * w, 0, z - Math.sin(a) * w, x + Math.cos(a) * w, 0, z + Math.sin(a) * w, x + lx, h, z + lz);
-    C.push(0.045, 0.075, 0.018, 0.045, 0.075, 0.018, 0.23, 0.31, 0.08);
+  const g = new THREE.InstancedBufferGeometry(), P = [], C = [], U = [], I = [], r = seeded(11, 4);
+  for (let q = 0; q < 2; q++) { // dos tarjetas cruzadas con matas finas
+    const a = q * 1.75 + 0.2, c = Math.cos(a) * 0.46, s = Math.sin(a) * 0.46, h = q ? 0.6 : 0.7, k = q * 4, lx = -Math.sin(a) * 0.1, lz = Math.cos(a) * 0.1;
+    for (const [e, y] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { P.push(e * c + lx * y, y * h, e * s + lz * y); U.push((e + 1) / 2, y); const v = 0.5 + 0.75 * y; C.push(v, v, v); } I.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
   }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   const o = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) o.set([r() * area, r() * area, r() * 6.283, r()], i * 4);
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
   return g;
+}
+
+/** Sotobosque: matas que se reparten solas alrededor de la cámara, sin coste para el procesador. */
+export function coverField(kind, count, area, seed = 5) {
+  const r = seeded(seed, 13), list = [];
+  if (kind === 'fern') for (let i = 0; i < 6; i++) list.push(card(1.25 * (0.8 + r() * 0.4), 0.62, 0.9, 1.05, 2, 0.05, (i / 6) * 6.283 + r() * 0.5, 0.02, 1));
+  else for (let i = 0; i < 6; i++) list.push(card(1.05 + r() * 0.5, 0.5, i % 2 ? 1.25 : 0.7, 1.25, 2, 0.1, i * 1.047 + r() * 0.5, 0.03, i % 2 ? 1.1 : 0.8));
+  const b = mergeGeometries(list), g = new THREE.InstancedBufferGeometry(); for (const k in b.attributes) g.setAttribute(k, b.attributes[k]); if (b.index) g.setIndex(b.index);
+  const o = new Float32Array(count * 4); for (let i = 0; i < count; i++) o.set([r() * area, r() * area, r() * 6.283, r()], i * 4); g.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count; return g;
 }
 
 /* ---------- Otras zonas del mundo ---------- */

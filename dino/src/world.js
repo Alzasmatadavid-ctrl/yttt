@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import * as shapes from './shapes.js';
-import { GRASS_R, mats } from './materials.js';
+import { COVER_R, GRASS_R, coverMaterial, lush, mats, tex, tufted } from './materials.js';
 import { biomeAt, cellKey, dirtAt, floors, groundY, riverDist, seeded, slopeAt, trailDist, wrapAngle, WATER } from './util.js';
 import { fondoDist } from './terrain.js';
 import { BIOMES, PLACES, START } from './places.js';
@@ -80,9 +80,11 @@ export function createWorld(scene) {
     for (const q of [[-n, h, 0, n], [0, h, n, n], [-n, -n, 0, -h], [0, -n, n, -h], [-n, -h, -h, h], [h, -h, n, h]]) tile(grid(...q), mat, cell, snap);
   for (const q of [[-33, -33, 0, 0], [0, -33, 33, 0], [-33, 0, 0, 33], [0, 0, 33, 33]]) tile(grid(...q), mats.ground2, 96, 0);
   const moveGround = (x, z) => { for (const m of floor.children) { const s = m.userData.snap; if (s) m.position.set(Math.round(x / s) * s, 0, Math.round(z / s) * s); } };
-  const grass = new THREE.Mesh(shapes.grassField(8500, GRASS_R), mats.grass);
+  const grass = new THREE.Mesh(shapes.grassField(11500, GRASS_R), mats.grass);
   grass.frustumCulled = false; grass.receiveShadow = true;
   scene.add(grass);
+  const cover = [['fern', 900, 1, 0.05], ['banana', 420, 4.2, 0.03]].map(([k, n, id, sway]) => { const m = new THREE.Mesh(shapes.coverField(k, n, COVER_R, id * 7), coverMaterial(tex[k], id, sway)); m.frustumCulled = false; m.receiveShadow = true; scene.add(m); return m; });
+  const LUSH = { selva: 1, pantano: 0.85, bosque: 0.72, laderas: 0.26, costa: 0.2, sabana: 0.04, desierto: 0, nieve: 0, volcan: 0 };
 
   /* ---------- Trozos de valle, generados sin fin ---------- */
   const chunks = new Map();
@@ -153,12 +155,12 @@ export function createWorld(scene) {
     meshes, grass,
     refresh() { dirty = true; },
     /** Dentro de una cueva el exterior no se dibuja. */
-    show(on) { shown = on; floor.visible = on; grass.visible = on && this.grassOn; dirty = true; }, grassOn: true,
-    setGrass(on) { this.grassOn = on; grass.visible = on && shown; },
+    show(on) { shown = on; floor.visible = on; grass.visible = on && this.grassOn; for (const m of cover) m.visible = grass.visible; dirty = true; }, grassOn: true,
+    setGrass(on) { this.grassOn = on; grass.visible = on && shown; for (const m of cover) m.visible = grass.visible; },
     setDense(on) { dense = on; dirty = true; },
     /** `yaw` y `fov`: hacia dónde mira la cámara y su semiángulo horizontal. */
     update(dt, px, pz, yaw, fov, high = 0) {
-      clock += dt; X = px; Z = pz; const up = high > 126; if (up !== sky) { sky = up; dirty = true; } grass.visible = shown && this.grassOn && high < 40;
+      clock += dt; X = px; Z = pz; tufted.value = grass.visible ? 1 : 0; const up = high > 126; if (up !== sky) { sky = up; dirty = true; } grass.visible = shown && this.grassOn && high < 40; mats.grassAt.value.set(px, pz); lush.value += (LUSH[BIOMES[biomeAt(px, pz)]?.id] ?? 0.1) * Math.min(1, dt * 1.4) - lush.value * Math.min(1, dt * 1.4); for (const m of cover) m.visible = grass.visible && lush.value > 0.03;
       if (Math.abs(wrapAngle(yaw - pyaw)) > 0.25 || Math.abs(fov - half) > 0.02) { pyaw = yaw; half = fov; dirty = true; }
       moveGround(px, pz);
       const cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK);
