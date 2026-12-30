@@ -25,6 +25,10 @@ export const NATURE = {
   marejo: { likes: 'fish', space: 24, virtue: { curiosidad: 0.4, valor: 0.6 }, test: 'nado', testText: 'Se mete en el agua y te mira. Nada junto a él.', mood: ['Juguetón', 'Celoso'], signs: 'Solo se fía de quien entra en su agua.' },
   tronal: { likes: 'meat', space: 34, virtue: { valor: 0.8, curiosidad: 0.2 }, test: 'salto', testText: 'Te mira y salta al vacío. Quiere ver si te atreves.', mood: ['Impaciente', 'Competitivo'], signs: 'No espera a nadie. Hay que saltar primero.' },
 };
+/** Dones que se heredan al nacer de un huevo. */
+export const GIFTS = {
+  alas: { n: 'Alas rápidas', f: (F) => { F.max *= 1.09; F.cruise *= 1.06; } }, fondo: { n: 'Mucho fondo', f: (F) => { F.stam *= 1.3; } }, fuerza: { n: 'Mordida fuerte', f: (F) => { F.bite *= 1.25; } }, coraza: { n: 'Escama dura', f: (F) => { F.hp *= 1.25; } }, giro: { n: 'Giro ágil', f: (F) => { F.turn *= 1.16; } }, brio: { n: 'Despegue potente', f: (F) => { F.push *= 1.12; } },
+};
 /** Los dragones adultos del mundo. Pocos, con nombre de lugar y territorio propio. */
 export const WILD = [
   { id: 'pena', kind: 'cantilero', at: [-205, 566], R: 95, scar: true, size: 1, alias: 'El negro de la Peña', pal: { base: '#333236', back: '#1c1b1e', belly: '#544a42', mark: '#4a4640', wing: '#1b1614', glow: '#a8431f', eye: '#f2a21e' } },
@@ -45,7 +49,7 @@ export const WILD = [
 export const ageName = (g) => (g < 0.34 ? 'cría' : g < 0.62 ? 'joven' : g < 1.12 ? 'adulto' : 'anciano');
 
 export function createDrake(ctx, spec) {
-  const { scene, fx } = ctx, F = FLY[spec.kind], N = NATURE[spec.kind], d = createDragon(spec.kind, { size: spec.size || 1, pal: spec.pal, scar: spec.scar }), anim = createDragonAnim(d, spec.kind === 'velo' || spec.kind === 'tronal' ? { beat: 0.74 } : {});
+  const { scene, fx } = ctx, F = { ...FLY[spec.kind] }, N = NATURE[spec.kind]; for (const g of spec.gifts || []) GIFTS[g]?.f(F); const d = createDragon(spec.kind, { size: spec.size || 1, pal: spec.pal, scar: spec.scar }), anim = createDragonAnim(d, spec.kind === 'velo' || spec.kind === 'tronal' ? { beat: 0.74 } : {});
   scene.add(d.root); const D = { spec, kind: spec.kind, F, N, d, anim, pos: V(), yaw: 0, pitch: 0, bank: 0, v: 0, gam: 0, mode: 'ground', speed: 0, wantYaw: 0, wantV: 0, turn: 0, effort: 0.4, brake: 0, up: 0, stam: F.stam, hp: F.hp * (spec.size || 1), max: F.hp * (spec.size || 1), heat: 0, breath: 0, posture: 'calm', look: null, launch: 0, landing: 0, rider: null, wind: 0, dt: 0, alive: true, near: 1e9, lodN: 0, asleep: false, size: spec.size || 1, hot: 0, shake: 0 };
   const S = { ground: (x, z) => surfaceY(x, z, D.pos.y + 2.5) };
   anim.step = (l, front) => { if (D.near < 80 && D.speed > 1) { const k = D.size, c = Math.cos(D.yaw), s = Math.sin(D.yaw), x = D.pos.x + (l.foot?.x || 0) * k * c, z = D.pos.z; fx.dust(D.pos.x + s * (front ? 2 : -1.6) * k + c * l.k * 0.9 * k, D.pos.z + c * (front ? 2 : -1.6) * k - s * l.k * 0.9 * k, 0.45 * k + D.speed * 0.03); void x; void z; ctx.stepped?.(D, front); } };

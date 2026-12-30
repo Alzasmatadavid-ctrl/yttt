@@ -184,10 +184,11 @@ export function fern(n = 7, L = 1.35, seed = 1) {
   for (let i = 0; i < n; i++) list.push(card(L * (0.8 + r() * 0.4), L * 0.5, 0.9, 1.05, 2, 0.05, (i / n) * 6.283 + r() * 0.4, 0.02, 1));
   return [['fern', mergeGeometries(list)]];
 }
+/** Zarza: mata redonda y tupida con las bayas asomando entre las hojas. */
 export function bush() {
-  const leaves = fern(10, 1.5, 4)[0][1], berries = [];
-  for (let i = 0; i < 12; i++) { const a = i * 2.4, d = 0.35 + (i % 4) * 0.17; berries.push(new THREE.IcosahedronGeometry(0.12, 0).translate(Math.cos(a) * d, 0.72 + 0.16 * Math.sin(i * 1.9), Math.sin(a) * d)); }
-  return [['fern', leaves], ['plain', paint(mergeGeometries(berries), () => 1, [0.62, 0.025, 0.05])]];
+  const r = seeded(19, 6), leaves = [], berries = []; crown(leaves, [0, 0.5, 0], 0.72, 0.42, 11, 0.86, r, 0.92); crown(leaves, [0.52, 0.34, 0.3], 0.42, 0.26, 6, 0.66, r, 0.8); crown(leaves, [-0.42, 0.36, -0.42], 0.44, 0.26, 6, 0.66, r, 0.8);
+  for (let i = 0; i < 15; i++) { const a = i * 2.4, e = 0.12 + ((i * 7) % 5) * 0.22, k = 1.02 + r() * 0.12; berries.push(new THREE.IcosahedronGeometry(0.052 + r() * 0.02, 0).translate(Math.cos(a) * Math.cos(e) * k, 0.46 + Math.sin(e) * 0.68, Math.sin(a) * Math.cos(e) * k)); }
+  return [['leafy', mergeGeometries(leaves)], ['plain', paint(mergeGeometries(berries), () => 1, [0.5, 0.015, 0.05])]];
 }
 export function egg() {
   const spots = (x, y, z) => (Math.sin(x * 13 + y * 9) * Math.sin(z * 14 - y * 7) > 0.35 ? 0.42 : 0.95);

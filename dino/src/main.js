@@ -25,6 +25,7 @@ import { createDeeds } from './deeds.js';
 import { createBeasts } from './beasts.js';
 import { createCaves } from './caves.js';
 import { createFolk } from './folk.js';
+import { createNests } from './nests.js';
 import { GOALS, PIECES, TOOLS, canPay, nameOf, pay } from './craft.js';
 import { ALTAS, BIOMES, PLACES, START } from './places.js';
 import { WATER, biomeAt, clamp, damp, fondoDist, groundY, surfaceY, wrapAngle } from './util.js';
@@ -71,7 +72,7 @@ const lamp = new THREE.PointLight(0xffa45c, 0, 30, 1.7); scene.add(lamp); ctx.la
 const boot = (async () => {
   ctx.apply(true); await breathe(); const parts = [buildTerrain(), loadTextures(), loadBody(), loadDragons(['cantilero'])]; let n = 0; for (const p of parts) p.then(() => ui.loading(0.1 + 0.11 * ++n, 'Levantando las montañas')); await Promise.all(parts); ui.loading(0.58, 'Plantando los bosques'); await breathe(); createMaterials(); await breathe();
   const world = (ctx.world = createWorld(scene)); ui.loading(0.68, 'Abriendo el cielo'); await breathe(); ctx.sky = createSky(scene); ctx.water = createWater(scene); ctx.fx = createFx(scene); ctx.rain = createRain(scene); ui.loading(0.76, 'Encendiendo Faro Mayor'); await breathe(); ctx.forest = createForest(scene, renderer, KINDS); ctx.isles = createIslands(scene); await breathe(); ctx.sites = createSites(scene, ctx); ctx.builds = createBuilds(scene, { fx: ctx.fx, world }); ui.loading(0.88, 'Despertando a los dragones'); await breathe();
-  ready = true; ctx.apply(true); setSky(17.2, 'clear', true); env.auto = false; ctx.life = createLife(ctx); ctx.minds = createMinds(ctx); ctx.deeds = createDeeds(ctx); ctx.beasts = createBeasts(ctx); ctx.folk = createFolk(ctx); ctx.caves = createCaves(ctx); ctx.save = newSave(defaultLook(1), 'Jinete', 'solo'); ctx.hero = createHero(ctx, defaultLook(1)); ctx.hero.H.root.visible = false; scenic(0); frame(1 / 60, true); ui.loading(1); requestAnimationFrame(loop); loadDragons().catch(() => {});
+  ready = true; ctx.apply(true); setSky(17.2, 'clear', true); env.auto = false; ctx.life = createLife(ctx); ctx.minds = createMinds(ctx); ctx.deeds = createDeeds(ctx); ctx.beasts = createBeasts(ctx); ctx.folk = createFolk(ctx); ctx.caves = createCaves(ctx); ctx.nests = createNests(ctx); ctx.save = newSave(defaultLook(1), 'Jinete', 'solo'); ctx.hero = createHero(ctx, defaultLook(1)); ctx.hero.H.root.visible = false; scenic(0); frame(1 / 60, true); ui.loading(1); requestAnimationFrame(loop); loadDragons().catch(() => {});
 })(); boot.catch((e) => { console.error(e); ui.loading(0.5, 'No se ha podido cargar. Vuelve a abrir la página.'); });
 
 /* ---------- Servicios que usan los demás módulos ---------- */
@@ -109,7 +110,7 @@ function begin(s, slot) {
 ctx.play = async (q) => { await boot; const raw = store.slots[q.slot]; if (!raw) return; ui.fade(() => begin(cleanSave(raw, cleanLook(raw.look)), q.slot)); };
 ctx.create = async (mode) => { ui.fade(async () => { await boot; ctx.maker = true; stage(true); ui.maker(defaultLook(1), { title: 'Tu personaje', name: '', back: () => { stage(false); ui.home(); }, done: (L, n) => { stage(false); ui.fade(() => { let i = store.slots.findIndex((s) => !s); if (i < 0) i = store.slots.map((s, k) => [s.at || 0, k]).sort((a, b) => a[0] - b[0])[0][1]; const s = newSave(cleanLook(L), n || 'Jinete', mode); if (mode === 'creativo') { for (const k in TOOLS) if (k !== 'none' && !TOOLS[k].virtual) s.tools[k] = 1; s.gear = { skin: 1, mask: 1, coat: 1, saddle: 1, armor: 1 }; s.filter = 1e6; s.goal = GOALS.length; } begin(s, i); persist(); }); } }); }); };
 ctx.online = () => (ctx.net ? ctx.net.lobby() : ui.card('En línea', 'El modo en línea todavía no está encendido en esta versión.', [['Volver', ui.home]]));
-ctx.exit = () => { const ok = persist(); ctx.net?.leave?.(); ui.fade(() => { ctx.running = false; input.live = false; if (ctx.hero.ride) ctx.hero.dismount(); ctx.minds.clear(); ctx.beasts?.clear?.(); ctx.folk?.clear(); ctx.builds.load([]); ctx.caves?.leave?.(true); ctx.hero.H.root.visible = false; setSky(17.2, 'clear', true); env.auto = false; ui.home(); if (!ok) ui.toast('Este navegador no deja guardar partidas', 'bad'); }); };
+ctx.exit = () => { const ok = persist(); ctx.net?.leave?.(); ui.fade(() => { ctx.running = false; input.live = false; if (ctx.hero.ride) ctx.hero.dismount(); ctx.minds.clear(); ctx.beasts?.clear?.(); ctx.folk?.clear(); ctx.nests?.clear(); ctx.builds.load([]); ctx.caves?.leave?.(true); ctx.hero.H.root.visible = false; setSky(17.2, 'clear', true); env.auto = false; ui.home(); if (!ok) ui.toast('Este navegador no deja guardar partidas', 'bad'); }); };
 
 /* ---------- Escenario para crear y vestir el personaje ---------- */
 const model = (ctx.model = { set: (L) => { ctx.hero.H.set(L); }, spin: (d) => { model.yaw += d; }, focus: (f) => { model.f = f; }, yaw: 0, f: 'body', at: V() });

@@ -356,7 +356,7 @@ ex = np.concatenate([np.concatenate(b.v) for b in (hard, mid, skin)]); lo, hi = 
 def store(k, a):
     global size_; b = a.tobytes(); pad = -len(b) % 4; blob.append(b + b'\0' * pad); r = [size_, a.size]; size_ += len(b) + pad; return r
 def pack(k, v, n, uv, t, w, p, big=False):
-    i4, w4 = top4(w); q = np.round((v - lo) / (hi - lo) * 65535).astype(np.uint16); n = np.where(np.linalg.norm(n, axis=1, keepdims=True) < .5, V(0, 1, 0), n); n8 = np.round(n * 127).astype(np.int8); u16 = np.round(np.clip(uv, 0, 8) / 8 * 65535).astype(np.uint16) if big else np.round(np.clip(uv, 0, 1) * 65535).astype(np.uint16)
+    i4, w4 = top4(w); q = np.round(np.clip((v - lo) / (hi - lo), 0, 1) * 65535).astype(np.uint16); n = np.where(np.linalg.norm(n, axis=1, keepdims=True) < .5, V(0, 1, 0), n); n8 = np.round(n * 127).astype(np.int8); u16 = np.round(np.clip(uv, 0, 8) / 8 * 65535).astype(np.uint16) if big else np.round(np.clip(uv, 0, 1) * 65535).astype(np.uint16)
     meta[k] = dict(p=store(k, q), n=store(k, n8), u=store(k, u16), i=store(k, i4), w=store(k, w4), x=store(k, p.astype(np.uint8)), t=store(k, t.astype(np.uint16)), uk=8 if big else 1)
 for li, (v, t, uv, jj) in enumerate(LODS):
     w = weights(v, jj); w = relax(w, t, len(v), 7 if li == 0 else 3 if li == 1 else 1, jj > .5); c = np.abs(v[:, 0]) < 1e-6; w[c] = (w[c] + w[c][:, RI]) / 2; n = vnormals(v, t)
