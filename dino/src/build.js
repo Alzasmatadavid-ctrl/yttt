@@ -6,7 +6,7 @@ import { CELL, WATER, cellKey, clamp, decks, floors, groundY } from './util.js';
 import { PLACES } from './places.js';
 
 /* Construcción por casillas de 6 m y hasta cuatro plantas. Los muros encajan en los bordes; los muebles, cada 2 m. */
-export const H = 4.5; const MAX = 260, HC = CELL / 2, W1 = [1.45, 1.3, 1.12], W2 = [1.05, 0.95, 0.85], ST = [1.05, 1.02, 0.98];
+export const H = 4.5; const MAX = 420, HC = CELL / 2, W1 = [1.45, 1.3, 1.12], W2 = [1.05, 0.95, 0.85], ST = [1.05, 1.02, 0.98];
 const EDGE = new Set(['wall', 'window', 'door', 'gate']), PROP = new Set(['fire', 'bench', 'forge', 'bed', 'chest']);
 const post = (k, x, z, h = H, r = 0.17, y = -0.5) => k.cyl('post', r, r * 0.92, h - y, x, y, z, { n: 8, tint: W2, ao: 0.1 });
 const SHAPE = {
@@ -50,12 +50,19 @@ export function createBuilds(scene, { fx, world }) {
   const deck = { x: 0, z: 0, r: 0, at(x, z, y) { let best; const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), put = (h) => { if (h <= y + 1.1 && (best === undefined || h > best)) best = h; }; for (let l = 1; l < 4; l++) { const f = F(cx, cz, l); if (f) put(f.at.y); } for (let l = 0; l < 4; l++) { const s = parts.get(`s:${cx},${cz},${l}`); if (s) { const dx = x - s.at.x, dz = z - s.at.z, c = Math.cos(s.at.r), n = Math.sin(s.at.r), u = dx * c - dz * n, v = dx * n + dz * c; if (Math.abs(u) < 1.45) put(s.at.y + clamp((v + 2.95) / 5.9, 0, 1) * H); } const r = parts.get(`r:${cx},${cz},${l}`); if (r) { const e = Math.max(Math.abs(x - r.at.x), Math.abs(z - r.at.z)); put(r.at.y + 2.3 * (1 - e / 3.3)); } } const t = parts.get(`t:${cx},${cz},0`); if (t) put(t.at.y + 9); return best; } };
   function redraw() {
     floors.clear(); list = [...parts.values()]; for (const p of list) { if (p.t === 'floor' && !p.l) floors.set(p.x + ',' + p.z, p.y); if (p.t === 'pad') for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) floors.set(p.x + a + ',' + (p.z + b), p.y); if (p.t === 'perch' && !floors.has(p.x + ',' + p.z)) floors.set(p.x + ',' + p.z, Math.max(p.y, groundY((p.x + 0.5) * CELL, (p.z + 0.5) * CELL))); }
-    const n = {}; for (const t in PIECES) n[t] = 0; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; list.sort((a, b) => (a.t === 'floor' ? 0 : 1) - (b.t === 'floor' ? 0 : 1));
-    for (const p of list) { const l = (p.at = locate(p)); x0 = Math.min(x0, l.x); x1 = Math.max(x1, l.x); z0 = Math.min(z0, l.z); z1 = Math.max(z1, l.z); if (n[p.t] >= MAX) continue; M.compose(P.set(l.x, l.y, l.z), Q.setFromAxisAngle(UP, l.r), S); for (const m of meshes[p.t]) m.setMatrixAt(n[p.t], M); n[p.t]++; }
-    for (const t in PIECES) for (const m of meshes[t]) { m.count = n[t]; m.visible = n[t] > 0 && shown; m.instanceMatrix.needsUpdate = true; }
-    deck.x = (x0 + x1) / 2; deck.z = (z0 + z1) / 2; deck.r = Math.max(x1 - x0, z1 - z0) / 2 + 8; const i = decks.indexOf(deck); if (list.length && i < 0) decks.push(deck); if (!list.length && i >= 0) decks.splice(i, 1); world.refresh();
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; list.sort((a, b) => (a.t === 'floor' ? 0 : 1) - (b.t === 'floor' ? 0 : 1)); for (const p of list) { const l = (p.at = locate(p)); x0 = Math.min(x0, l.x); x1 = Math.max(x1, l.x); z0 = Math.min(z0, l.z); z1 = Math.max(z1, l.z); }
+    fill(); deck.x = (x0 + x1) / 2; deck.z = (z0 + z1) / 2; deck.r = Math.max(x1 - x0, z1 - z0) / 2 + 8; const i = decks.indexOf(deck); if (list.length && i < 0) decks.push(deck); if (!list.length && i >= 0) decks.splice(i, 1); world.refresh();
   }
-  let shown = true, rot = 0, tick = 0;
+  /** Dibuja solo lo que está a menos de 430 m: en un mundo compartido hay casas por todas partes. */
+  const eye = { x: 1e9, z: 1e9 };
+  function fill() {
+    const n = {}; for (const t in PIECES) n[t] = 0; const far = eye.x < 1e8;
+    for (const p of list) { const l = p.at; if (n[p.t] >= MAX || (far && Math.hypot(l.x - eye.x, l.z - eye.z) > 430)) continue; M.compose(P.set(l.x, l.y, l.z), Q.setFromAxisAngle(UP, l.r), S); for (const m of meshes[p.t]) m.setMatrixAt(n[p.t], M); n[p.t]++; }
+    for (const t in PIECES) for (const m of meshes[t]) { m.count = n[t]; m.visible = n[t] > 0 && shown; m.instanceMatrix.needsUpdate = true; }
+  }
+  let shown = true, rot = 0, tick = 0, allow = () => true;
+  /** Lee piezas guardadas o llegadas de fuera y descarta las que no valen. */
+  const read = (l, max) => { const r = []; for (const q of Array.isArray(l) ? l.slice(0, max) : []) { if (!Array.isArray(q)) continue; const [t, x, z, lv, s, y] = q; if (!Object.hasOwn(PIECES, t) || ![x, z].every((v) => Number.isInteger(v) && Math.abs(v) < 2000)) continue; const p = { t, x, z, l: clamp(lv | 0, 0, 4), s: clamp(s | 0, 0, 3) }; if ((t === 'floor' && !p.l) || t === 'pad' || t === 'perch') p.y = Number.isFinite(y) ? clamp(y, -60, 900) : 0; r.push(p); } return r; };
   /** Pieza que tocaría colocar ahí delante. */
   function aim(t, pos, yaw) {
     const d = t === 'pad' ? 10 : t === 'perch' ? 8 : PROP.has(t) ? 3 : 4.6, x = pos.x + Math.sin(yaw) * d, z = pos.z + Math.cos(yaw) * d, cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), b = base(cx, cz), l = b === undefined ? 0 : clamp(Math.round((pos.y - b) / H), 0, 3), p = { t, x: cx, z: cz, l, s: 0 };
@@ -67,7 +74,7 @@ export function createBuilds(scene, { fx, world }) {
   }
   const edges = (x, z, l) => [E(0, x, z, l), E(1, x, z, l), E(0, x, z + 1, l), E(1, x + 1, z, l)].some(Boolean);
   function why(p, free) {
-    if (parts.has(key(p))) return 'Ya hay una pieza ahí'; if (meshes[p.t][0].count >= MAX) return 'Has llegado al límite de estas piezas'; const l = locate(p);
+    if (parts.has(key(p))) return 'Ya hay una pieza ahí'; if (list.filter((q) => q.t === p.t && !q.o).length >= 300) return 'Has llegado al límite de estas piezas'; const l = locate(p);
     if (l.y < -10 && !free) return 'Bajo la bruma no aguanta ninguna construcción'; if (!free && PLACES.some((q) => q.kind !== 'mirador' && Math.hypot(q.x - l.x, q.z - l.z) < q.r + 6)) return 'Aquí no se puede construir: es de otra gente'; if (p.t !== 'floor' && !p.l && l.y < WATER + 0.1) return 'En el agua, pon antes un suelo';
     if (p.t === 'floor' && !p.l && p.y - cellTop(p.x, p.z) > 6) return 'Demasiado alto'; let lo = 1e9; if (p.t === 'floor' && !p.l) { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) lo = Math.min(lo, groundY((p.x + a) * CELL, (p.z + b) * CELL)); if (p.y - lo > 5.4) return 'El terreno es demasiado empinado'; }
     if (p.t === 'floor' && p.l && !edges(p.x, p.z, p.l - 1) && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => F(p.x + a, p.z + b, p.l))) return 'Necesita un muro debajo'; if (p.t === 'roof' && !edges(p.x, p.z, p.l - 1)) return 'El techo necesita un muro debajo'; if (EDGE.has(p.t) && p.l && !F(p.x, p.z, p.l) && !F(p.x - (p.s ? 1 : 0), p.z - (p.s ? 0 : 1), p.l)) return 'Pon antes el suelo de esta planta'; return '';
@@ -78,13 +85,15 @@ export function createBuilds(scene, { fx, world }) {
     show(on) { shown = on; for (const t in PIECES) for (const m of meshes[t]) m.visible = on && m.count > 0; },
     ghost(t, pos, yaw, ok, free) { for (const k in ghosts) ghosts[k].visible = k === t; if (!t) return null; const p = aim(t, pos, yaw), l = locate(p), g = ghosts[t], bad = why(p, free); g.position.set(l.x, l.y + 0.02, l.z); g.rotation.y = l.r; gm.color.set(bad || !ok ? 0xe2452c : 0x9bd06a); p.bad = bad; return p; },
     place(p) { delete p.bad; parts.set(key(p), p); redraw(); for (let i = 0; i < 6; i++) fx.dust(p.at.x + (Math.random() - 0.5) * 5, p.at.z + (Math.random() - 0.5) * 5, 0.5); },
-    removeNear(pos, yaw) { const x = pos.x + Math.sin(yaw) * 3, z = pos.z + Math.cos(yaw) * 3; let best = null, bd = 5.5; for (const p of list) { const d = Math.hypot(p.at.x - x, p.at.z - z) + Math.abs(p.at.y - pos.y) * 0.8 + (p.t === 'floor' ? 1.6 : 0); if (d < bd) { bd = d; best = p; } } if (!best) return null; parts.delete(key(best)); redraw(); return best; },
+    /** Piezas de otras personas en el mismo mundo. */
+    guest(o, l) { let n = 0; for (const [k, p] of parts) if (p.o === o) { parts.delete(k); n++; } for (const p of read(l, 900)) { p.o = o; const k = key(p); if (!parts.has(k)) { parts.set(k, p); n++; } } if (n) redraw(); }, set allow(f) { allow = f; },
+    removeNear(pos, yaw) { const x = pos.x + Math.sin(yaw) * 3, z = pos.z + Math.cos(yaw) * 3; let best = null, bd = 5.5; for (const p of list) { if (p.o) continue; const d = Math.hypot(p.at.x - x, p.at.z - z) + Math.abs(p.at.y - pos.y) * 0.8 + (p.t === 'floor' ? 1.6 : 0); if (d < bd) { bd = d; best = p; } } if (!best) return null; parts.delete(key(best)); redraw(); return best; },
     remove(p) { parts.delete(key(p)); redraw(); },
     /** Aparta un cuerpo de muros, muebles y postes. */
     push(p, r) {
       if (!list.length || Math.abs(p.x - deck.x) > deck.r + 8 || Math.abs(p.z - deck.z) > deck.r + 8) return; const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), pt = (x, z, m) => { const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d < m && d > 1e-4) { p.x = x + (dx / d) * m; p.z = z + (dz / d) * m; } };
       for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (let l = 0; l < 4; l++) for (const s of [0, 1]) {
-        const e = E(s, a, b, l); if (!e || p.y > e.at.y + H - 0.3 || p.y + 1.5 < e.at.y) continue; const x0 = a * CELL, z0 = b * CELL, g = e.t === 'gate' ? 2.35 : e.t === 'door' && r < 0.7 ? 0.88 : 0;
+        const e = E(s, a, b, l); if (!e || p.y > e.at.y + H - 0.3 || p.y + 1.5 < e.at.y) continue; const x0 = a * CELL, z0 = b * CELL, g = e.o && !allow(e.o) ? 0 : e.t === 'gate' ? 2.35 : e.t === 'door' && r < 0.7 ? 0.88 : 0;
         if (g) { const m = s ? z0 + HC : x0 + HC, q = s ? p.z : p.x, o = q - m; if (Math.abs(o) < g) { if (Math.abs(s ? p.x - x0 : p.z - z0) < 0.5 && Math.abs(o) > g - r * 0.6) { if (s) p.z = m + Math.sign(o) * (g - r * 0.6); else p.x = m + Math.sign(o) * (g - r * 0.6); } continue; } }
         if (s) pt(x0, clamp(p.z, z0, z0 + CELL), r + 0.16); else pt(clamp(p.x, x0, x0 + CELL), z0, r + 0.16);
       }
@@ -93,8 +102,8 @@ export function createBuilds(scene, { fx, world }) {
     /** ¿Hay muro o techo en ese punto? Para que la cámara no lo atraviese. */
     solid(p) { if (!list.length || Math.abs(p.x - deck.x) > deck.r || Math.abs(p.z - deck.z) > deck.r) return false; const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let l = 0; l < 4; l++) { const f = F(cx, cz, l), r = parts.get(`r:${cx},${cz},${l}`); if (f && p.y < f.at.y + 0.1 && p.y > f.at.y - 0.45) return true; if (r && p.y > r.at.y - 0.2 && p.y < r.at.y + 1.5) return true; for (const [s, a, b] of [[0, cx, cz], [1, cx, cz], [0, cx, cz + 1], [1, cx + 1, cz]]) { const e = E(s, a, b, l); if (e && e.t !== 'gate' && p.y > e.at.y && p.y < e.at.y + H && Math.abs(s ? p.x - a * CELL : p.z - b * CELL) < 0.3) return true; } } return false; },
     covered(p) { const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL); for (let l = 0; l < 5; l++) { const r = parts.get(`r:${cx},${cz},${l}`) || (l && F(cx, cz, l)); if (r && r.at.y > p.y + 1.5) return true; } return false; },
-    update(dt, pos) { if ((tick += dt) > 0.06) { tick = 0; for (const p of list) if ((p.t === 'fire' || p.t === 'forge') && Math.hypot(p.at.x - pos.x, p.at.z - pos.z) < 60) { if (p.t === 'fire') fx.fire(p.at.x, p.at.y - 0.25, p.at.z, 0.6); else if (Math.random() < 0.3) fx.smoke?.(p.at.x, p.at.y + 4.6, p.at.z); } } },
-    dump: () => list.map((p) => [p.t, p.x, p.z, p.l, p.s, p.y === undefined ? 0 : +p.y.toFixed(2)]),
-    load(l) { parts.clear(); for (const [t, x, z, lv, s, y] of Array.isArray(l) ? l.slice(0, 3000) : []) if (PIECES[t] && [x, z].every((v) => Number.isInteger(v) && Math.abs(v) < 2000)) { const p = { t, x, z, l: clamp(lv | 0, 0, 4), s: clamp(s | 0, 0, 3) }; if ((t === 'floor' && !p.l) || t === 'pad' || t === 'perch') p.y = Number.isFinite(y) ? y : 0; parts.set(key(p), p); } redraw(); },
+    update(dt, pos) { if (list.length && Math.hypot(pos.x - eye.x, pos.z - eye.z) > 55) { eye.x = pos.x; eye.z = pos.z; fill(); } if ((tick += dt) > 0.06) { tick = 0; for (const p of list) if ((p.t === 'fire' || p.t === 'forge') && Math.hypot(p.at.x - pos.x, p.at.z - pos.z) < 60) { if (p.t === 'fire') fx.fire(p.at.x, p.at.y - 0.25, p.at.z, 0.6); else if (Math.random() < 0.3) fx.smoke?.(p.at.x, p.at.y + 4.6, p.at.z); } } },
+    dump: () => list.filter((p) => !p.o).map((p) => [p.t, p.x, p.z, p.l, p.s, p.y === undefined ? 0 : +p.y.toFixed(2)]),
+    load(l) { parts.clear(); for (const p of read(l, 3000)) parts.set(key(p), p); redraw(); },
   };
 }

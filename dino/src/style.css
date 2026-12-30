@@ -71,3 +71,5 @@ input[type=text] { font: 500 18px var(--ui); color: var(--ink); background: rgba
 #bigmap { width: 100%; max-width: 560px; aspect-ratio: 1; border-radius: 12px; display: block; touch-action: none; }
 @media (max-height: 360px) { .panel > nav button { min-height: 40px; } .maker > nav button { min-height: 40px; } #mini { width: 74px; height: 74px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+#names { inset: 0; pointer-events: none; overflow: hidden; } #names div { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 3px; will-change: transform; } #names div[hidden] { display: none; } #names b { font: 600 14px/1.1 var(--ui); color: #fff; } #names .foe b { color: #ff9a7d; } #names .ally b { color: #b9e79a; } #names q { quotes: none; max-width: 220px; padding: 5px 11px; border-radius: 13px; background: rgba(244,238,224,.94); color: #1a1d22; font: 500 14px/1.25 var(--ui); text-shadow: none; } #names q[hidden], #names i[hidden] { display: none; } #names i { width: 54px; height: 4px; border-radius: 3px; background: linear-gradient(90deg, #e8573f calc(var(--h) * 100%), rgba(0,0,0,.55) 0); }

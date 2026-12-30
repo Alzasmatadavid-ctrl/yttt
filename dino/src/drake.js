@@ -100,7 +100,7 @@ export function createDrake(ctx, spec) {
     const f2 = Math.max(surfaceY(D.pos.x, D.pos.z, D.pos.y), F.swims ? WATER - 1.05 * k : WATER - 0.4), hit = D.pos.y - f2; ctx.push?.(D.pos, F.r * k, D);
     if (hit < 0.35) { const vs = Math.sin(D.gam) * D.v, hard = !land && (vs < -9 || D.v > F.cruise * 1.15); D.pos.y = f2; if (wet && !F.swims) { D.gam = 0.5; D.v = Math.max(D.v, F.min); D.boost = 0.8; for (let i = 0; i < 10; i++) fx.dust(D.pos.x, D.pos.z, 1); return; } D.mode = 'ground'; D.speed = Math.min(9, D.v * 0.42); D.floor = f2; D.landing = 0; D.shake = hard ? 1.2 : 0.5; for (let i = 0; i < 8; i++) fx.dust(D.pos.x + (Math.random() - 0.5) * 6 * k, D.pos.z + (Math.random() - 0.5) * 6 * k, hard ? 1.5 : 1); if (hard) { D.hurt(D.v * 2.2, null, 'golpe'); ctx.crash?.(D, D.v); } ctx.landed?.(D, hard); }
   }
-  D.hurt = (n, by, how) => { if (!D.alive) return; D.hp -= n; d.u.uHurt.value = 0.55; if (n > 12 && !anim.playing()) anim.play('shake', 0.6); D.onHurt?.(n, by, how); if (D.hp <= 0) { D.hp = 1; D.onDown?.(by); } };
+  D.hurt = (n, by, how) => { if (!D.alive) return; if (D.net) { ctx.net.hitDragon(D, n, how, by); return; } D.hp -= n; d.u.uHurt.value = 0.55; if (n > 12 && !anim.playing()) anim.play('shake', 0.6); D.onHurt?.(n, by, how); if (D.hp <= 0) { D.hp = 1; D.onDown?.(by); } };
 
   function sync(dt) {
     d.root.position.copy(D.pos); d.root.rotation.y = D.yaw; d.body.rotation.set(D.pitch, 0, -D.bank); const fly = D.mode === 'fly', a2 = D.anim2 || {};
@@ -108,13 +108,17 @@ export function createDrake(ctx, spec) {
     const was = anim.down; anim.update(dt, S); if (fly && was === false && anim.down && (a2.thrust ?? 0) > 0.25) { ctx.flap?.(D, a2.thrust); if (D.above() < 9) fx.dust(D.pos.x + (Math.random() - 0.5) * 8, D.pos.z + (Math.random() - 0.5) * 8, 0.8); }
     d.u.uHurt.value = Math.max(0, d.u.uHurt.value - dt * 1.6);
   }
-  D.update = (dt, cam) => {
+  /* Para la conexión: los gestos llevan número, así quien mira sabe cuál es nuevo. */
+  const play = anim.play; anim.play = (n, s) => { D.act = [((D.act?.[0] || 0) % 9999) + 1, n, s || 1]; play(n, s); }; D.gesture = play;
+  const see = (cam) => {
     D.near = D.pos.distanceTo(cam); const n = D.near < 55 + 30 * D.size ? 0 : D.near < 170 ? 1 : 2, lod = ctx.lodBias ? Math.min(2, n + ctx.lodBias) : n; if (lod !== D.lodN) { D.lodN = lod; d.lod(lod); }
     for (const k in d.meshes) d.meshes[k].castShadow = D.near < 90;
-    D.shake = Math.max(0, D.shake - dt * 2); D.breath = Math.max(0, D.breath - dt * 2.5); (D.mode === 'fly' ? air : ground)(dt);
-    /* De lejos basta con moverlo menos veces por segundo. */
+  }, show = (dt) => { // de lejos basta con moverlo menos veces por segundo
     D.acc = (D.acc || 0) + dt; const every = D.near < 130 || D.rider ? 0 : D.near < 420 ? 0.05 : 0.12; if (D.acc >= every) { sync(D.acc); D.acc = 0; } else { d.root.position.copy(D.pos); d.root.rotation.y = D.yaw; }
   };
+  D.update = (dt, cam) => { see(cam); D.shake = Math.max(0, D.shake - dt * 2); D.breath = Math.max(0, D.breath - dt * 2.5); (D.mode === 'fly' ? air : ground)(dt); show(dt); };
+  /** Solo colocarlo y animarlo: lo mueve otra persona. */
+  D.pose = (dt, cam) => { see(cam); D.breath = Math.max(0, D.breath - dt * 2.5); show(dt); };
   D.dispose = () => { D.alive = false; d.dispose(); };
   return D;
 }

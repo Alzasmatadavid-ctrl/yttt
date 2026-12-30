@@ -43,16 +43,16 @@ export function createBeasts(ctx) {
     b.hurt = (n, by, how) => hurt(b, n, by, how); b.takeoff = () => { if (b.vy === undefined && b.alive) { b.vy = 5.2 + h * 0.6; b.pos.y += 0.05; } }; b.land = () => {};
     /** Mando cuando alguien va montado. */
     b.steer = (I, cam) => { const mag = Math.min(1, Math.hypot(I.x, I.y)); b.turn = 0; if (mag > 0.12) { b.wantYaw = b.yaw + cam.off - Math.atan2(I.x, I.y); const go = I.sprint && b.stam > 2; b.wantV = go ? K.run : lerp(K.w, Math.min(K.run * 0.55, 6.5), mag); b.gallop = go; } else { b.wantV = 0; b.gallop = false; } if (I.up) b.takeoff(); };
-    b.anim = { playing: () => b.an.act }; return b;
+    b.anim = { playing: () => b.an.act }; const play = an.play; an.play = (n, s) => { b.act = [((b.act?.[0] || 0) % 9999) + 1, n, s || 1]; play(n, s); }; b.gesture = play; return b;
   }
   const drop = (b) => { if (b.rider) ctx.hero.dismount(); const i = list.indexOf(b); if (i >= 0) list.splice(i, 1); b.M.dispose(); };
   function hurt(b, n, by, how) {
-    if (!b.alive) return; b.hp -= n; b.fear = 1; b.eatT = 0; b.calmT = 0; b.trust = Math.max(0, b.trust - 0.4); const foe = by === ctx.hero && ctx.hero.ride ? ctx.hero.ride : by;
+    if (!b.alive) return; if (b.net) { ctx.net.hitBeast(b, n, how, by); return; } b.hp -= n; b.fear = 1; b.eatT = 0; b.calmT = 0; b.trust = Math.max(0, b.trust - 0.4); const foe = by === ctx.hero && ctx.hero.ride ? ctx.hero.ride : by;
     if (b.hp <= 0) return die(b, by); if (!b.an.act) b.an.play('call', 0.6); if (b.near < 60 && Math.random() < 0.7) cry(b, 1); if (b.tame) { if (!b.rider && by && by !== ctx.hero) b.foe = foe; return; }
     for (const q of list) if (q === b || (q.herd === b.herd && !q.tame && q.pos.distanceTo(b.pos) < 45)) { const brave = ['guard', 'hunt', 'turf'].includes(q.K.t) && (q !== b || b.hp > b.max * 0.25); q.foe = foe || null; if (brave && foe) set(q, 'fight', 14); else set(q, 'flee', 8); } void how;
   }
   function die(b, by) {
-    b.alive = false; b.st = 'dead'; b.gone = 75; b.wantV = 0; cry(b, 0.8); if (b.rider) ctx.hero.dismount(true); if (b.pet) { S().pets = S().pets.filter((p) => p !== b.pet); ctx.signal(b, `${b.name || BEASTS[b.kind].n} ha muerto.`, 'bad'); ctx.sound('no'); b.pet = null; } else if (by === ctx.hero || by?.role === 'mate' || by?.tame) { ctx.life.xp(8 + b.max * 0.05); S().stats.kills++; }
+    b.alive = false; b.st = 'dead'; b.gone = 75; if (by?.remote) b.loot = (by.owner || by).peer; b.wantV = 0; cry(b, 0.8); if (b.rider) ctx.hero.dismount(true); if (b.pet) { S().pets = S().pets.filter((p) => p !== b.pet); ctx.signal(b, `${b.name || BEASTS[b.kind].n} ha muerto.`, 'bad'); ctx.sound('no'); b.pet = null; } else if (by === ctx.hero || by?.role === 'mate' || by?.tame) { ctx.life.xp(8 + b.max * 0.05); S().stats.kills++; }
   }
   const cry = (b, k = 1) => ctx.audio.cry(b.kind, clamp(1 - b.near / 95, 0, 1) ** 1.4, k);
   const set = (b, st, t = 4) => { b.st = st; b.t = t; };
@@ -115,7 +115,7 @@ export function createBeasts(ctx) {
     for (let i = list.length - 1; i >= 0; i--) {
       const b = list[i]; b.near = b.pos.distanceTo(p); const see = Math.hypot(b.pos.x - cam.x, b.pos.y - cam.y, b.pos.z - cam.z); if (!b.tame && (b.near > 210 || (alt > 140 && b.near > 160))) { drop(b); continue; } if (!b.alive && (b.gone -= dt) < 0) { drop(b); continue; }
       const step = b.rider || see < 34 ? 0 : see < 80 ? 0.05 : 0.14; b.acc += dt; if (b.acc < step) continue; const d = Math.min(b.acc, 0.2); b.acc = 0; const hide = env.inside && !b.rider; b.M.root.visible = !hide && see < 230; if (hide) continue;
-      if (b.alive) { think(b, d); move(b, d); } else b.dead = Math.min(1, b.dead + d * 1.7); if (b.happy > 0) b.happy -= d; const R = b.M.root; R.position.copy(b.pos); if (!b.alive) R.position.y -= b.gone < 6 ? (6 - b.gone) * 0.12 * b.h : 0; R.rotation.set(b.pitch, b.yaw, -b.bank, 'YXZ'); b.M.lod(see < 20 && ctx.q.lod < 1 && ctx.q.dense !== false ? -1 : see < (ctx.q.lod ? 26 : 62) ? 0 : 1); R.updateMatrixWorld(true);
+      if (b.net) ctx.net.beast(b, d); if (b.alive) { if (!b.net) { think(b, d); move(b, d); } } else b.dead = Math.min(1, b.dead + d * 1.7); if (b.happy > 0) b.happy -= d; const R = b.M.root; R.position.copy(b.pos); if (!b.alive) R.position.y -= b.gone < 6 ? (6 - b.gone) * 0.12 * b.h : 0; R.rotation.set(b.pitch, b.yaw, -b.bank, 'YXZ'); b.M.lod(see < 20 && ctx.q.lod < 1 && ctx.q.dense !== false ? -1 : see < (ctx.q.lod ? 26 : 62) ? 0 : 1); R.updateMatrixWorld(true);
       b.an.update(d, { speed: b.speed, turn: b.tw || 0, bank: 0, pitch: b.pitch, graze: b.alive && (b.st === 'graze' || b.eatT > 0) && !b.tame && b.K.t !== 'hunt' ? 1 : b.eatT > 0 ? 1 : 0, look: b.alive ? b.look : null, lie: b.lie && !b.speed, asleep: b.st === 'sleep', dead: b.dead, happy: b.happy > 0 || (b.tame && b.near < 7) ? 1 : 0, pant: b.speed > b.K.run * 0.6 ? 1 : 0, alert: b.st === 'fight' || b.st === 'flee' ? 1 : 0, ground: see < 26 && b.alive && b.speed < 7 && !b.swim ? (b.tame ? (x, z) => surfaceY(x, z, b.pos.y + 0.6) : groundY) : null, x: b.pos.x, y: b.pos.y, z: b.pos.z, yaw: b.yaw });
     }
   };
@@ -123,7 +123,7 @@ export function createBeasts(ctx) {
   /* ---------- Lo que se puede hacer con ellos ---------- */
   A.actions = (add) => {
     const h = ctx.hero, s = S(); if (h.swimming) return; let feed = null, fd = 24; for (const b of list) {
-      const d = b.near - b.r, K = b.K, n = b.name || K.n; if (!b.alive) { if (d < 1.9) add(6, d, 'Aprovechar', 'hide', () => { h.face = Math.atan2(b.pos.x - h.pos.x, b.pos.z - h.pos.z); ctx.deeds.start('gather', 1.8, 'pickup', () => { if (!list.includes(b)) return; ctx.life.gain(K.give, clamp(b.bs, 0.5, 1.3)); ctx.life.xp(5); b.gone = Math.min(b.gone, 6); drop(b); }); }); continue; }
+      const d = b.near - b.r, K = b.K, n = b.name || K.n; if (b.net && (b.tame || (!b.alive && !b.mine))) continue; if (!b.alive) { if (d < 1.9 && !b.loot) add(6, d, 'Aprovechar', 'hide', () => { h.face = Math.atan2(b.pos.x - h.pos.x, b.pos.z - h.pos.z); ctx.deeds.start('gather', 1.8, 'pickup', () => { if (!list.includes(b)) return; ctx.life.gain(K.give, clamp(b.bs, 0.5, 1.3)); ctx.life.xp(5); b.gone = Math.min(b.gone, 6); drop(b); }); }); continue; }
       if (b.tame) { if (d < 2.6 && b.st !== 'dead') { const low = b.hp < b.max * 0.7, f = low && K.eat.find((k) => s.bag[k]); if (f) add(7.6, d, `Alimentar a ${n}`, ITEMS[f].i, () => ctx.deeds.start('offer', 1.1, 'eat', () => { ctx.life.take(f); b.hp = Math.min(b.max, b.hp + b.max * 0.3); b.happy = 4; })); else add(7, d, `Montar a ${n}`, 'paw', () => { ctx.sound('step'); b.lie = false; b.wait = 0; b.come = false; h.mount(b); }); } continue; }
       if (b.trust >= 1 && d < 2.6) { add(9, d, 'Acariciar', 'paw', () => { h.face = Math.atan2(b.pos.x - h.pos.x, b.pos.z - h.pos.z); ctx.deeds.start('offer', 1.4, 'find', () => tame(b)); }); continue; }
       if (d < 22 && b.trust < 1 && b.st !== 'fight' && b.st !== 'flee' && d < fd) { const f = K.eat.find((k) => s.bag[k] > 0); if (f) { fd = d; feed = { b, f, d }; } }
@@ -133,6 +133,8 @@ export function createBeasts(ctx) {
   function tame(b) { const s = S(); if (s.pets.length >= 12) { ctx.toast('Ya cuidas de doce animales. No puedes con más', 'bad'); return; } const P = (b.pet = { id: Math.random().toString(36).slice(2, 9), kind: b.kind, name: b.K.n, size: +(b.bs / (b.K.size || 1)).toFixed(3), hp: 1, stay: false }); b.tame = true; b.st = 'pet'; b.foe = null; b.wait = 6; s.pets.push(P); ctx.life.xp(25 + b.K.need * 8); ctx.virtue('cuidado', 0.05); b.happy = 6; ctx.ui.naming('', (n) => { P.name = b.name = n || b.K.n; ctx.signal(b, `${P.name} te seguirá. Silba para llamarlo.`, 'good'); ctx.persist(); }, `Se ha hecho tu amigo. ¿Cómo lo llamarás?`); }
   /** Flecha calmante. */
   A.calm = (b) => { if (b.tame || !b.alive) return; const n = b.max > 500 ? 0.34 : b.max > 200 ? 0.5 : 1; b.doze = (b.doze || 0) + n; b.foe = null; if (b.doze >= 1) { b.doze = 0; b.calmT = 45; b.fear = 0; set(b, 'graze', 4); ctx.signal(b, `${b.K.n}: se ha tumbado, tranquilo. Dale de comer de la mano.`, 'good'); } else { set(b, 'flee', 3); ctx.signal(b, 'Hace falta otra flecha calmante.'); } };
+  /** Animales que mueve otra persona, y traspaso de unas manos a otras. */
+  A.make = make; A.drop = drop; A.set = set;
   A.each = (fn) => { for (const b of list) if (b.alive && !(b.tame && b.rider)) fn(b); };
   /** Ataque de la montura. */
   A.bite = (b) => { if (b.cool > 0 || b.an.act) return; b.cool = 0.75; b.an.play(b.K.hit, 0.7); ctx.sound('swing'); setTimeout(() => { if (!b.alive || !b.rider) return; const f = ctx.deeds.nearestFoe(b.pos, b.h * 0.7 + 1.6, b.yaw, 1.2); if (f) { ctx.damage(f.o, b.K.dmg * 1.5 * ctx.life.power(), b, HIT[b.K.hit]); ctx.lastFoe = f.o; ctx.lastFoeT = 14; ctx.hero.cam.shake = 0.4; return; } if (b.K.dmg < 16) return; let n = 0; ctx.world.near(b.pos.x + Math.sin(b.yaw) * b.h, b.pos.z + Math.cos(b.yaw) * b.h, 2.2 + b.h * 0.4, (o) => { const K = KINDS[o.kind]; if (!K.hp || n) return; n++; fx.burst(o.x, o.y + 1.2, o.z, K.chip, 6); ctx.sound(K.tree ? 'chop' : 'pick'); const gone = ctx.world.hit(o, b.K.dmg * 1.1, b.pos.x, b.pos.z); if (K.give) ctx.life.gain(K.give, gone ? 0.9 : 0.25); if (gone) ctx.sound('fall'); ctx.hero.cam.shake = 0.35; }); }, 300); };

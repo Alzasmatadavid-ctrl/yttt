@@ -103,9 +103,10 @@ export function createDragonAnim(d, o = {}) {
     if (s.look) { const w = t1.copy(s.look); d.body.worldToLocal(w); w.sub(t2.copy(R.head).add(t3.set(0, P.chest.y - R.chest.y, 0))); ly = clamp(Math.atan2(w.x, w.z), -1.75, 1.75); lx = clamp(-Math.atan2(w.y, Math.hypot(w.x, w.z)), -0.9, 0.95); if (Math.abs(Math.atan2(w.x, w.z)) > 2.5) { ly = 0; lx = 0; } }
     A.look.y = damp(A.look.y, ly * (1 - sleep), 3.4, dt); A.look.x = damp(A.look.x, lx * (1 - sleep), 3.4, dt);
     const idle = Math.sin(t * 0.37) * 0.05 + Math.sin(t * 0.83) * 0.03, raise = ground * (0.3 + 0.2 * alert - 0.42 * threat + 0.12 * Math.min(1, speed / 6) * -1) * (1 - sleep) + roar * 0.32 * ground + air * (0.02 + 0.12 * flare - 0.02 * tuck), low = sleep * 0.3, curl = sleep * 0.52 * (o.side || 1);
+    const bow = raise * (1 - 0.95 * clamp(A.look.x * 1.25, 0, 1) * ground); // si mira hacia abajo, arquea el cuello y baja la cabeza
     let hp = 0; // giro acumulado, para compensarlo en la cabeza
     for (let i = 1; i <= nn; i++) {
-      const f = (i - 0.5) / nn, up = -raise * lerp(1.4, -0.75, smooth(0.22, 0.92, f)) * (4 / nn), pit = up + low * (f < 0.4 ? 1.5 : 0.35) * (4 / nn) + (A.look.x * 0.42) / nn - bite * 0.1 * (f < 0.5 ? -2.6 : 1.4) + Math.sin(t * 1.3 - i * 0.6) * 0.012 + swayN(i) + air * flap * flapB * 0.03 * (f - 0.5), yaw = (A.look.y * 0.62) / nn + (curl * 4) / nn + (idle * (1 - sleep) * 2.4) / nn - (s.turn || 0) * 0.07 * -1 + shake * 0.09;
+      const f = (i - 0.5) / nn, up = -bow * lerp(1.4, -0.75, smooth(0.22, 0.92, f)) * (4 / nn), pit = up + low * (f < 0.4 ? 1.5 : 0.35) * (4 / nn) + (A.look.x * 0.42) / nn - bite * 0.1 * (f < 0.5 ? -2.6 : 1.4) + Math.sin(t * 1.3 - i * 0.6) * 0.012 + swayN(i) + air * flap * flapB * 0.03 * (f - 0.5), yaw = (A.look.y * 0.62) / nn + (curl * 4) / nn + (idle * (1 - sleep) * 2.4) / nn - (s.turn || 0) * 0.07 * -1 + shake * 0.09;
       hp += pit; rot(q1, pit, yaw, shake * 0.12); B['neck' + i].quaternion.copy(q1);
     }
     function swayN(i) { return Math.cos(c1 * 2 + i * 0.5) * 0.02 * move * (1 + run); }
