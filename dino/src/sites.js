@@ -15,7 +15,7 @@ const DARK = [0.5, 0.5, 0.56], MID = [0.66, 0.65, 0.66], PALE = [0.95, 0.9, 0.8]
 const FIRE = [1.9, 0.95, 0.32];
 
 /* ---------- Piezas repetidas ---------- */
-export function brazier(k, x, y, z, s = 1) { k.cyl('stone', 0.5 * s, 0.8 * s, 0.5 * s, x, y + 0.7 * s, z, { n: 8, tint: DARK }).cyl('stone', 0.42 * s, 0.24 * s, 0.75 * s, x, y, z, { n: 8, tint: DARK }); k.cyl('glow', 0.55 * s, 0.05, 1 * s, x, y + 1.15 * s, z, { n: 7, tint: [2.6, 0.9, 0.2], ao: 0 }); k.light(x, y + 1.7 * s, z, FIRE, 5 * s); }
+export function brazier(k, x, y, z, s = 1) { k.cyl('stone', 0.5 * s, 0.8 * s, 0.5 * s, x, y + 0.7 * s, z, { n: 8, tint: DARK }).cyl('stone', 0.42 * s, 0.24 * s, 0.75 * s, x, y, z, { n: 8, tint: DARK }); flame(k, x, y + 1.05 * s, z, 1.05 * s); k.light(x, y + 1.7 * s, z, FIRE, 5 * s); }
 export function banner(k, x, y, z, w, h, col, ry = 0) { k.box('cloth', w, h, 0.06, x, y - h, z, { ry, tint: col, ao: 0.4, seg: 3, rough: 0.25 }); k.box('cloth', w * 0.34, h * 0.42, 0.09, x, y - h * 0.72, z, { ry, rz: 0, tint: GOLD, ao: 0 }); k.box('wood', w + 0.7, 0.16, 0.16, x, y, z, { ry, tint: OLD }); }
 function crenels(k, x0, x1, z, y, ry = 0, tint = DARK) { const n = Math.floor(Math.abs(x1 - x0) / 3.6); for (let i = 0; i <= n; i++) k.box('stone', 2, 1.7, 1.1, lerp(x0, x1, i / n), y, z, { ry, tint, ao: 0 }); }
 function slits(k, x0, x1, y, z, n, h = 2.4, w = 0.65) { for (let i = 0; i < n; i++) k.box('window', w, h, 0.3, lerp(x0, x1, n > 1 ? i / (n - 1) : 0.5), y, z, { ao: 0 }); }
@@ -77,7 +77,9 @@ function gable(k, L, W, y, h, mat, tint, closed) {
   const a = Math.atan2(h, W / 2), l = Math.hypot(h, W / 2) + 0.35, n = mat === 'straw' ? 5 : 7; for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, q = tint.map((v) => v * (0.86 + 0.24 * noise(i * 3.7 + s, y + k.o[0]))); k.box(mat, L * (1 + 0.012 * ((i * 5) % 3)), mat === 'straw' ? 0.42 : 0.12, l / n + 0.16, 0, y + h * (1 - t) - 0.1, s * (W / 2) * t, { rx: s * a, tint: q, ao: 0, seg: mat === 'straw' ? 4 : 1, rough: mat === 'straw' ? 0.18 : 0 }); }
   const g = new THREE.BufferGeometry(), q = [], e = L / 2 - 0.5, w = W / 2 - 0.55; for (const s of [-1, 1]) { const P = [[s * e, y, -w], [s * e, y, w], [s * e, y + h - 0.35, 0]]; if (s > 0) P.reverse(); for (const v of P) q.push(...v); } g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.computeVertexNormals(); k.add(mat === 'straw' ? 'straw' : 'wood', g, tint.map((v) => v * 0.7)); k.limb('post', [-L / 2 - 0.2, y + h + 0.05, 0], [L / 2 + 0.2, y + h + 0.05, 0], 0.14, 0.14, { tint: OLD });
 }
-export function camp(k, x, y, z) { for (let i = 0; i < 9; i++) { const a = i * 0.698; k.cyl('stone', 0.3, 0.22, 0.34, x + Math.sin(a) * 1.15, y - 0.05, z + Math.cos(a) * 1.15, { n: 5, tint: MID }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.limb('post', [x + Math.sin(a) * 0.8, y + 0.05, z + Math.cos(a) * 0.8], [x - Math.sin(a) * 0.12, y + 0.85, z - Math.cos(a) * 0.12], 0.11, 0.08, { tint: [0.3, 0.22, 0.18] }); } k.cyl('glow', 0.42, 0.03, 1.25, x, y + 0.2, z, { n: 6, tint: [2.8, 0.95, 0.2], ao: 0 }); k.light(x, y + 0.9, z, FIRE, 6); }
+/** Llama de lenguas cruzadas: roja por fuera, amarilla por dentro. */
+export function flame(k, x, y, z, s = 1) { for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i < 6 ? 0.2 : 0.07, h = (i < 6 ? 0.55 + (i % 3) * 0.2 : 0.8 + (i % 3) * 0.16) * s, X = x + Math.sin(a) * d * s, Z = z + Math.cos(a) * d * s, m = [X + Math.sin(a + 1) * 0.07 * s, y + h * 0.4, Z + Math.cos(a + 1) * 0.07 * s], c = i < 6 ? [1.5, 0.3, 0.035] : [2.3, 0.95, 0.16]; k.limb('glow', [X, y, Z], m, 0.05 * s, 0.13 * s, { n: 5, tint: c }).limb('glow', m, [x + Math.sin(a) * d * 0.35 * s, y + h, z + Math.cos(a) * d * 0.35 * s], 0.13 * s, 0.008, { n: 5, tint: c.map((v) => v * 1.15) }); } }
+export function camp(k, x, y, z) { for (let i = 0; i < 9; i++) { const a = i * 0.698; k.cyl('stone', 0.3, 0.22, 0.34, x + Math.sin(a) * 1.15, y - 0.05, z + Math.cos(a) * 1.15, { n: 5, tint: MID }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.limb('post', [x + Math.sin(a) * 0.8, y + 0.05, z + Math.cos(a) * 0.8], [x - Math.sin(a) * 0.12, y + 0.85, z - Math.cos(a) * 0.12], 0.11, 0.08, { tint: [0.3, 0.22, 0.18] }); } flame(k, x, y + 0.12, z, 1); k.light(x, y + 0.9, z, FIRE, 6); }
 
 function aldea(p) {
   const k = new Kit(p.x, p.y, p.z), r = seeded(p.x | 0, p.z | 0), n = p.style === 'maloca' ? 5 : p.style === 'palafito' ? 6 : 8, H = HOUSES[p.style], a0 = r() * 6; k.people = [];
@@ -117,6 +119,7 @@ export function createSites(scene, ctx) {
     all, lights,
     get people() { return all.filter((s) => s.k?.people && s.g.visible); },
     update(dt, p) {
+      if (ctx?.fx && !env.inside) for (const f of this.fires) if (Math.abs(f.x - p.x) < 30 && Math.abs(f.z - p.z) < 30 && Math.random() < dt * 7) ctx.fx.fire(f.x + (Math.random() - 0.5) * 0.4, f.y + 0.7, f.z + (Math.random() - 0.5) * 0.4, 0.32);
       const out = !env.inside; lights.visible = out; if ((clock -= dt) > 0) { for (const s of all) if (s.g && s.g.visible && !out) s.g.visible = false; return; } clock = 0.25; let built = 0;
       for (const s of all) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.k && d < 380 && !built) { open(s); built = 1; } if (s.g) { const v = out && d < s.see; if (v !== s.g.visible) { s.g.visible = v; dirty = true; } } }
       if (dirty) { dirty = false; let n = 0; for (const s of all) if (s.g?.visible) for (const l of s.k.lights) if (n < 256) { LP.setXYZW(n, l.x, l.y, l.z, l.size); LC.setXYZ(n++, ...l.color); } glow.instanceCount = n; LP.needsUpdate = LC.needsUpdate = true; }

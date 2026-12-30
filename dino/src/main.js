@@ -23,6 +23,7 @@ import { createMinds } from './minds.js';
 import { createLife, cleanSave, newSave } from './life.js';
 import { createDeeds } from './deeds.js';
 import { createBeasts } from './beasts.js';
+import { createCaves } from './caves.js';
 import { createFolk } from './folk.js';
 import { GOALS, PIECES, TOOLS, canPay, nameOf, pay } from './craft.js';
 import { ALTAS, BIOMES, PLACES, START } from './places.js';
@@ -70,7 +71,7 @@ const lamp = new THREE.PointLight(0xffa45c, 0, 30, 1.7); scene.add(lamp); ctx.la
 const boot = (async () => {
   ctx.apply(true); await breathe(); const parts = [buildTerrain(), loadTextures(), loadBody(), loadDragons(['cantilero'])]; let n = 0; for (const p of parts) p.then(() => ui.loading(0.1 + 0.11 * ++n, 'Levantando las montañas')); await Promise.all(parts); ui.loading(0.58, 'Plantando los bosques'); await breathe(); createMaterials(); await breathe();
   const world = (ctx.world = createWorld(scene)); ui.loading(0.68, 'Abriendo el cielo'); await breathe(); ctx.sky = createSky(scene); ctx.water = createWater(scene); ctx.fx = createFx(scene); ctx.rain = createRain(scene); ui.loading(0.76, 'Encendiendo Faro Mayor'); await breathe(); ctx.forest = createForest(scene, renderer, KINDS); ctx.isles = createIslands(scene); await breathe(); ctx.sites = createSites(scene, ctx); ctx.builds = createBuilds(scene, { fx: ctx.fx, world }); ui.loading(0.88, 'Despertando a los dragones'); await breathe();
-  ready = true; ctx.apply(true); setSky(17.2, 'clear', true); env.auto = false; ctx.life = createLife(ctx); ctx.minds = createMinds(ctx); ctx.deeds = createDeeds(ctx); ctx.beasts = createBeasts(ctx); ctx.folk = createFolk(ctx); ctx.save = newSave(defaultLook(1), 'Jinete', 'solo'); ctx.hero = createHero(ctx, defaultLook(1)); ctx.hero.H.root.visible = false; scenic(0); frame(1 / 60, true); ui.loading(1); requestAnimationFrame(loop); loadDragons().catch(() => {});
+  ready = true; ctx.apply(true); setSky(17.2, 'clear', true); env.auto = false; ctx.life = createLife(ctx); ctx.minds = createMinds(ctx); ctx.deeds = createDeeds(ctx); ctx.beasts = createBeasts(ctx); ctx.folk = createFolk(ctx); ctx.caves = createCaves(ctx); ctx.save = newSave(defaultLook(1), 'Jinete', 'solo'); ctx.hero = createHero(ctx, defaultLook(1)); ctx.hero.H.root.visible = false; scenic(0); frame(1 / 60, true); ui.loading(1); requestAnimationFrame(loop); loadDragons().catch(() => {});
 })(); boot.catch((e) => { console.error(e); ui.loading(0.5, 'No se ha podido cargar. Vuelve a abrir la página.'); });
 
 /* ---------- Servicios que usan los demás módulos ---------- */
@@ -135,7 +136,7 @@ function frame(dt, still) {
   const p = camera.position, f = camera.getWorldDirection(F), yaw = Math.atan2(f.x, f.z), half = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect), alt = p.y - Math.max(groundY(p.x, p.z), WATER); view.uCam.value = (ctx.running || ctx.maker) && h.cam.view !== 1 ? p.distanceTo(h.pos) : 0;
   ctx.world.update(dt, p.x, p.z, yaw, half, alt); ctx.forest.update(yaw, half, Math.asin(clamp(f.y, -1, 1))); ctx.isles.update(p); ctx.sites.update(dt, p); ctx.builds.update(dt, p); ctx.water.update(p.x, p.z); ctx.fx.update(dt); ctx.fx.scale.value = (innerHeight * ratio) / (2 * Math.tan((camera.fov * Math.PI) / 360)); ctx.rain.update(dt, camera, ctx.fx.scale.value);
   const foc = ctx.running || ctx.maker ? look.copy(h.pos) : look.copy(p).addScaledVector(f, 25).setY(groundY(p.x + f.x * 25, p.z + f.z * 25)); ctx.sky.update(dt, camera, foc, yaw); light(dt); if (ctx.running) { ui.update(dt); places(dt); } audio.ambient(dt, { alt: ctx.running ? Math.max(0, alt) : 20, speed: h?.ride?.mode === 'fly' && ctx.running ? h.ride.v : h && !h.ground && ctx.running ? Math.abs(h.vel.y) : 0, water: ctx.running ? wd(dt, p) : 99, fire: ctx.running ? ctx.life.fire ?? 99 : 99, inside: !!env.inside });
-  if (ctx.water.planar && !env.inside && alt < 90) ctx.water.render(renderer, camera, scene); renderer.info.autoReset = true; post.render(scene, camera);
+  if (ctx.water.planar && !env.inside && alt < 90) ctx.water.render(renderer, camera, scene); renderer.info.autoReset = true; ctx.caves?.veil(); post.render(scene, camera);
 }
 let wdT = 0, wdV = 99; const wd = (dt, p) => { if ((wdT -= dt) < 0) { wdT = 0.5; wdV = p.y > 60 ? 99 : waterDist(p.x, p.z, 40) ?? 99; } return wdV; };
 function light(dt) { // una sola luz cercana: antorcha, hoguera o gruta

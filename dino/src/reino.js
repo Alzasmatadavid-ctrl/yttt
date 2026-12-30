@@ -70,7 +70,7 @@ export function reino(p) {
 }
 /** Tronco que sostiene una tarima apartada. */
 function support(k, x, z, y, r) { const g = groundY(k.o[0] + x, k.o[2] + z) - k.o[1]; bole(k, x, z, g - 2, y - 0.5, (h) => r * lerp(1.25, 0.98, clamp((h - g) / (y - g), 0, 1)), { n: 26, seed: x * 0.13 + z, flare: 0.4 }); k.solids.push({ x: k.o[0] + x, z: k.o[2] + z, r: r * 1.3, y0: k.o[1] + g - 3, y1: k.o[1] + y - 1.2 }); for (let i = 0; i < 6; i++) { const a = i * 1.047; k.limb('post', [x + Math.sin(a) * r, y - 5, z + Math.cos(a) * r], [x + Math.sin(a) * (r + 4), y - 0.5, z + Math.cos(a) * (r + 4)], 0.45, 0.2, { n: 5, tint: BARK }); k.limb('post', [x + Math.sin(a) * r, g + 3, z + Math.cos(a) * r], [x + Math.sin(a) * r * 2.4, g - 0.8, z + Math.cos(a) * r * 2.4], 0.7, 0.2, { n: 5, tint: BARK }); } }
-function chest(k, x, y, z) { k.box('wood', 1.1, 0.56, 0.68, x, y, z, { tint: LOG }).box('wood', 1.14, 0.2, 0.72, x, y + 0.56, z, { tint: OLD, ao: 0 }).box('solid', 0.15, 0.17, 0.74, x, y + 0.45, z, { tint: GOLD, ao: 0 }); for (const s of [-0.36, 0.36]) k.box('solid', 0.08, 0.79, 0.75, x + s, y, z, { tint: [0.24, 0.22, 0.2], ao: 0 }); }
+export function chest(k, x, y, z) { k.box('wood', 1.1, 0.56, 0.68, x, y, z, { tint: LOG }).box('wood', 1.14, 0.2, 0.72, x, y + 0.56, z, { tint: OLD, ao: 0 }).box('solid', 0.15, 0.17, 0.74, x, y + 0.45, z, { tint: GOLD, ao: 0 }); for (const s of [-0.36, 0.36]) k.box('solid', 0.08, 0.79, 0.75, x + s, y, z, { tint: [0.24, 0.22, 0.2], ao: 0 }); }
 
 /* ---------- Boca de cueva ---------- */
 export function cueva(p) {

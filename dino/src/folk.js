@@ -69,7 +69,7 @@ export function createFolk(ctx) {
     if (near && !n.greet && F.talk !== n && n.d < 4.5 && !h.ride && n.tool !== 'pick') { n.greet = 40; n.A.play('offer', 1.1); }
     const t = wrapAngle(yaw - n.yaw), T = clamp(t, -dt * 4.2, dt * 4.2); n.yaw = wrapAngle(n.yaw + T); n.sp = damp(n.sp, Math.abs(t) > 1.2 ? 0 : sp, 6, dt); if (n.sp > 0.02) { p.x += Math.sin(n.yaw) * n.sp * dt; p.z += Math.cos(n.yaw) * n.sp * dt; ctx.sites.collide(p, 0.35); } p.y = damp(p.y, surfaceY(p.x, p.z, p.y + 0.8), 14, dt);
     n.H.root.position.copy(p); n.H.root.rotation.y = n.yaw; const look = near ? head.set(h.pos.x, h.pos.y + (h.H?.height || 1.8) * 0.93, h.pos.z) : null;
-    n.A.update(dt, { mode: sit && F.talk !== n ? 'sit' : 'foot', speed: n.sp, turn: clamp(T / Math.max(dt, 1e-3) / 3, -1, 1), look, armed: n.tool || null, x: p.x, y: p.y, z: p.z, yaw: n.yaw });
+    n.A.update(dt, { mode: sit && F.talk !== n ? 'sit' : 'foot', crouch: n.crouch, speed: n.sp, turn: clamp(T / Math.max(dt, 1e-3) / 3, -1, 1), look, armed: n.tool || null, x: p.x, y: p.y, z: p.z, yaw: n.yaw });
   }
 
   /* ---------- Conversación ---------- */
@@ -78,6 +78,8 @@ export function createFolk(ctx) {
   function end() { F.talk = null; const c = ctx.hero.cam; c.talk = null; c.snap = true; ctx.ui.close(); }
   const say = (n, text, opts) => { n.A?.play(Math.random() < 0.5 ? 'offer' : 'point', 1.5); ctx.ui.talk(n.title, text, [...opts, ['Adiós', null]], end); };
   F.open = (n) => { F.talk = n; ctx.hero.equip('none'); ctx.hero.equip(S().weapon); shot(); hub(n); const s = S(); s.met = (s.met || 0) + 1; if (s.met === 1) ctx.life.xp(10); };
+  /** Charla por páginas con alguien que no vive en un pueblo (viajeros de las cuevas). */
+  F.chat = (n, pages, done) => { F.talk = n; shot(); let i = 0; const next = () => { const last = i === pages.length - 1; n.A?.play(i % 2 ? 'offer' : 'point', 1.5); ctx.ui.talk(n.title, pages[i], [[last ? 'Hasta pronto' : 'Sigue', last ? () => { end(); done?.(); } : () => { i++; next(); }]], end); }; next(); }; F.step = (n, dt) => { n.d = dist(n); move(n, dt); };
   const label = (o) => costText(o), pick = (l, k) => l[k % l.length];
   function hub(n) {
     const s = S(), p = n.site.p, reg = regionOf(p), o = [], job = s.job; let t;
