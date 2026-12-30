@@ -10,7 +10,7 @@ from lineages import LINEAGES, noise
 
 T0 = time.time(); log = lambda *a: print(f'{time.time() - T0:6.1f}s', *a, flush=True)
 name, OUT = sys.argv[1], sys.argv[2]; Q = int(sys.argv[3]) if len(sys.argv) > 3 else 1
-L = LINEAGES[name]; os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(L.get('seed', 7))
+L = LINEAGES[name](); os.makedirs(OUT, exist_ok=True); rng = np.random.default_rng(L.get('seed', 7))
 H = [1.7, 1.25, 1.][Q]                     # tamaño de la rejilla
 TRI = [L['tris'] // 2, L['tris'], L['tris']][Q]; TEX = [512, 1024, L.get('tex', 1536)][Q]
 
@@ -365,5 +365,5 @@ for li, (v, t, uv, jj) in enumerate(LODS):
 for li, (hb, mb) in enumerate(HARD):
     hv = twin(*cat(hb)); mv = cat(mb); al = tuple(np.concatenate([hv[i], mv[i] + (len(hv[0]) if i == 3 else 0)]) for i in range(6)); pack(f'hard{li}', *al, big=True); print('  duro', li, len(al[3]))
 sv = twin(*cat(skin)); pack('skin', *sv); print('  membrana', len(sv[3]))
-info = dict(name=name, bones=ORDER, parent=[-1 if PARENT[n] is None else BI[PARENT[n]] for n in ORDER], joints=[[round(float(x), 4) for x in J[n]] for n in ORDER], lo=[float(x) for x in lo], hi=[float(x) for x in hi], mesh=meta, necks=NN, tails=NT, wings=NF, front=bool(F), seat=L['seat'], eye=[float(x) for x in hw(EC)], mouth=[float(x) for x in hw((0, -.1, hd['len'] - .1))], ground=dict(front=[float(x) for x in F['K']] if F else None, hind=[float(x) for x in B['B']]))
+info = dict(name=name, bones=ORDER, parent=[-1 if PARENT[n] is None else BI[PARENT[n]] for n in ORDER], joints=[[round(float(x), 4) for x in J[n]] for n in ORDER], lo=[float(x) for x in lo], hi=[float(x) for x in hi], mesh=meta, necks=NN, tails=NT, wings=NF, front=bool(F), seat=L['seat'], eye=[float(x) for x in hw(EC)], mouth=[float(x) for x in hw((0, -.1, hd['len'] - .1))], tips=[[float(x) for x in t] for _, t in W['F']], ground=dict(front=[float(x) for x in F['K']] if F else None, hind=[float(x) for x in B['B']]))
 hj = json.dumps(info, separators=(',', ':')).encode(); hj += b' ' * (-len(hj) % 4); raw = len(hj).to_bytes(4, 'little') + hj + b''.join(blob); open(f'{OUT}/{name}.bin', 'wb').write(gzip.compress(raw, 9)); log('guardado', os.path.getsize(f'{OUT}/{name}.bin') // 1024, 'KB', [os.path.getsize(f'{OUT}/{name}_{k}.webp') // 1024 for k in 'nm'])

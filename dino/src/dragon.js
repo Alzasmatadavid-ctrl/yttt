@@ -39,10 +39,15 @@ const NOISE = `float h3(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fr
 /** Color de cada individuo: se puede heredar y cambiar sin texturas nuevas. */
 export const PALETTES = {
   cantilero: { base: '#47464a', back: '#2a292c', belly: '#625a50', mark: '#726c63', horn: '#8a8072', wing: '#2a2421', glow: '#9a4c22', eye: '#f0a628', rough: 0.52 },
+  velo: { base: '#8f8a76', back: '#5d6654', belly: '#cbbd9c', mark: '#3c463c', horn: '#cbbfa4', wing: '#4b5a4a', glow: '#b98a3a', eye: '#7fd0a2', rough: 0.5 },
+  fraguon: { base: '#6a2a1d', back: '#351511', belly: '#a0683c', mark: '#1d100e', horn: '#3a322d', wing: '#3a1610', glow: '#d2521a', eye: '#ffb01e', rough: 0.6 },
+  nival: { base: '#b9c0c4', back: '#8d99a3', belly: '#e2ddd2', mark: '#5f6e7c', horn: '#6e675f', wing: '#7d8a95', glow: '#9fb4c2', eye: '#8fd8ff', rough: 0.6 },
+  marejo: { base: '#2f5c60', back: '#173a44', belly: '#a9b89c', mark: '#0f242c', horn: '#8d9a86', wing: '#1f4a50', glow: '#3fa08c', eye: '#f2d24c', rough: 0.34 },
+  tronal: { base: '#4b4f73', back: '#262a48', belly: '#8d88a0', mark: '#c2b6f0', horn: '#b3add0', wing: '#2b2c50', glow: '#6b58c8', eye: '#c9b4ff', rough: 0.42 },
 };
 const lin = (h) => new THREE.Color(h);
 function uniforms(k, c) {
-  const u = { tN2: { value: lib[k].tN }, tM2: { value: lib[k].tM }, uBase: { value: lin(c.base) }, uBack: { value: lin(c.back) }, uBelly: { value: lin(c.belly) }, uMark: { value: lin(c.mark) }, uHorn: { value: lin(c.horn) }, uWingC: { value: lin(c.wing) }, uGlow: { value: lin(c.glow) }, uEyeC: { value: lin(c.eye) }, uRough: { value: c.rough }, uHeat: { value: 0 }, uHurt: { value: 0 }, uDust: { value: 0.25 }, uScar: { value: 0 }, tW: { value: lib.$wing }, uBlink: { value: 0 } };
+  const u = { tN2: { value: lib[k].tN }, tM2: { value: lib[k].tM }, uBase: { value: lin(c.base) }, uBack: { value: lin(c.back) }, uBelly: { value: lin(c.belly) }, uMark: { value: lin(c.mark) }, uHorn: { value: lin(c.horn) }, uWingC: { value: lin(c.wing) }, uGlow: { value: lin(c.glow) }, uEyeC: { value: lin(c.eye) }, uRough: { value: c.rough }, uHeat: { value: 0 }, uHurt: { value: 0 }, uDust: { value: 0.25 }, uScar: { value: 0 }, tW: { value: lib.$wing }, uBlink: { value: 0 }, uFold: { value: 0 } };
   return u;
 }
 /** Piel: relieve horneado + detalle fino; vientre, lomo, marcas y brasas en la garganta. */
@@ -75,7 +80,7 @@ function hardMat(u) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, SKY, u);
     s.vertexShader = 'attribute float aP; varying float vP2; varying vec2 vU; varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vU = uv; vO = position; vP2 = aP;');
-    s.fragmentShader = `uniform vec3 uBase, uBack, uHorn, uEyeC, uWingC; uniform float uHeat, uHurt, uBlink; varying float vP2; varying vec2 vU; varying vec3 vO; float rg; vec3 em; ${NOISE}\n` + s.fragmentShader
+    s.fragmentShader = `uniform vec3 uBase, uBack, uBelly, uHorn, uEyeC, uWingC; uniform float uHeat, uHurt, uBlink; varying float vP2; varying vec2 vU; varying vec3 vO; float rg; vec3 em; ${NOISE}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
         vec3 c; em = vec3(0.); float k = floor(vP2 + .5), t = vU.y, g = n3(vO * 19.);
         if (k < 1.5) { c = mix(vec3(.035, .03, .027), vec3(.2, .17, .13), smoothstep(.25, 1., t)) * (.7 + .5 * n3(vec3(vU.x * 26., t * 3., 1.))); rg = .3; }
@@ -84,7 +89,8 @@ function hardMat(u) {
         else if (k < 4.5) { vec2 q = vU * 2. - 1.; float d = length(q), sl = abs(q.x) * (2.6 + 5. * abs(q.y)); if (vU.x > 2.) { d = 2.; sl = 2.; } float ir = (1. - smoothstep(.64, .74, d)); c = mix(vec3(.05, .035, .03), uEyeC * (.35 + .75 * n3(vec3(q * 14., 2.))) * (1.25 - d), ir) * smoothstep(.14, .3, sl); rg = .08; em = uEyeC * ir * smoothstep(.14, .3, sl) * .22; float lid = step(1. - uBlink * 2., q.y); c = mix(c, uBase * .6, lid); em *= 1. - lid; }
         else if (k < 5.5) { c = vec3(.27, .06, .06) * (.7 + .4 * g); rg = .38; }
         else if (k < 6.5) { c = mix(uBack * 1.2, uHorn * .55, smoothstep(.3, 1., t)) * (.5 + .7 * n3(vO * vec3(24., 9., 24.))); rg = .7; }
-        else { c = mix(uBase, uBack, .5) * (.55 + .7 * n3(vec3(vU.x * 9., t * 42., 1.))); rg = .62; }
+        else if (k < 7.5) { c = mix(uBase, uBack, .5) * (.55 + .7 * n3(vec3(vU.x * 9., t * 42., 1.))); rg = .62; }
+        else { c = mix(mix(uBack, uBase, .4), uBelly, smoothstep(.1, .9, t)) * (.6 + .6 * n3(vec3(vU.x * 14., t * 3., vO.z * 9.))); rg = .92; }
         diffuseColor.rgb = c;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = rg;')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += em + vec3(.5, .02, .01) * uHurt * step(vP2, 2.5);');
@@ -97,11 +103,11 @@ function wingMat(u) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, SKY, u);
     s.vertexShader = 'varying vec2 vU; varying vec3 vO;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vU = uv; vO = position;');
-    s.fragmentShader = `uniform sampler2D tW; uniform vec3 uWingC, uGlow, uBase; uniform float uScar; varying vec2 vU; varying vec3 vO; vec3 dW; ${NOISE}\n` + s.fragmentShader
+    s.fragmentShader = `uniform sampler2D tW; uniform vec3 uWingC, uGlow, uBase; uniform float uScar, uFold; varying vec2 vU; varying vec3 vO; vec3 dW; ${NOISE}\n` + s.fragmentShader
       .replace('#include <color_fragment>', `
         dW = texture2D(tW, vU).rgb; /* r = grosor y venas, g = pliegues, b = borde */
         float a = dW.b, sc = 0.; if (uScar > .5 && vO.x > 0. && vU.x < .5) { float l = abs(vU.y - .66 - .22 * (vU.x - .25) - .014 * sin(vU.x * 23.)); sc = (1. - smoothstep(.004, .016, l)) * smoothstep(.03, .12, vU.x) * (1. - smoothstep(.36, .47, vU.x)); a = min(a, smoothstep(.2, .3, l * 60. + abs(vU.x - .27) * 14.)); dW.r = max(dW.r, sc); }
-        diffuseColor.rgb = mix(uWingC, uBase * .7, dW.r * .7) * (.55 + .6 * dW.g) * (.75 + .4 * n3(vO * 2.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .13, .11), sc * .8); diffuseColor.a = a;`)
+        diffuseColor.rgb = mix(uWingC, uBase * .7, dW.r * .7) * (.55 + .6 * dW.g) * (.75 + .4 * n3(vO * 2.6)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .13, .11), sc * .8); if (vU.x > .5 && vU.y > mix(1.01, -.01, smoothstep(.45, .97, uFold))) discard; diffuseColor.a = a;`)
       .replace('#include <normal_fragment_maps>', `{ float e = (texture2D(tW, vU + vec2(.0014, 0.)).g - dW.g) * 3., f = (texture2D(tW, vU + vec2(0., .0014)).g - dW.g) * 3.; vec3 a = dFdx(-vViewPosition), b = dFdy(-vViewPosition); a /= max(length(a), 1e-6); b /= max(length(b), 1e-6); normal = normalize(normal - a * e - b * f + 1e-5); }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0

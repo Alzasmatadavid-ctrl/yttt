@@ -64,4 +64,123 @@ def cantilero():
             teeth=[((.196, -.14, .74), (.125, -.158, 1.46), 12, .098, .023, .14, -1), ((.05, -.15, 1.545), (.012, -.15, 1.57), 2, .1, .02, .02, -1)], jteeth=[((.168, -.21, .8), (.098, -.205, 1.4), 9, .085, .02, .1, 1), ((.045, -.2, 1.45), (.012, -.2, 1.465), 2, .1, .02, .0, 1)],
             tongue=[((0, -.235, .42), (0, -.225, 1.25), .1, .034)],
             horns=[dict(p=(.225, .3, .1), d=(.24, .3, -1), r=.125, l=1.35, b=(.02, -.02, 0), seg=9, s=9), dict(p=(.33, .16, .02), d=(.5, .16, -1), r=.085, l=.72, b=(0, .06, 0)), dict(p=(.37, -.02, .02), d=(.62, -.02, -1), r=.065, l=.5, b=(0, .05, 0)), dict(p=(.36, -.2, .08), d=(.58, -.3, -1), r=.05, l=.36, b=(0, .04, 0)), dict(p=(.25, .24, .76), d=(.35, .75, -.5), r=.04, l=.15), dict(p=(.24, .31, .52), d=(.35, .8, -.55), r=.05, l=.2), dict(p=(.09, .12, 1.34), d=(.1, .9, -.35), r=.035, l=.1), dict(p=(0.0, .17, 1.05), d=(0, 1, -.4), r=.04, l=.1), dict(p=(.18, -.3, .5), d=(.4, -.7, -.5), r=.035, l=.17, bone='jaw'), dict(p=(.13, -.33, .85), d=(.3, -.8, -.4), r=.03, l=.13, bone='jaw'), dict(p=(.05, -.37, 1.33), d=(.15, -.9, .1), r=.035, l=.17, bone='jaw')]))
-LINEAGES = dict(cantilero=lift(cantilero(), .34, .93))
+
+# ------------------------------------------------------------------ los demás linajes parten de la misma anatomía, estirada y con cabeza, alas y remates propios
+from copy import deepcopy
+def derive(neck=1., rise=0., tail=1., trunk=1., girth=1., chest=1., neckr=1., tailr=1., legr=1., legl=1., span=1., chord=1., armr=1., wingup=0., dy=.34, wide=.93, foot=1., **over):
+    L = cantilero(); g = L['g']; b = np.array(sorted(p[:2] for p in L['body'])); cy = lambda z: float(np.interp(z, b[:, 0], b[:, 1])); Z0, Z1 = -2.3, 1.95
+    mz = lambda z: Z1 * trunk + (z - Z1) * neck if z > Z1 else Z0 * trunk + (z - Z0) * tail if z < Z0 else z * trunk
+    def k(z): a, c = float(sm(Z1 - .5, Z1 + .9, z)), float(sm(0, 1.4, Z0 + .5 - z)); return (girth * (1 - a - c) + neckr * a + tailr * c) * (1 + (chest - 1) * float(np.exp(-((z - 1.15) / 1.15) ** 2)))
+    my = lambda z: rise * max(0., z - Z1)
+    def m(p, r=None): x, y, z = [float(q) for q in p]; q = k(z); c = cy(z); return (x * q, c + (y - c) * q + my(z), mz(z))
+    for n in ('hips', 'spine1', 'chest', 'head'): g[n] = m(g[n])
+    g['neck'], g['tail'] = [m(p) for p in g['neck']], [m(p) for p in g['tail']]
+    L['body'] = [(mz(z), y + my(z), rx * k(z), t * k(z), bb * k(z)) for z, y, rx, t, bb in L['body']]
+    for q in L['muscles']:
+        if isinstance(q, Cone): ka, kb = k(q.a[2]), k(q.b[2]); q.a, q.b, q.r0, q.r1 = V(*m(q.a)), V(*m(q.b)), q.r0 * ka, q.r1 * kb
+        else: kk = k(q.c[2]); q.c, q.r = V(*m(q.c)), q.r * kk
+    L['folds'] = [(m(c) if c[1] > 1.9 else (c[0] * girth, c[1], mz(c[2])), a, r, f, am) for c, a, r, f, am in L['folds']]
+    L['ridge'] = [(mz(z), h, w, l, ln, kd) for z, h, w, l, ln, kd in L['ridge']]; L['side'] = [(mz(z), x, h, r, o) for z, x, h, r, o in L['side']]; L['seat'] = m(L['seat'])
+    for n, ks, mus in (('front', ('S', 'E', 'W', 'K'), leg_muscles), ('hind', ('H', 'N', 'A', 'B'), hind_muscles)):
+        F = g[n]; S = F[ks[0]]; S2 = m(S); kl = S2[1] / S[1] * legl; S2 = (S2[0], S2[1] * 1., S2[2]); lx = S2[0] - S[0]
+        P = {q: (F[q][0] + lx, F[q][1] * (kl if F[q][1] > .5 else 1), S2[2] + (F[q][2] - S[2]) * (1 + (kl - 1) * .6)) for q in ks[1:]}; F.update(P); F[ks[0]] = S2
+        F['r'] = [(a * legr, c * legr) for a, c in F['r']]; F['tr'] *= foot * legr ** .5; F['tl'] *= foot; F['claw'] = (F['claw'][0] * foot, F['claw'][1]); F['m'] = mus(F, (1.05 if n == 'front' else 1.) * legr)
+    w = g['wing']; S = V(*w['S']); S2 = V(*m(S)) + V(0, wingup, 0); q = lambda p: tuple(S2 + (V(*p) - S) * V(span, 1., chord))
+    for a in ('E', 'W'): w[a] = q(w[a])
+    w['F'] = [(q(a), q(c)) for a, c in w['F']]; w['root'] = [m(p) for p in w['root']]
+    for c in w['m']:
+        if isinstance(c, Cone): c.a, c.b, c.r0, c.r1 = V(*q(c.a)), V(*q(c.b)), c.r0 * armr, c.r1 * armr
+        else: c.c, c.r = V(*q(c.c)), c.r * armr
+    w['S'] = tuple(S2); w['r'] = [(a * armr, c * armr) for a, c in w['r']]; w['fr'] = tuple(a * armr for a in w['fr'])
+    for a in over: L[a] = over[a]
+    return lift(L, dy, wide)
+
+def head(L, len_=1., wid=1., hei=1., size=1.1, pitch=-13, horns=(), jawk=1., eye=1., teeth=1., brow=1.):
+    """Cambia las proporciones de la cabeza y le pone sus propios cuernos."""
+    h = L['head']; s = V(wid, hei, len_); p3 = lambda p: tuple(float(a) for a in V(*p) * s); rk = (wid + hei) / 2
+    h['skull'] = [(z * len_, y * hei, rx * wid, a * hei, b * hei) for z, y, rx, a, b in h['skull']]; h['jaw'] = [(z * len_, y * hei, rx * wid * jawk, a * hei * jawk, b * hei * jawk) for z, y, rx, a, b in h['jaw']]
+    for n in ('add', 'cut', 'jadd', 'jcut'):
+        for q in h[n]:
+            if isinstance(q, Cone): q.a, q.b, q.r0, q.r1 = q.a * s, q.b * s, q.r0 * rk * (brow if n == 'add' else 1), q.r1 * rk * (brow if n == 'add' else 1)
+            else: q.c, q.r = q.c * s, q.r * s
+    for n in ('teeth', 'jteeth'): h[n] = [(p3(a), p3(b), c, d * teeth, e * teeth ** .5, f, o) for a, b, c, d, e, f, o in h[n]]
+    h['tongue'] = [(p3(a), p3(b), r * wid, q) for a, b, r, q in h['tongue']]; e = h['eye']; h['eye'] = (p3(e[0]), e[1] * eye, e[2]); h['hinge'] = p3(h['hinge']); h['len'] *= len_; h['size'], h['pitch'] = size, pitch
+    keep = [q for q in h['horns'] if q['l'] < .3 and q.get('bone') is None]; h['horns'] = [{**q, 'p': p3(q['p'])} for q in list(horns) + (keep if brow >= 1 else [])]; return L
+
+H = lambda p, d, r, l, b=(0, 0, 0), **k: dict(p=p, d=d, r=r, l=l, b=b, **k)
+
+# --- remates de membrana: abanico de cola, aletas y golas -------------------------------------------
+def fan(bones, base, tips, uv=(.003, .003, .497, .997), n=6, m=4, sc=.14, bl=.05, both=True):
+    """Membrana entre varillas: `base` y `tips` son listas de puntos emparejados."""
+    def run(c):
+        V_, B, T = c['V'], np.array(base, np.float32), np.array(tips, np.float32); K = len(B) - 1
+        for i in range(K):
+            def Pf(s, t, i=i): k = sc * np.sin(np.pi * s); a = B[i] * (1 - s)[:, None] + B[i + 1] * s[:, None]; b = T[i] * (1 - s)[:, None] + T[i + 1] * s[:, None]; p = a + (b - a) * (t * (1 - k))[:, None]; p[:, 1] -= bl * np.sin(np.pi * s) * np.sin(np.pi * t); return p
+            wf = (lambda s, t, i=i: c['spine_w'](Pf(s, t * .0, i))) if bones == 'spine' else (lambda s, t: c['one'](len(s), bones))
+            c['sheet'](Pf, wf, n, m, False, uv)
+        for i in range(K + 1):  # varillas
+            d = T[i] - B[i]; l = float(np.linalg.norm(d)); q = c['horn'](B[i], d, .03 + .012 * l, l * 1.03, (0, 0, 0), 4, 4); w = c['spine_w'](np.repeat(B[i][None], len(q[0]), 0)) if bones == 'spine' else c['one'](len(q[0]), bones); c['hard'].add(q[0], q[1], q[2], q[3], w, 7)
+    return run
+def headfan(base, tips, bone='head', **k):
+    def run(c): fan(bone, [c['hw'](p) for p in base], [c['hw'](p) for p in tips], **k)(c)
+    return run
+def fur(z0, z1, n, ln, spread=(.15, 2.9), seed=5, r=.05, back=1.):
+    """Mechones finos sobre cuello, hombros o cola."""
+    def run(c):
+        R = np.random.default_rng(seed); f, bz = c['f'], c['bz']
+        for _ in range(n):
+            z = z0 + (z1 - z0) * R.random(); a = spread[0] + (spread[1] - spread[0]) * R.random(); cy = np.interp(z, bz[:, 0], bz[:, 1]); d = np.array([np.sin(a), np.cos(a), 0], np.float32); p = np.array([0, cy, z], np.float32); t = .1
+            for _ in range(26):
+                e = f.at((p + d * t)[None])[0]
+                if e > -.004: break
+                t += max(.012, -e * .8)
+            q = p + d * (t - .05); l = ln * (.6 + .7 * R.random()); g = c['horn'](q, d * .55 + np.array([R.normal() * .12, -.12 - .25 * R.random(), -1.05 * back], np.float32), r * (.7 + .6 * R.random()), l, (0, -.35 * l, 0), 2, 3, .45); c['hard'].add(g[0], g[1], g[2], g[3], c['spine_w'](np.repeat(q[None], len(g[0]), 0)), 8)
+    return run
+
+# --- VELO: ligero, alas muy largas, cola en abanico ---------------------------------------------------
+def velo():
+    L = derive(neck=1.42, rise=.1, tail=1.12, trunk=.94, girth=.76, chest=1.06, neckr=.68, tailr=.68, legr=.7, legl=1.04, span=1.42, chord=1.12, armr=.8, dy=.42, wide=.86, foot=.86, seed=23, tris=7800, tex=1536, skin=dict(cell=.084, bump=.12, stretch=.9, scute=.2),
+        pattern=lambda P, N, u, b, h, t: np.clip(b * (.5 + .6 * np.sin(P[:, 2] * 4.2 + noise(P, 1.4) * 5.) ** 3) + .7 * h * sm(.5, .8, noise(P, 5.)), 0, 1))
+    L['ridge'] = [(z, h * .5, w * .7, l * .9, 1.1, 'plate') for z, h, w, l, a, kd in L['ridge']]; L['side'] = []
+    head(L, 1.1, .8, .86, 1.0, -10, [H((.16, .27, .06), (.12, .2, -1), .075, 1.25, (0, .3, 0), seg=9), H((.27, .1, .0), (.4, .05, -1), .05, .62, (0, .1, 0)), H((.02, .3, .3), (0, .8, -.9), .035, .3)], .92, 1.18, .8, .85)
+    z = L['g']['tail']; y6, z6 = z[5][1], z[5][2]; ye, ze = z[6][1], L['body'][0][0] if L['body'][0][0] < 0 else L['body'][-1][0]; y6 = float(y6)
+    L['extra'] = [fan('spine', [(.05, y6, z6 + .1), (.05, y6 - .02, z6 - .5), (.04, ye, z[6][2] - .1), (.0, ye, ze + .1)], [(1.1, y6 + .12, z6 - 1.0), (1.35, y6 + .06, z6 - 1.9), (.95, ye + .03, ze - 1.0), (.0, ye, ze - 1.45)], n=5, m=5, sc=.1), headfan([(.26, .12, .05), (.3, -.02, .0), (.28, -.16, .02)], [(.62, .42, -.62), (.74, .02, -.78), (.55, -.32, -.6)], n=4, m=3, sc=.22)]
+    L['g']['wing']['scallop'] = [.16, .15, .15, .26]; return L
+
+# --- FRAGUÓN: pecho enorme, placas gruesas, corona de cuernos -----------------------------------------
+def fraguon():
+    L = derive(neck=.94, rise=-.02, tail=.9, trunk=1.03, girth=1.12, chest=1.13, neckr=1.2, tailr=1.12, legr=1.16, legl=.98, span=.96, chord=1.06, armr=1.2, dy=.36, wide=.95, foot=1.12, seed=37, tris=8400, tex=1536, skin=dict(cell=.16, bump=.24, stretch=.6, scute=.34),
+        pattern=lambda P, N, u, b, h, t: np.clip(.85 * b * sm(.3, .7, noise(P, 2.2)) + .3 * h, 0, 1))
+    L['ridge'] = [(z, h * 1.55, w * 1.35, l * 1.25, .5, 'plate') for z, h, w, l, a, kd in L['ridge']]; L['side'] = [(z, .5, .7, .1, .55) for z in (-3.0, -3.7, -4.4, -5.1, -5.8, -6.5)] + [(z, .4, .55, .085, .9) for z in (-7.2, -7.8, -8.3)]
+    head(L, .92, 1.16, 1.14, 1.2, -16, [H((.2, .33, .12), (.3, .62, -1), .15, 1.15, (0, .12, .16), seg=9, s=9), H((.32, .24, .06), (.62, .42, -1), .125, .95, (0, .12, .1), s=8), H((.38, .06, .02), (.85, .14, -1), .105, .78, (0, .1, .06)), H((.38, -.1, .04), (.92, -.12, -.95), .085, .6, (0, .06, 0)), H((.34, -.26, .1), (.8, -.42, -.9), .07, .46), H((0, .34, .1), (0, .85, -1), .11, .72, (0, .05, .1)), H((0, .3, .42), (0, 1, -.6), .075, .34), H((0, .14, 1.36), (0, 1, .12), .075, .36, (0, 0, -.12)), H((.24, .3, .56), (.4, .9, -.5), .07, .3), H((.24, -.32, .62), (.5, -.8, -.4), .055, .28, bone='jaw'), H((.19, -.34, .95), (.4, -.9, -.3), .05, .24, bone='jaw'), H((.08, -.37, 1.32), (.2, -.95, .15), .05, .26, bone='jaw')], 1.12, .95, 1.15, 1.2)
+    return L
+
+# --- NIVAL: pelaje entre escamas, patas anchas, cuernos de carnero ------------------------------------
+def nival():
+    L = derive(neck=1.06, rise=.06, tail=1.02, trunk=1., girth=1.02, chest=1.06, neckr=1.04, tailr=1.05, legr=1.12, legl=1.02, span=1.08, chord=1.04, armr=1.02, dy=.36, wide=.94, foot=1.26, seed=41, tris=8200, tex=1536, skin=dict(cell=.1, bump=.1, stretch=.8, scute=.22),
+        pattern=lambda P, N, u, b, h, t: np.clip(.8 * b * sm(.35, .65, noise(P, 1.8, 3)) + .35 * sm(.55, .8, noise(P, 6.)), 0, 1))
+    L['ridge'] = [(z, h * .42, w * .8, l, 1.2, 'plate') for z, h, w, l, a, kd in L['ridge'] if z < .5]; L['side'] = []
+    head(L, .86, 1.08, 1.04, 1.14, -14, [H((.24, .27, .12), (.95, .5, -.75), .15, .62, (.05, -.35, -.55), seg=8, s=9), H((.62, .3, -.5), (.5, -.75, -.55), .1, .62, (0, -.1, .62), seg=8, s=8), H((.35, -.05, .02), (.6, -.1, -1), .055, .36)], 1.02, 1.02, .9, .9)
+    z = L['g']['neck'][0][2]; zh = L['g']['head'][2]; L['extra'] = [fur(z - .9, zh - .2, 190, .62, (.05, 2.6), 5, .062), fur(-1.6, z - .7, 60, .4, (.0, .8), 6, .05), fur(L['g']['tail'][5][2] - .9, L['g']['tail'][3][2], 60, .5, (.0, 3.1), 7, .05)]
+    return L
+
+# --- MAREJO: hidrodinámico, membranas entre los dedos, aletas -----------------------------------------
+def marejo():
+    L = derive(neck=1.2, rise=-.05, tail=1.2, trunk=1.06, girth=.92, chest=.98, neckr=.86, tailr=.98, legr=.84, legl=.9, span=1.05, chord=.98, armr=.95, dy=.26, wide=.9, foot=1.16, seed=53, tris=8000, tex=1536, skin=dict(cell=.078, bump=.09, stretch=1.1, scute=.24),
+        pattern=lambda P, N, u, b, h, t: np.clip(sm(.35, .75, noise(P * V(1, 1, .5), 2.4)) * (b + .3) + .4 * t, 0, 1))
+    zt = L['g']['tail']; L['ridge'] = [(z, .1, .07, .14, 1.2, 'plate') for z in (zt[5][2], zt[5][2] - .3)]; L['side'] = []
+    head(L, 1.22, .92, .74, 1.12, -8, [H((.22, .22, .1), (.2, .12, -1), .07, .6, (0, .08, 0)), H((.33, .02, .0), (.5, -.05, -1), .05, .42)], .95, .95, .95, .8)
+    b = np.array(sorted((p[0], p[1] + p[3]) for p in L['body'])); top = lambda z: float(np.interp(z, b[:, 0], b[:, 1])); y5, z5 = zt[5][1], zt[5][2]; ze = b[0][0]
+    zs = [zt[6][2] + 1.2 + i * 1.02 for i in range(6)]
+    L['extra'] = [fan('spine', [(0, top(z) - .06, z) for z in (1.0, .4, -.3, -1.0, -1.7, -2.4, -3.2, -4.0, -4.8)], [(0, top(z) + h, z - .55) for z, h in ((1.0, .2), (.4, .62), (-.3, .8), (-1.0, .78), (-1.7, .66), (-2.4, .56), (-3.2, .46), (-4.0, .36), (-4.8, .22))], n=3, m=3, sc=.2, bl=0), fan('spine', [(.05, y5, z5 + .1), (.05, y5, z5 - .55), (.03, zt[6][1], zt[6][2] - .2), (0, zt[6][1], ze + .05)], [(1.0, y5 + .05, z5 - 1.1), (1.55, y5 + .02, z5 - 2.0), (1.0, zt[6][1], ze - .35), (0, zt[6][1], ze - .3)], n=5, m=4, sc=.12), headfan([(.27, .17, .06), (.33, .05, .0), (.33, -.08, .0), (.27, -.2, .06)], [(.6, .62, -.55), (.86, .24, -.82), (.84, -.18, -.8), (.55, -.5, -.5)], n=4, m=3, sc=.2), headfan([(0, .2, .55), (0, .22, .25), (0, .24, -.1)], [(0, .5, .3), (0, .68, -.2), (0, .52, -.62)], n=3, m=3, sc=.2, bl=0)]
+    return L
+
+# --- TRONAL: crestas que cargan electricidad, alas estrechas, el más rápido ---------------------------
+def tronal():
+    L = derive(neck=1.16, rise=.02, tail=1.24, trunk=.98, girth=.84, chest=1.1, neckr=.78, tailr=.72, legr=.8, legl=1., span=1.24, chord=.74, armr=.95, dy=.4, wide=.88, foot=.92, seed=67, tris=8000, tex=1536, skin=dict(cell=.092, bump=.16, stretch=1.0, scute=.24),
+        pattern=lambda P, N, u, b, h, t: np.clip(sm(.62, .8, np.abs(np.sin(P[:, 2] * 2.3 + P[:, 1] * 3.1 + noise(P, 1.1) * 4.))) * (.25 + .9 * b), 0, 1))
+    L['ridge'] = [(z, (.45 + .55 * float(np.exp(-((z - 1.2) / 2.6) ** 2))) * (1.15 if i % 2 else .72), .07, .3, .75, 'plate') for i, z in enumerate(np.linspace(max(p[0] for p in L['body']) - .55, L['g']['tail'][5][2], 26))]; L['side'] = [(z, .3, .5, .05, 1.1) for z in (L['g']['tail'][6][2] + .3, L['g']['tail'][6][2] - .1, L['g']['tail'][6][2] - .5)]
+    head(L, 1.08, .84, .92, 1.04, -9, [H((.17, .28, .1), (.16, .42, -1), .085, 1.15, (0, -.05, 0), seg=8, flat=.55), H((.23, .46, -.32), (.25, 1, -.75), .05, .5, (0, 0, -.1), flat=.6), H((.3, .14, .02), (.42, .22, -1), .07, .8, (0, .05, 0), flat=.6), H((.32, -.04, .02), (.55, -.06, -1), .055, .56, flat=.6), H((0, .29, .32), (0, .7, -1), .06, .62, (0, .1, 0), flat=.35), H((0, .24, .62), (0, .8, -1), .05, .36, flat=.35), H((0, -.36, 1.3), (0, -.8, -.5), .045, .3, bone='jaw')], .9, 1.05, 1.05, .9)
+    L['g']['wing']['scallop'] = [.24, .22, .2, .34]; return L
+
+LINEAGES = dict(cantilero=lambda: lift(cantilero(), .34, .93), velo=velo, fraguon=fraguon, nival=nival, marejo=marejo, tronal=tronal)

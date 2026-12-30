@@ -34,10 +34,10 @@ export function createDragonAnim(d, o = {}) {
   /* Alas: cada postura fija hacia dónde apunta cada hueso y hacia dónde mira la membrana. */
   const wings = SIDES.map(([s, k]) => {
     const S = R['wing' + s], E = R['wfore' + s], W = R['whand' + s], F = [];
-    for (let i = 1; i <= nw; i++) { const m = R[`f${i}b${s}`]; F.push({ a: B[`f${i}a${s}`], b: B[`f${i}b${s}`], d: m.clone().sub(W) }); }
+    for (let i = 1; i <= nw; i++) { const m = R[`f${i}b${s}`]; const T = H.tips ? new THREE.Vector3(...H.tips[i - 1]) : m; if (H.tips && k < 0) T.x *= -1; F.push({ a: B[`f${i}a${s}`], b: B[`f${i}b${s}`], d: m.clone().sub(W), e: H.tips ? T.sub(m) : m.clone().sub(W) }); }
     return { s, k, S, bones: [B['wing' + s], B['wfore' + s], B['whand' + s]], d: [E.clone().sub(S), W.clone().sub(E)], F, off: S.clone().sub(R.chest), g: Array.from({ length: 3 + nw * 2 }, Q) };
   });
-  const fold = o.fold || { arm: [0.36, 0.3, -0.88], fore: [0.17, 0.02, 1], f: [[0.13, 0.07, -1], [0.11, -0.05, -1], [0.08, -0.17, -1], [0.04, -0.3, -1], [0, -0.42, -1]] };
+  const fold = o.fold || { arm: [0.42, 0.16, -0.9], fore: [0.1, 0.02, 1], f: [[0.1, 0, -1], [0.1, -0.1, -1], [0.08, -0.21, -1], [0.05, -0.33, -1], [0.02, -0.45, -1]] };
   const A = { t: Math.random() * 20, ph: 0, flapT: Math.random(), fold: 1, air: 0, tuck: 0, flare: 0, flap: 0, sleep: 0, sit: 0, threat: 0, alert: 0, crouch: 0, yaw: 0, look: { x: 0, y: 0 }, jaw: 0, act: null, actT: 0, blink: 3, bankS: 0, pitchS: 0, swim: 0, step: null, spread: 0 };
   const tail = Array.from({ length: nt }, () => ({ y: 0, x: 0 })); let lastYaw = null, lastPitch = 0, yawVel = 0;
   const local = (b, parentQ, g) => b.quaternion.copy(q3.copy(parentQ).invert()).multiply(g);
@@ -138,12 +138,12 @@ export function createDragonAnim(d, o = {}) {
         const e = f0 * f0 * (3 - 2 * f0), br = breath * 0.012, F = (v, dy = 0) => t1.set(v[0] * k, v[1] + dy, v[2]), nr = t2.set(0.92 * k, 0.36, 0.08);
         const go = (out, d0, n1, v, dy) => { frame(q2, d0, UP, F(v, dy), n1); q2.premultiply(G.chest); out.slerp(q2, e); };
         go(g[0], w.d[0], t2.set(0.75 * k, 0.66, 0.3), fold.arm, br); go(g[1], w.d[1], nr.set(0.9 * k, 0.42, 0.05), fold.fore, br);
-        go(g[2], w.F[1].d, nr.set(0.95 * k, 0.3, 0.1), fold.f[1], 0); for (let i = 0; i < nw; i++) { const v = fold.f[i]; go(g[3 + i], w.F[i].d, nr.set(0.96 * k, 0.26, 0.06), v, br); go(g[3 + nw + i], w.F[i].d, nr.set(0.98 * k, 0.16, 0.02), [v[0] - 0.09, v[1] - 0.1, v[2]], 0); }
+        go(g[2], w.F[1].d, nr.set(0.95 * k, 0.3, 0.1), fold.f[1], 0); for (let i = 0; i < nw; i++) { const v = fold.f[i]; go(g[3 + i], w.F[i].d, nr.set(0.96 * k, 0.26, 0.06), v, br); go(g[3 + nw + i], w.F[i].e, nr.set(0.98 * k, 0.16, 0.02), [v[0] - 0.11, v[1] - 0.05, v[2]], 0); }
       }
       local(w.bones[0], G.chest, g[0]); local(w.bones[1], g[0], g[1]); local(w.bones[2], g[1], g[2]);
       for (let i = 0; i < nw; i++) { local(w.F[i].a, g[2], g[3 + i]); local(w.F[i].b, g[3 + i], g[3 + nw + i]); }
     }
-    A.beat = ft; A.down = ft < 0.5;
+    A.beat = ft; A.down = ft < 0.5; d.u.uFold.value = f0;
   }
   return Object.assign(A, { update, G, P, legs, play(n, secs = 1) { A.act = n; A.actT = 0; A.actL = secs; }, playing: () => A.act });
 }
