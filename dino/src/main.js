@@ -11,6 +11,8 @@ import { createPost } from './post.js';
 import { createBuilds, PIECES } from './build.js';
 import { createPlayer } from './player.js';
 import { createCreatures, createFlyers, MAX_PACK, SPECIES } from './creatures.js';
+import { buildTerrain } from './terrain.js';
+import { createRain, env, setSky, updateEnv } from './env.js';
 import { AMMO, ITEMS, RECIPES, GOALS, canPay, costOf, costText, pay } from './craft.js';
 import { WATER, clamp, damp, groundY, lerp, riverDist, surfaceY, wrapAngle } from './util.js';
 
@@ -22,7 +24,7 @@ const game = {
   level: 1, xp: 0, points: 0, dist: 0, goal: 0, up: { hp: 0, stamina: 0, dmg: 0 }, gear: { teeth: 0, saddle: 0, crossbow: 0, rifle: 0 },
   bag: { wood: 0, stone: 0, fiber: 0, berry: 0, meat: 0, egg: 0, dart: 0, kibble: 0, mdart: 0, bullet: 0 }, flags: { rode: false, slept: false, tamed: false, floor: false, chest: false },
 };
-const set = { tex: true, water: true, bloom: true, rays: true, sunset: true, shadows: true, grass: true };
+const set = { tex: true, water: true, bloom: true, rays: true, sunset: true, shadows: true, grass: true, dense: true };
 let stored = {};
 try {
   const s = JSON.parse(localStorage.getItem(SAVE));
@@ -53,10 +55,11 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('#view'), antialias: false,
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 let ratio = Math.min(devicePixelRatio || 1, 2);
-const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.3, 900), post = createPost(renderer);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, 0.3, 6000), post = createPost(renderer);
+await buildTerrain();
 await loadTextures();
 createMaterials();
-const input = createInput(document), fx = createFx(scene), world = createWorld(scene), sky = createSky(scene), water = createWater(scene);
+const input = createInput(document), fx = createFx(scene), world = createWorld(scene), sky = createSky(scene), water = createWater(scene), rain = createRain(scene);
 const builds = createBuilds(scene, { fx, world });
 function resize() {
   const w = innerWidth, h = innerHeight;
@@ -69,15 +72,16 @@ resize();
 
 /* ---------- Ajustes gráficos: cada efecto con su interruptor ---------- */
 const EFFECTS = [
-  ['tex', 'Texturas'], ['water', 'Reflejo en el agua'], ['bloom', 'Brillo (bloom)'], ['rays', 'Rayos de sol'], ['sunset', 'Color de atardecer'], ['shadows', 'Sombras'], ['grass', 'Hierba'],
+  ['tex', 'Texturas'], ['water', 'Reflejo en el agua'], ['bloom', 'Brillo (bloom)'], ['rays', 'Rayos de sol'], ['sunset', 'Color de atardecer'], ['shadows', 'Sombras'], ['grass', 'Hierba'], ['dense', 'Selva densa'],
 ];
 function apply(k, on) {
   set[k] = on;
   if (k === 'tex') setTextures(on);
   if (k === 'water') water.planar = on;
   if (k in post.fx) post.fx[k] = on;
-  if (k === 'shadows') sky.sun.castShadow = on;
-  if (k === 'grass') world.grass.visible = on;
+  if (k === 'shadows') sky.shadows = on;
+  if (k === 'grass') world.setGrass(on);
+  if (k === 'dense') world.setDense(on);
   const b = $(`#fx-${k}`); if (b) b.setAttribute('aria-pressed', on);
 }
 for (const [k, name] of EFFECTS) {
@@ -399,7 +403,7 @@ function onHurt(d, c) {
 }
 
 /* ---------- Medidor de fps y prueba efecto a efecto ---------- */
-const DROP = ['rays', 'water', 'grass', 'bloom', 'shadows'];
+const DROP = ['rays', 'water', 'grass', 'bloom', 'shadows', 'dense'];
 function measure(ms) {
   meter.frames++; meter.t += ms;
   if (meter.t >= 500) {
@@ -454,9 +458,9 @@ $('#perf').addEventListener('click', () => {
   save();
   const home = [player.pos.x, player.pos.z];
   // La prueba se corre junto al río: es donde más trabaja el móvil.
-  let z = player.pos.z; while (Math.abs(riverDist(player.pos.x, z) - 24) > 1.5) z += 1;
+  let z = player.pos.z; while (Math.abs(riverDist(player.pos.x, z) - 18) > 1.5) z += 1;
   player.goto(player.pos.x, z); player.yaw = camYaw = Math.PI / 2;
-  meter.run = { i: 0, plan: [null, 'shadows', 'grass', 'tex', 'water', 'bloom', 'rays', 'sunset'], left: 5200, keep: 3000, times: [], rows: [], home };
+  meter.run = { i: 0, plan: [null, 'dense', 'shadows', 'grass', 'tex', 'water', 'bloom', 'rays', 'sunset'], left: 5200, keep: 3000, times: [], rows: [], home };
   for (const [k] of EFFECTS) apply(k, false);
   $('#mdata').textContent = 'El dino corre solo junto al río mientras enciendo los efectos de uno en uno. No toques la pantalla.';
   $('#mclose').hidden = true; $('#mbox').hidden = false;
@@ -470,12 +474,12 @@ let last = performance.now(), time = 0, saveT = 0, barT = 0;
 function step(dt) {
   time += dt; shaderTime.value = time % 3600;
   const testing = !!meter.run, live = playing && !paused;
-  world.update(dt, player.pos.x, player.pos.z);
+  world.update(dt, player.pos.x, player.pos.z, camYaw, Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect));
   if (live) {
     let inp = ctl;
     if (testing) {
       // Sigue la orilla a la misma distancia del agua.
-      const ahead = (a) => Math.abs(riverDist(player.pos.x + Math.sin(a) * 14, player.pos.z + Math.cos(a) * 14) - 24);
+      const ahead = (a) => Math.abs(riverDist(player.pos.x + Math.sin(a) * 14, player.pos.z + Math.cos(a) * 14) - 18);
       camYaw = player.yaw; auto.x = ahead(player.yaw - 0.35) < ahead(player.yaw + 0.35) ? 0.3 : -0.3;
       inp = auto; player.stamina = maxSt(); player.hp = maxHp();
     } else Object.assign(ctl, { x: input.x, y: input.y, sprint: input.sprint, attack: input.attack && !building });
@@ -532,6 +536,7 @@ function step(dt) {
   camera.rotateZ(sway * 0.05 - player.turn * fast * 0.022 + bob * 0.02);
   camera.updateMatrixWorld();
   mats.grassAt.value.set(camera.position.x - Math.sin(camYaw) * -30, camera.position.z + Math.cos(camYaw) * 30);
+  updateEnv(dt); rain.update(dt, camera, fx.scale.value);
   sky.update(dt, camera, player.pos, camYaw);
   water.update(camera.position.x, camera.position.z);
 
@@ -587,5 +592,5 @@ function frame(now) {
   info.tris = renderer.info.render.triangles; info.calls = renderer.info.render.calls;
 }
 document.addEventListener('visibilitychange', () => { last = performance.now(); if (document.hidden && playing) save(); });
-if (import.meta.env.DEV) window.__g = { THREE, sky2, setAmmo: (i) => { ammo = AMMO[i]; drawAmmo(); }, aimedNow: () => aimed, meter, feedNow: () => { barT = 1; step(1 / 60); return food; }, game, set, player, creatures, world, builds, input, step, camera, scene, info, fx, apply, save, shoot, setBuild, placePiece, drawBag, surfaceY, riverDist, sky, setYaw: (y) => { camYaw = y; }, setPitch: (y) => { camPitch = y; } };
+if (import.meta.env.DEV) window.__g = { THREE, sky2, setAmmo: (i) => { ammo = AMMO[i]; drawAmmo(); }, aimedNow: () => aimed, meter, feedNow: () => { barT = 1; step(1 / 60); return food; }, game, set, player, creatures, world, builds, input, step, camera, scene, info, fx, apply, save, shoot, setBuild, placePiece, drawBag, surfaceY, riverDist, sky, env, setSky, post, setYaw: (y) => { camYaw = y; }, setPitch: (y) => { camPitch = y; } };
 requestAnimationFrame(frame);

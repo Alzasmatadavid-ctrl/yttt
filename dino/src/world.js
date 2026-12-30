@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import * as shapes from './shapes.js';
 import { GRASS_R, mats } from './materials.js';
-import { clamp, dirtAt, floors, cellKey, groundY, riverDist, seeded, wrapAngle } from './util.js';
+import { biomeAt, cellKey, dirtAt, floors, groundY, riverDist, seeded, slopeAt, trailDist, wrapAngle, WATER } from './util.js';
+import { BIOMES, PLACES } from './places.js';
 
 const CHUNK = 32;
 const VIEW = 4; // trozos visibles en cada dirección (~130 m)
@@ -9,58 +10,67 @@ const RESPAWN = 150; // segundos hasta que un recurso vuelve a salir
 
 /** Tabla de recursos: qué da cada cosa, cuánto aguanta y a qué distancia mínima del río nace. */
 export const KINDS = {
-  pine: { make: shapes.pine, max: 420, solid: 0.8, hp: 70, name: 'Pino', give: { wood: 9 }, chip: 0x6b4a2c, bank: 24 },
-  palm: { make: shapes.palm, max: 260, solid: 0.7, hp: 50, name: 'Palmera', give: { wood: 5, fiber: 8 }, chip: 0x7a6038, bank: 18 },
+  pine: { make: shapes.pine, max: 200, solid: 0.8, hp: 70, name: 'Pino', give: { wood: 9 }, chip: 0x6b4a2c, bank: 20, tree: true },
+  kapok: { make: shapes.kapok, max: 60, far: 110, solid: 1.9, hp: 170, name: 'Ceiba gigante', give: { wood: 24, fiber: 6 }, chip: 0x8d806a, bank: 28 },
+  jungle: { make: shapes.jungle, max: 360, far: 700, solid: 0.7, hp: 75, name: 'Árbol de la selva', give: { wood: 9, fiber: 2 }, chip: 0x6b4a2c, bank: 23 },
+  palm: { make: shapes.palm, max: 150, far: 300, solid: 0.7, hp: 50, name: 'Palmera', give: { wood: 5, fiber: 8 }, chip: 0x7a6038, bank: 15 },
+  oak: { make: shapes.oak, max: 200, far: 420, solid: 0.8, hp: 80, name: 'Roble', give: { wood: 11, fiber: 1 }, chip: 0x6b4a2c, bank: 21 },
+  acacia: { make: shapes.acacia, max: 70, far: 140, solid: 0.55, hp: 60, name: 'Acacia', give: { wood: 7, fiber: 3 }, chip: 0x7a6038, bank: 20 },
+  baobab: { make: shapes.baobab, max: 20, far: 40, solid: 3.1, hp: 220, name: 'Baobab', give: { wood: 32, fiber: 6 }, chip: 0x8d7a5e, bank: 26 },
+  mangrove: { make: shapes.mangrove, max: 180, far: 380, solid: 1.1, hp: 65, name: 'Mangle', give: { wood: 8, fiber: 3 }, chip: 0x5a4a32, bank: 0 },
+  dead: { make: shapes.dead, max: 80, far: 160, solid: 0.6, hp: 45, name: 'Árbol seco', give: { wood: 6 }, chip: 0x4a4038, bank: 14 },
+  cactus: { make: shapes.cactus, max: 160, solid: 0.6, hp: 45, name: 'Cactus', give: { fiber: 6, berry: 3 }, chip: 0x3f6b34, bank: 20 },
+  termite: { make: shapes.termite, max: 50, solid: 1, hp: 60, name: 'Termitero', give: { stone: 6 }, chip: 0xa5552c, bank: 22 },
+  bones: { make: shapes.bones, max: 24, solid: 1.5, hp: 90, name: 'Huesos gigantes', give: { stone: 9 }, chip: 0xcbb98f, bank: 24 },
+  crystal: { make: shapes.crystal, max: 40, solid: 1, hp: 110, name: 'Cristal de hielo', give: { stone: 14 }, chip: 0x9fe0f0, bank: 20 },
+  ember: { make: shapes.ember, max: 50, solid: 1, hp: 110, name: 'Cristal de lava', give: { stone: 14 }, chip: 0xff7a3a, bank: 20 },
   rock: { make: shapes.rock, max: 260, solid: 1.5, hp: 110, name: 'Roca', give: { stone: 10 }, chip: 0x77746c, bank: 0 },
   log: { make: shapes.log, max: 120, slow: 2.4, hp: 40, name: 'Tronco', give: { wood: 7 }, chip: 0x6b4a2c, bank: 18 },
   bush: { make: shapes.bush, max: 260, touch: 1.6, give: { berry: 4, fiber: 2 }, chip: 0x8a1420, bank: 20 },
+  mushroom: { make: shapes.mushroom, max: 160, touch: 1.4, give: { berry: 2 }, chip: 0xb02818, bank: 14 },
   egg: { make: shapes.egg, max: 60, touch: 2.2, give: { egg: 1 }, chip: 0xd8c79c, bank: 24 },
-  fern: { make: shapes.fern, max: 1100, bank: 17, decor: true },
+  banana: { make: shapes.banana, max: 420, bank: 17, decor: true, ring: 2 },
+  fern: { make: shapes.fern, max: 700, bank: 17, decor: true, ring: 2 },
+  reed: { make: shapes.reed, max: 420, bank: 0, decor: true, ring: 2 },
+  shell: { make: shapes.shell, max: 120, bank: 0, decor: true, ring: 1 },
+  lily: { make: shapes.lily, max: 160, bank: 0, decor: true, water: true },
+};
+/** Qué crece en cada zona, por trozo de 32 m: [cosa, cuántas como poco, cuántas más al azar]. */
+const FLORA = {
+  selva: [['kapok', 0.9, 0.7], ['jungle', 9, 11, true], ['palm', 3, 3], ['lily', 3, 0], ['rock', 0, 1.6], ['log', 0, 1], ['bush', 0, 3], ['egg', 0, 0.35], ['mushroom', 0, 1], ['banana', 7, 7], ['fern', 9, 8]],
+  bosque: [['oak', 5, 6, true], ['pine', 3, 4], ['rock', 0, 2], ['log', 0, 1.6], ['bush', 0, 3], ['mushroom', 1, 3], ['egg', 0, 0.35], ['fern', 8, 6]],
+  sabana: [['acacia', 0.4, 2.2], ['baobab', 0, 0.62], ['termite', 0, 1.1], ['bush', 0, 2], ['rock', 0, 1.3], ['log', 0, 0.7], ['egg', 0, 0.4], ['fern', 0, 2]],
+  desierto: [['cactus', 1, 3], ['dead', 0, 0.8], ['bones', 0, 0.62], ['rock', 0, 2.2], ['egg', 0, 0.3]],
+  pantano: [['mangrove', 5, 6, true], ['dead', 0, 1.6], ['kapok', 0, 0.7], ['lily', 6, 4], ['reed', 7, 6], ['fern', 4, 5], ['banana', 1, 4], ['mushroom', 0, 3], ['log', 0, 1.3], ['bush', 0, 2], ['egg', 0, 0.3]],
+  nieve: [['pine', 4, 6, true], ['rock', 0, 2.4], ['dead', 0, 0.9], ['crystal', 0, 0.66], ['log', 0, 0.8], ['egg', 0, 0.3]],
+  volcan: [['dead', 1, 3], ['rock', 1, 3], ['ember', 0, 1.1], ['log', 0, 0.8], ['egg', 0, 0.3]],
+  costa: [['palm', 1, 3], ['rock', 0, 1.3], ['log', 0, 1], ['bush', 0, 1.6], ['shell', 0, 4], ['egg', 0, 0.5]],
 };
 
 export function createWorld(scene) {
-  const meshes = {};
+  const meshes = {}, distant = {}; // cerca, modelo completo; lejos, uno muy ligero
   for (const [k, def] of Object.entries(KINDS)) {
-    let shared;
-    meshes[k] = def.make().map(([mat, geo]) => {
-      const m = new THREE.InstancedMesh(geo, mats[mat], def.max);
+    const set = (lod, max) => { let shared; return def.make(lod).map(([mat, geo]) => {
+      const m = new THREE.InstancedMesh(geo, mats[mat], max);
       if (shared) m.instanceMatrix = shared; else { shared = m.instanceMatrix; shared.setUsage(THREE.DynamicDrawUsage); }
       m.frustumCulled = false; m.count = 0;
-      m.castShadow = !def.decor; m.receiveShadow = true;
+      m.castShadow = !def.decor && !lod; m.receiveShadow = true;
       if (!def.decor) m.layers.enable(1);
       scene.add(m);
       return m;
-    });
+    }); };
+    meshes[k] = set(undefined, def.max);
+    if (def.far) distant[k] = set(true, def.far);
   }
 
   /* ---------- Suelo que acompaña al jugador ---------- */
   const SEG = 90, CELL = 3;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(SEG * CELL, SEG * CELL, SEG, SEG).rotateX(-Math.PI / 2), mats.ground);
   ground.geometry.deleteAttribute('uv');
-  ground.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array((SEG + 1) ** 2 * 3), 3));
   ground.frustumCulled = false; ground.receiveShadow = true; ground.layers.enable(1);
   scene.add(ground);
-  const base = ground.geometry.attributes.position.array.slice(), W = SEG + 1, H = new Float32Array((W + 2) ** 2);
-  let gx = NaN, gz = NaN;
-  function moveGround(x, z) {
-    const sx = Math.round(x / 12) * 12, sz = Math.round(z / 12) * 12;
-    if (sx === gx && sz === gz) return;
-    gx = sx; gz = sz;
-    const { position: pos, color: col, normal: nor } = ground.geometry.attributes, half = (SEG * CELL) / 2;
-    for (let j = 0; j < W + 2; j++) for (let i = 0; i < W + 2; i++) H[j * (W + 2) + i] = groundY(sx - half + (i - 1) * CELL, sz - half + (j - 1) * CELL);
-    for (let i = 0; i < pos.count; i++) {
-      const wx = base[i * 3] + sx, wz = base[i * 3 + 2] + sz, k = (((i / W) | 0) + 1) * (W + 2) + (i % W) + 1, y = H[k];
-      pos.array[i * 3 + 1] = y;
-      const nx = H[k - 1] - H[k + 1], nz = H[k - W - 2] - H[k + W + 2], l = Math.hypot(nx, 2 * CELL, nz);
-      nor.array[i * 3] = nx / l; nor.array[i * 3 + 1] = (2 * CELL) / l; nor.array[i * 3 + 2] = nz / l;
-      col.array[i * 3] = dirtAt(wx, wz);
-      col.array[i * 3 + 1] = 0.86 + 0.2 * Math.sin(wx * 0.05 + 2 * Math.sin(wz * 0.031));
-      col.array[i * 3 + 2] = clamp((-0.15 - y) / 0.7, 0, 1);
-    }
-    ground.position.set(sx, 0, sz); mats.offset.value.set(sx, sz);
-    pos.needsUpdate = col.needsUpdate = nor.needsUpdate = true;
-  }
-  const grass = new THREE.Mesh(shapes.grassField(8000, GRASS_R), mats.grass);
+  const moveGround = (x, z) => { const sx = Math.round(x / 12) * 12, sz = Math.round(z / 12) * 12; ground.position.set(sx, 0, sz); mats.offset.value.set(sx, sz); };
+  const grass = new THREE.Mesh(shapes.grassField(8500, GRASS_R), mats.grass);
   grass.frustumCulled = false; grass.receiveShadow = true;
   scene.add(grass);
 
@@ -68,30 +78,29 @@ export function createWorld(scene) {
   const chunks = new Map();
   const gone = new Map(); // recursos ya recogidos -> instante en que vuelven
   const moving = new Set();
-  let clock = 0, pcx = NaN, pcz = NaN, dirty = true;
+  let shown = true, clock = 0, pcx = NaN, pcz = NaN, dirty = true, dense = true, pyaw = 0, half = 0.5, X = 0, Z = 0;
 
   function build(cx, cz) {
-    const rnd = seeded(cx, cz), list = [];
-    const forest = Math.sin(cx * 0.9 + 1.3) + Math.cos(cz * 0.8 - cx * 0.35);
-    const tropical = Math.sin(cx * 0.37 - cz * 0.29) > 0;
-    const add = (kind, n) => {
+    const rnd = seeded(cx, cz), list = [], X0 = cx * CHUNK, Z0 = cz * CHUNK;
+    const zones = new Set([[0.5, 0.5], [0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]].map(([a, b]) => biomeAt(X0 + a * CHUNK, Z0 + b * CHUNK)));
+    const keep = PLACES.filter((p) => Math.hypot(p.x - X0 - 16, p.z - Z0 - 16) < p.r + 40);
+    const thick = 0.5 + 0.25 * (Math.sin(cx * 0.9 + 1.3) + Math.cos(cz * 0.8 - cx * 0.35)); // 0 claro, 1 espesura
+    for (const zone of zones) for (const [kind, min, more, clump] of FLORA[BIOMES[zone].id]) {
+      const K = KINDS[kind], tree = K.far || K.tree, n = Math.round(min + more * (clump ? thick : rnd()));
       for (let i = 0; i < n; i++) {
-        const x = (cx + rnd()) * CHUNK, z = (cz + rnd()) * CHUNK;
-        const s = kind === 'egg' ? 1 : 0.75 + rnd() * 0.6, ry = rnd() * 6.283;
-        if (Math.hypot(x, z) < 12 || riverDist(x, z) < KINDS[kind].bank) continue;
-        if (KINDS[kind].solid && list.some((o) => KINDS[o.kind].solid && Math.hypot(o.x - x, o.z - z) < 4.5)) continue;
-        const o = { id: `${cx},${cz},${kind}${i}`, kind, x, z, y: groundY(x, z) - (kind === 'rock' ? 0.15 : 0), s, ry, hp: KINDS[kind].hp, tilt: 0, dir: 0, fall: 0, slot: -1 };
-        list.push(o);
+        const x = X0 + rnd() * CHUNK, z = Z0 + rnd() * CHUNK, s = kind === 'egg' ? 1 : tree ? 0.85 + rnd() * 0.4 : 0.75 + rnd() * 0.6, ry = rnd() * 6.283;
+        if (biomeAt(x, z) !== zone || Math.hypot(x, z) < 12) continue;
+        const y = groundY(x, z), river = riverDist(x, z);
+        if (kind === 'lily' ? y > WATER - 0.35 || y < -4 : kind === 'reed' ? y > 0.5 || y < -1.9 : kind === 'mangrove' ? y < -2.6 : y < (kind === 'shell' ? -0.8 : -0.35) || river < K.bank) continue;
+        if (kind === 'palm' && BIOMES[zone].id === 'desierto' && river > 45) continue;
+        const td = trailDist(x, z);
+        if (tree ? td < 4.6 + K.solid || dirtAt(x, z) > (zone === 0 ? 0.55 : 1.1) || y > 118 || slopeAt(x, z) > 0.85 : kind !== 'egg' && td < 2.6) continue;
+        if (keep.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * (p.kind === 'cueva' ? 0.95 : K.decor ? 0.85 : 1.02))) continue;
+        // Entre tronco y tronco siempre cabe un rex.
+        if (K.solid && list.some((o) => KINDS[o.kind].solid && Math.hypot(o.x - x, o.z - z) < 3.7 + K.solid + KINDS[o.kind].solid)) continue;
+        list.push({ id: `${cx},${cz},${kind}${i}`, kind, x, z, y: K.water ? WATER : y - (kind === 'rock' ? 0.15 : 0), extra: K.decor ? !K.water && i % 2 : tree && i % 2, s, ry, hp: K.hp, tilt: 0, dir: 0, fall: 0, slot: -1, lod: false });
       }
-    };
-    const trees = forest > 0.4 ? 4 + ((rnd() * 4) | 0) : (rnd() * 3) | 0;
-    add(tropical ? 'palm' : 'pine', trees);
-    if (rnd() < 0.3) add(tropical ? 'pine' : 'palm', 1);
-    add('rock', rnd() < 0.55 ? 1 + ((rnd() * 2) | 0) : 0);
-    add('log', rnd() < 0.35 ? 1 : 0);
-    add('bush', (rnd() * 3) | 0);
-    add('egg', rnd() < 0.16 ? 1 : 0);
-    add('fern', 5 + ((rnd() * 7) | 0));
+    }
     return list;
   }
 
@@ -101,29 +110,45 @@ export function createWorld(scene) {
     if (o.tilt) Q.premultiply(Q2.setFromAxisAngle(AX.set(Math.cos(o.dir), 0, -Math.sin(o.dir)), o.tilt));
     const s = o.s * (o.fall > 0.75 ? Math.max(0.001, (1 - o.fall) * 4) : 1);
     M.compose(P.set(o.x, o.y, o.z), Q, S.set(s, s, s));
-    meshes[o.kind][0].setMatrixAt(o.slot, M);
-    meshes[o.kind][0].instanceMatrix.needsUpdate = true;
+    const mesh = (o.lod ? distant : meshes)[o.kind][0];
+    mesh.setMatrixAt(o.slot, M);
+    mesh.instanceMatrix.needsUpdate = true;
   }
   function refill() {
     dirty = false;
-    const n = {};
-    for (const k in meshes) n[k] = 0;
-    for (const list of chunks.values()) for (const o of list) {
-      o.slot = -1;
+    const n = {}, f = {}, ex = X - Math.sin(pyaw) * 22, ez = Z - Math.cos(pyaw) * 22;
+    for (const k in meshes) n[k] = f[k] = 0;
+    for (const [key, list] of chunks) {
+      const [a, b] = key.split(',').map(Number), ring = Math.max(Math.abs(a - pcx), Math.abs(b - pcz));
+      // Lo que queda a la espalda no se dibuja (salvo lo cercano, que da sombra).
+      const dx = (a + 0.5) * CHUNK - ex, dz = (b + 0.5) * CHUNK - ez, d = Math.hypot(dx, dz);
+      const seen = ring < 2 || Math.abs(wrapAngle(Math.atan2(dx, dz) - pyaw)) < half + 0.3 + Math.asin(Math.min(1, 30 / d));
+      for (const o of list) {
+      o.slot = -1; const K = KINDS[o.kind];
+      if (!seen || (o.extra && !dense) || ring > (K.ring ?? 9)) continue;
       if (gone.has(o.id) && !o.fall) continue;
       if (o.fall >= 1) continue;
-      if (n[o.kind] >= KINDS[o.kind].max || floors.has(cellKey(o.x, o.z))) continue;
-      o.slot = n[o.kind]++;
+      o.lod = !!K.far && ring > 1 && !o.fall;
+      const c = o.lod ? f : n;
+      if (c[o.kind] >= (o.lod ? K.far : K.max) || floors.has(cellKey(o.x, o.z))) continue;
+      o.slot = c[o.kind]++;
       place(o);
+      }
     }
-    for (const k in meshes) for (const m of meshes[k]) m.count = n[k];
+    for (const k in meshes) { for (const m of meshes[k]) { m.count = n[k]; m.visible = shown && n[k] > 0; } for (const m of distant[k] || []) { m.count = f[k]; m.visible = shown && f[k] > 0; } }
   }
 
   return {
     meshes, grass,
     refresh() { dirty = true; },
-    update(dt, px, pz) {
-      clock += dt;
+    /** Dentro de una cueva el exterior no se dibuja. */
+    show(on) { shown = on; ground.visible = on; grass.visible = on && this.grassOn; dirty = true; }, grassOn: true,
+    setGrass(on) { this.grassOn = on; grass.visible = on && shown; },
+    setDense(on) { dense = on; dirty = true; },
+    /** `yaw` y `fov`: hacia dónde mira la cámara y su semiángulo horizontal. */
+    update(dt, px, pz, yaw, fov) {
+      clock += dt; X = px; Z = pz;
+      if (Math.abs(wrapAngle(yaw - pyaw)) > 0.25 || Math.abs(fov - half) > 0.02) { pyaw = yaw; half = fov; dirty = true; }
       moveGround(px, pz);
       const cx = Math.floor(px / CHUNK), cz = Math.floor(pz / CHUNK);
       if (cx !== pcx || cz !== pcz) {
@@ -158,7 +183,7 @@ export function createWorld(scene) {
       for (let a = x0; a <= x1; a++) for (let b = z0; b <= z1; b++) {
         const list = chunks.get(a + ',' + b);
         if (list) for (const o of list) {
-          if (KINDS[o.kind].decor || o.fall || gone.has(o.id) || floors.has(cellKey(o.x, o.z))) continue;
+          if (KINDS[o.kind].decor || (o.extra && !dense) || o.fall || gone.has(o.id) || floors.has(cellKey(o.x, o.z))) continue;
           const d = Math.hypot(o.x - x, o.z - z);
           if (d < r) fn(o, d);
         }

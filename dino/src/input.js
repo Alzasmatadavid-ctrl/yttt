@@ -1,4 +1,4 @@
-import { clamp } from './util.js';
+import { clamp } from './math.js';
 
 /** Joystick (mitad izquierda), cámara (arrastrar a la derecha) y botones. */
 export function createInput(root) {

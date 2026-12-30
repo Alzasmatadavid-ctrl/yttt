@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SUN } from './materials.js';
+import { SUN, env } from './env.js';
 
 /** Efectos de cámara: brillo (bloom), rayos de sol y color de atardecer, en una sola pasada final. */
 export function createPost(renderer) {
@@ -20,8 +20,8 @@ export function createPost(renderer) {
   const mRays = mat({ t: { value: bright.texture }, s: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 s;
     void main(){ vec2 d = (s - v) / 18. * .8; vec2 p = v + d * fract(sin(dot(gl_FragCoord.xy, vec2(12.9, 78.2))) * 43758.5); vec3 c = vec3(0.); float k = 1.;
       for (int i = 0; i < 18; i++) { c += min(texture2D(t, p).rgb, vec3(1.6)) * k; k *= .93; p += d; } gl_FragColor = vec4(c / 18., 1.); }`);
-  const u = { t: { value: main.texture }, tB: { value: a.texture }, tR: { value: rays.texture }, kB: { value: 0 }, kR: { value: 0 }, kS: { value: 0 } };
-  const mOut = mat(u, `uniform sampler2D t, tB, tR; uniform float kB, kR, kS;
+  const u = { t: { value: main.texture }, tB: { value: a.texture }, tR: { value: rays.texture }, kB: { value: 0 }, kR: { value: 0 }, kS: { value: 0 }, uLo: { value: env.lo }, uHi: { value: env.hi }, uSunC: { value: null } };
+  const mOut = mat(u, `uniform sampler2D t, tB, tR; uniform float kB, kR, kS; uniform vec3 uLo, uHi;
     void main(){
       vec3 c = texture2D(t, v).rgb;
       if (kB > 0.) c += texture2D(tB, v).rgb * kB;
@@ -29,7 +29,7 @@ export function createPost(renderer) {
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       vec3 g = gl_FragColor.rgb; float l = dot(g, vec3(.2126, .7152, .0722));
-      vec3 w = g * mix(vec3(.93, .96, 1.1), vec3(1.13, 1., .8), smoothstep(.02, .55, l));
+      vec3 w = g * mix(uLo, uHi, smoothstep(.02, .55, l));
       w = mix(vec3(dot(w, vec3(.2126, .7152, .0722))), w, 1.12);
       w *= 1. - .34 * dot(v - .5, v - .5) * 2.;
       gl_FragColor.rgb = mix(g, max(w, 0.), kS);
@@ -53,7 +53,7 @@ export function createPost(renderer) {
       const info = { ...renderer.info.render };
       p.copy(SUN).multiplyScalar(400).add(camera.position); camera.getWorldDirection(f);
       const facing = f.dot(SUN); p.project(camera);
-      const kR = fx.rays && facing > 0.3 ? 1.5 * Math.min(1, (facing - 0.3) * 2.2) : 0;
+      const kR = fx.rays && facing > 0.3 && env.rays > 0.03 ? 1.4 * env.rays * Math.min(1, (facing - 0.3) * 2.2) : 0;
       if (fx.bloom || kR) pass(mBright, bright);
       if (fx.bloom) {
         const w = a.width, h = a.height;

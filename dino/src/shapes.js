@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { seeded } from './util.js';
+import { seeded } from './math.js';
 
 /** Colorea por vértice: `f(x, y, z)` devuelve el brillo (1 = tal cual la textura). */
 export function paint(geo, f = () => 1, tint = [1, 1, 1]) {
@@ -57,12 +57,100 @@ export function pine() {
     for (let i = 0; i < 6; i++) list.push(card(L * (0.85 + r() * 0.3), L * 1.05, 0.35, L * 0.4, 2, y + r() * 0.6, (i / 6) * 6.283 + l * 0.9 + r() * 0.3, 0.05, 0.75 + 0.35 * t));
   }
   for (let i = 0; i < 3; i++) list.push(card(0.7, 1.1, 2.3, 0, 1, 10, i * 2.1, 0, 1.1));
-  return [['bark', paint(trunk(0.42, 0.1, 11.4, 0), (x, y) => 0.55 + 0.05 * y)], ['pine', mergeGeometries(list)]];
+  return [['trunk', paint(trunk(0.42, 0.1, 11.4, 0), (x, y) => 0.55 + 0.05 * y)], ['pine', mergeGeometries(list)]];
 }
-export function palm() {
+export function palm(lod) {
+  if (lod) return [['trunk', far(0.34, 0.2, 9.4, [1, 0.95, 0.88])], ['palm', mergeGeometries(Array.from({ length: 8 }, (_, i) => card(4.4, 2.3, i % 2 ? 2 : 0.9, i % 2 ? 2.8 : 3.2, 2, 9.1, i * 0.785, 0.05, 0.9)))]];
   const list = [], r = seeded(7, 2), B = 1.1;
   for (let i = 0; i < 12; i++) { const hi = i % 2; list.push(card(4 + r() * 0.8, 1.9, hi ? 2.2 : 0.9, hi ? 2.9 : 3.3, 3, 9.1, (i / 12) * 6.283 + r() * 0.2, 0.05, hi ? 1.05 : 0.8).translate(B, 0, 0)); }
-  return [['bark', paint(trunk(0.38, 0.2, 9.5, B, 7), (x, y) => 0.8 + 0.12 * Math.sin(y * 11), [1, 0.95, 0.88])], ['palm', mergeGeometries(list)]];
+  return [['trunk', paint(trunk(0.38, 0.2, 9.5, B, 7), (x, y) => 0.8 + 0.12 * Math.sin(y * 11), [1, 0.95, 0.88])], ['palm', mergeGeometries(list)]];
+}
+/* ---------- Selva ---------- */
+const box = (geo) => { // recorta la textura de copa por su centro, donde es opaca
+  const p = geo.attributes.position, u = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { u[i * 2] = 0.5 + 0.17 * Math.sin(p.getX(i) * 1.3 + p.getY(i)); u[i * 2 + 1] = 0.5 + 0.17 * Math.sin(p.getZ(i) * 1.3 - p.getY(i)); }
+  geo.setAttribute('uv', new THREE.BufferAttribute(u, 2)); return geo;
+};
+/** Copa: un volumen oscuro por dentro y ramilletes de hojas por fuera. */
+function crown(out, [x, y, z], R, H, n, size, r, shade = 1) {
+  const inner = box(new THREE.OctahedronGeometry(1, 1).scale(R * 0.8, H * 0.72, R * 0.8).translate(x, y, z));
+  out.push(paint(inner, (a, b) => shade * (0.3 + 0.3 * Math.max(0, (b - y) / H))));
+  const N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const v = 1 - (1.65 * (i + 0.5)) / n, a = i * 2.4 + r(), h = Math.sqrt(1 - v * v), s = size * (0.85 + r() * 0.35);
+    N.set(Math.cos(a) * h, v, Math.sin(a) * h);
+    const cx = x + N.x * R * 0.85, cy = y + N.y * H * 0.85, cz = z + N.z * R * 0.85, roll = r() * 6.283;
+    const F = N.clone(); F.y += 0.5; F.normalize();
+    A.set(Math.cos(roll), 0.2, Math.sin(roll)).cross(F).normalize(); B.crossVectors(F, A);
+    const P = [], C = [], nn = [], c = shade * (0.62 + 0.42 * v + r() * 0.12);
+    for (const [q, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+      P.push(cx + (A.x * q + B.x * w) * s, cy + (A.y * q + B.y * w) * s, cz + (A.z * q + B.z * w) * s); C.push(c, c, c); nn.push(N.x, Math.abs(N.y) * 0.6 + 0.35, N.z);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    out.push(g);
+  }
+}
+/** Liana colgando: dos tiras cruzadas. */
+function vines(out, x, y, z, len, w) {
+  for (const a of [0, 1.6]) {
+    const g = new THREE.PlaneGeometry(w, len).translate(0, y - len / 2, 0).rotateY(a + x).translate(x, 0, z).toNonIndexed();
+    g.attributes.normal.array.fill(0.5); out.push(paint(g, () => 0.8));
+  }
+}
+const limb = (a, b, r0, r1) => {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length();
+  return new THREE.CylinderGeometry(r1, r0, l, 5, 1, true).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...a).toNonIndexed();
+};
+const stem = (r0, r1, h, bend, tint) => paint(trunk(r0, r1, h, bend, 4), (x, y) => 0.55 + 0.03 * y, tint);
+const far = (r0, r1, h, tint) => paint(new THREE.CylinderGeometry(r1, r0, h, 4, 1, true).translate(0, h / 2 - 0.3, 0), () => 0.6, tint);
+const MOSS = [0.82, 0.92, 0.66], PALE = [1.25, 1.2, 1.05];
+/** Árbol de dosel: tronco recto, copa a partir de 10 m y lianas. */
+export function jungle(lod) {
+  const r = seeded(9, 4), leaves = [];
+  if (lod) { crown(leaves, [0.3, 13.6, 0], 5, 3.4, 9, 3, r, 0.95); return [['trunk', far(0.6, 0.3, 12.5, MOSS)], ['crown', mergeGeometries(leaves)]]; }
+  crown(leaves, [0.4, 15, 0.2], 3.9, 2.4, 11, 2.1, r, 1.05); crown(leaves, [3, 12.8, 1.2], 3, 1.9, 9, 1.8, r, 0.92); crown(leaves, [-2.5, 12.6, -1.6], 3.2, 1.9, 9, 1.9, r, 0.9); crown(leaves, [-0.4, 12.9, 3], 2.6, 1.7, 7, 1.7, r, 0.88);
+  const hang = []; vines(hang, 2.6, 11.8, 0.6, 7, 1.7); vines(hang, -2.2, 11.6, -1.4, 5.5, 1.5);
+  const wood = [stem(0.55, 0.26, 13.4, 0.5, MOSS), ...[[3, 12.6, 1.2], [-2.5, 12.4, -1.6], [-0.4, 12.6, 2.8]].map((e) => paint(limb([0.25, 9.3, 0], e, 0.2, 0.08), () => 0.75, MOSS))];
+  return [['trunk', mergeGeometries(wood.map(flat))], ['crown', mergeGeometries(leaves)], ['vine', mergeGeometries(hang)]];
+}
+const flat = (g) => (g.index ? g.toNonIndexed() : g);
+/** Ceiba gigante: raíces en tabla y copa de sombrilla por encima de todas las demás. */
+export function kapok(lod) {
+  const r = seeded(21, 8), leaves = [];
+  if (lod) { crown(leaves, [0, 24.5, 0], 10.5, 3.6, 13, 5.2, r, 1); return [['trunk', far(1.7, 0.75, 24, PALE)], ['crown', mergeGeometries(leaves)]]; }
+  crown(leaves, [0, 26.2, 0], 5.8, 2.6, 12, 2.9, r, 1.1);
+  const wood = [paint(trunk(1.25, 0.62, 25, 0, 5), (x, y) => 0.62 + 0.012 * y, PALE)], hang = [];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 1.2566 + 0.4, c = Math.cos(a), s = Math.sin(a), y = 23.2 + (i % 2) * 1.2;
+    crown(leaves, [c * 7, y, s * 7], 4.6, 2.1, 10, 2.6, r, 0.95);
+    wood.push(paint(limb([0, 18.5, 0], [c * 6.4, y - 0.4, s * 6.4], 0.45, 0.16), () => 0.85, PALE));
+    vines(hang, c * 5.6, y - 1, s * 5.6, 9 + (i % 3) * 3, 2);
+  }
+  for (let i = 0; i < 6; i++) { // raíces
+    const a = i * 1.047, g = new THREE.BufferGeometry(), w = 0.22;
+    const T = [0.5, 5.2, 0], O = [3.5, -0.5, 0], L = [0.5, -0.5, -w * 2], Rr = [0.5, -0.5, w * 2];
+    g.setAttribute('position', new THREE.Float32BufferAttribute([...T, ...O, ...L, ...T, ...Rr, ...O], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2.2, 1.3, 0, 0, 0, 0, 2.2, 0, 0, 1.3, 0], 2));
+    g.rotateY(a); g.computeVertexNormals(); wood.push(paint(g, (x, y) => 0.55 + 0.07 * y, PALE));
+  }
+  return [['trunk', mergeGeometries(wood.map(flat))], ['crown', mergeGeometries(leaves)], ['vine', mergeGeometries(hang)]];
+}
+/** Platanera o heliconia: hojas enormes a ras de suelo. */
+export function banana() {
+  const r = seeded(6, 6), list = [];
+  for (let i = 0; i < 8; i++) { const hi = i % 2; list.push(card(2.5 + r() * 0.7, 1, hi ? 3.3 : 2.1, hi ? 2 : 1.9, 3, 0.15, i * 0.785 + r() * 0.35, 0.05, hi ? 1.15 : 0.85)); }
+  return [['banana', mergeGeometries(list)]];
+}
+/** Nenúfares gigantes del Amazonas, a flote. */
+export function lily() {
+  const list = [], pad = (x, z, R) => {
+    const top = new THREE.CircleGeometry(R, 12).rotateX(-Math.PI / 2).translate(x, 0.04, z), rim = new THREE.CylinderGeometry(R * 1.05, R, 0.16, 12, 1, true).translate(x, 0.1, z);
+    list.push(paint(top, () => 1, [0.13, 0.25, 0.06]), paint(rim, () => 1, [0.2, 0.17, 0.07]));
+  };
+  pad(0, 0, 1.15); pad(2.1, 0.8, 0.85); pad(0.5, 2.1, 0.95); pad(-1.7, 1.2, 0.7);
+  list.push(paint(new THREE.ConeGeometry(0.3, 0.4, 7, 1, true).rotateX(Math.PI).translate(1.1, 0.3, -0.9), () => 1, [0.85, 0.45, 0.55]));
+  return [['plain', mergeGeometries(list)]];
 }
 export function rock() {
   const g = new THREE.IcosahedronGeometry(1.5, 3), p = g.attributes.position;
@@ -108,11 +196,11 @@ export function egg() {
   for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i));
   return [['plain', mergeGeometries(list)], ['bark', paint(nest, () => 0.85, [1, 0.85, 0.6])]];
 }
-/** Mata de hierba: cinco briznas; la posición la pone la tarjeta gráfica. */
+/** Mata de hierba: siete briznas finas; la posición la pone la tarjeta gráfica. */
 export function grassField(count, area) {
   const g = new THREE.InstancedBufferGeometry(), P = [], C = [], r = seeded(11, 4);
-  for (let b = 0; b < 5; b++) {
-    const a = r() * 6.283, x = (r() - 0.5) * 0.55, z = (r() - 0.5) * 0.55, h = 0.45 + r() * 0.4, w = 0.05, lx = (r() - 0.5) * 0.35, lz = (r() - 0.5) * 0.35;
+  for (let b = 0; b < 7; b++) {
+    const a = r() * 6.283, x = (r() - 0.5) * 0.7, z = (r() - 0.5) * 0.7, h = 0.42 + r() * 0.42, w = 0.026 + r() * 0.012, lx = (r() - 0.5) * 0.35, lz = (r() - 0.5) * 0.35;
     P.push(x - Math.cos(a) * w, 0, z - Math.sin(a) * w, x + Math.cos(a) * w, 0, z + Math.sin(a) * w, x + lx, h, z + lz);
     C.push(0.045, 0.075, 0.018, 0.045, 0.075, 0.018, 0.23, 0.31, 0.08);
   }
@@ -122,4 +210,92 @@ export function grassField(count, area) {
   for (let i = 0; i < count; i++) o.set([r() * area, r() * area, r() * 6.283, r()], i * 4);
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
   return g;
+}
+
+/* ---------- Otras zonas del mundo ---------- */
+const merged = (list) => mergeGeometries(list.map(flat));
+const BARK = [1, 0.95, 0.85], DRY = [1.15, 1.02, 0.86], BURNT = [0.55, 0.5, 0.48];
+/** Roble: copa redonda y ancha. */
+export function oak(lod) {
+  const r = seeded(31, 4), leaves = [];
+  if (lod) { crown(leaves, [0, 7.8, 0], 4.6, 3.4, 9, 2.9, r, 1); return [['trunk', far(0.6, 0.35, 6.5, BARK)], ['crown', mergeGeometries(leaves)]]; }
+  crown(leaves, [0, 9, 0], 3.7, 2.5, 11, 2.1, r, 1.08); crown(leaves, [2.7, 7, 1], 2.7, 1.9, 8, 1.8, r, 0.95); crown(leaves, [-2.5, 7.2, -1.4], 2.8, 1.9, 8, 1.8, r, 0.95); crown(leaves, [0.2, 6.9, -2.9], 2.5, 1.8, 7, 1.7, r, 0.9);
+  return [['trunk', merged([stem(0.66, 0.36, 7, 0.2, BARK), ...[[2.5, 6.9, 1], [-2.4, 7, -1.3], [0.2, 6.8, -2.6]].map((e) => paint(limb([0.05, 4, 0], e, 0.26, 0.1), () => 0.8, BARK))])], ['crown', mergeGeometries(leaves)]];
+}
+/** Acacia: sombrilla plana de la sabana. */
+export function acacia(lod) {
+  const r = seeded(14, 7), leaves = [];
+  if (lod) { crown(leaves, [0, 7, 0], 4.8, 0.9, 9, 2.4, r, 1); return [['trunk', far(0.32, 0.2, 6.6, DRY)], ['crown', mergeGeometries(leaves)]]; }
+  const tips = [[2.7, 7, 0.4], [-1.9, 7.5, 1.7], [0.5, 6.9, -2.6], [0.4, 7.9, 0.2]];
+  for (const p of tips) crown(leaves, p, 2.7, 0.62, 9, 1.55, r, 1.02);
+  return [['trunk', merged([stem(0.38, 0.22, 4, 0.5, DRY), ...tips.map((e) => paint(limb([0.42, 3.3, 0], [e[0], e[1] - 0.2, e[2]], 0.19, 0.07), () => 0.8, DRY))])], ['crown', mergeGeometries(leaves)]];
+}
+/** Baobab: tronco barrigudo y ramas cortas. */
+export function baobab(lod) {
+  const r = seeded(17, 3), leaves = [], tips = Array.from({ length: 7 }, (_, i) => { const a = i * 0.9 + 0.3; return [Math.cos(a) * 4.6, 13 + (i % 3) * 1.3, Math.sin(a) * 4.6]; });
+  if (lod) { crown(leaves, [0, 14, 0], 6, 2, 10, 2.8, r, 0.95); return [['trunk', far(2.9, 1.5, 12, DRY)], ['crown', mergeGeometries(leaves)]]; }
+  const body = new THREE.CylinderGeometry(1, 1, 12, 14, 7, true).translate(0, 5.6, 0), p = body.attributes.position, u = body.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = y / 11.6, k = (3 - 1.5 * t * t + 0.35 * Math.sin(t * 5)) * (1 + 0.05 * Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 7)); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); u.setXY(i, u.getX(i) * 6, y / 2.4); }
+  body.computeVertexNormals();
+  for (const e of tips) crown(leaves, e, 1.9, 0.9, 6, 1.35, r, 0.95);
+  return [['trunk', merged([paint(body, (x, y) => 0.62 + 0.03 * y, DRY), ...tips.map((e) => paint(limb([e[0] * 0.24, 10.6, e[2] * 0.24], e, 0.75, 0.16), () => 0.85, DRY))])], ['crown', mergeGeometries(leaves)]];
+}
+/** Mangle: se sostiene sobre raíces zancudas. */
+export function mangrove(lod) {
+  const r = seeded(8, 21), leaves = [];
+  if (lod) { crown(leaves, [0, 7.6, 0], 3.9, 2.4, 8, 2.6, r, 0.85); return [['trunk', far(0.9, 0.25, 7, MOSS)], ['crown', mergeGeometries(leaves)]]; }
+  crown(leaves, [0.3, 8.6, 0], 3.1, 1.8, 9, 1.9, r, 0.95); crown(leaves, [1.9, 7, 1.5], 2.2, 1.4, 7, 1.6, r, 0.85); crown(leaves, [-1.8, 7.2, -1.2], 2.4, 1.4, 7, 1.6, r, 0.85);
+  const wood = [paint(limb([0, 2.2, 0], [0.3, 8.4, 0], 0.34, 0.16), () => 0.75, MOSS), paint(limb([0.1, 4.6, 0], [1.8, 6.9, 1.4], 0.16, 0.07), () => 0.75, MOSS), paint(limb([0.1, 5, 0], [-1.7, 7, -1.1], 0.16, 0.07), () => 0.75, MOSS)], hang = [];
+  for (let i = 0; i < 8; i++) { const a = i * 0.785 + r() * 0.4, c = Math.cos(a), s = Math.sin(a), R = 1.4 + r() * 0.7, h = 2.2 + r() * 0.7; wood.push(paint(limb([0, h, 0], [c * R * 0.6, h * 0.72, s * R * 0.6], 0.13, 0.11), () => 0.65, MOSS), paint(limb([c * R * 0.6, h * 0.72, s * R * 0.6], [c * R, -2.2, s * R], 0.11, 0.09), () => 0.5, MOSS)); }
+  vines(hang, 1.6, 7, 1.2, 3.6, 1.2); vines(hang, -1.6, 7, -1, 3, 1.2);
+  return [['trunk', merged(wood)], ['crown', mergeGeometries(leaves)], ['vine', mergeGeometries(hang)]];
+}
+/** Árbol muerto. */
+export function dead(lod) {
+  if (lod) return [['trunk', far(0.36, 0.08, 7.5, BURNT)]];
+  const r = seeded(4, 40), wood = [stem(0.42, 0.13, 7.4, 0.5, BURNT)];
+  for (let i = 0; i < 7; i++) { const a = i * 2.2, y = 2.8 + i * 0.62, L = 2.3 - i * 0.2, b = 0.5 * (y / 7.4) ** 2, e = [b + Math.cos(a) * L, y + 1 + r() * 0.6, Math.sin(a) * L]; wood.push(paint(limb([b, y, 0], e, 0.13, 0.05), () => 0.8, BURNT), paint(limb(e, [e[0] + Math.cos(a + 0.8) * 0.8, e[1] + 0.8, e[2] + Math.sin(a + 0.8) * 0.8], 0.05, 0.02), () => 0.8, BURNT)); }
+  return [['trunk', merged(wood)]];
+}
+/** Cactus saguaro. */
+export function cactus() {
+  const arm = (x, z, y0, y1, R) => { const g = new THREE.CylinderGeometry(R, R * 1.05, y1 - y0, 10, 1).translate(x, (y0 + y1) / 2, z), top = new THREE.SphereGeometry(R, 10, 4, 0, 6.283, 0, 1.57).translate(x, y1, z), f = (X, Y, Z) => (Math.round((Math.atan2(Z - z, X - x) / 6.283) * 10) % 2 ? 1.15 : 0.7); return [paint(g, f, [0.11, 0.2, 0.075]), paint(top, f, [0.14, 0.24, 0.09])]; };
+  const elbow = (x, z, y, s) => paint(limb([0, y - 0.2, 0], [x, y, z], 0.21, 0.23), () => 0.9, [0.11, 0.2, 0.075]);
+  return [['plain', merged([...arm(0, 0, -0.4, 4.6, 0.36), elbow(0.95, 0.1, 1.9), ...arm(0.95, 0.1, 1.85, 3.5, 0.24), elbow(-0.85, -0.2, 2.5), ...arm(-0.85, -0.2, 2.45, 3.8, 0.22), paint(new THREE.IcosahedronGeometry(0.13, 0).translate(0, 4.98, 0), () => 1, [0.8, 0.12, 0.3])])]];
+}
+/** Costillar y calavera de un gigante. */
+export function bones() {
+  const B = [0.72, 0.64, 0.48], list = [];
+  for (let i = 0; i < 6; i++) { const R = 1.5 - Math.abs(i - 2) * 0.17; for (const s of [0, Math.PI]) list.push(paint(new THREE.TorusGeometry(R, 0.085, 5, 8, 1.35).rotateZ(1.57 - 0.1).rotateY(s).translate(0, 0.55, i * 0.72 - 1.9), (x, y) => 0.6 + 0.2 * y, B)); }
+  list.push(paint(new THREE.CylinderGeometry(0.13, 0.1, 6, 6).rotateX(1.57).translate(0, 2, -0.4), () => 0.9, B), paint(new THREE.IcosahedronGeometry(0.62, 1).scale(0.8, 0.75, 1.3).translate(0, 0.55, 3), () => 0.95, B), paint(new THREE.BoxGeometry(0.62, 0.3, 1).translate(0, 0.35, 3.7), () => 0.85, B));
+  for (const s of [-1, 1]) list.push(paint(new THREE.IcosahedronGeometry(0.17, 0).translate(s * 0.36, 0.75, 3.45), () => 0.06, B));
+  return [['plain', merged(list)]];
+}
+/** Termitero de tierra roja. */
+export function termite() {
+  const list = [[0, 0, 3.4, 0.9], [0.8, 0.3, 2, 0.6], [-0.6, 0.5, 2.4, 0.6], [0.1, -0.8, 1.7, 0.6]].map(([x, z, h, R]) => { const g = new THREE.CylinderGeometry(0.14, R, h, 8, 4).translate(x, h / 2 - 0.2, z), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + 0.09 * Math.sin(p.getY(i) * 6 + i), p.getY(i), p.getZ(i) + 0.09 * Math.cos(p.getY(i) * 5 + i * 2)); return boxUV(g, 1.6); });
+  const g = mergeGeometries(list); g.computeVertexNormals(); return [['rock', paint(g, (x, y) => 0.6 + 0.15 * y, [2.1, 1.05, 0.55])]];
+}
+/** Cristales en punta. `c` = color. */
+export function crystal(c = [0.12, 0.5, 0.62]) {
+  const r = seeded(2, 12), list = [];
+  for (let i = 0; i < 7; i++) { const h = i ? 0.9 + r() * 1.3 : 2.7, R = h * 0.17, a = i * 1.05, t = i ? 0.45 + r() * 0.25 : 0.08; list.push(mergeGeometries([new THREE.CylinderGeometry(R, R * 0.8, h, 6, 1).translate(0, h / 2, 0).toNonIndexed(), new THREE.ConeGeometry(R, R * 1.7, 6, 1).translate(0, h + R * 0.85, 0).toNonIndexed()]).rotateZ(-t).rotateY(-a).translate(Math.cos(a) * (i ? 0.35 : 0), -0.15, Math.sin(a) * (i ? 0.35 : 0))); }
+  const g = mergeGeometries(list); g.computeVertexNormals(); return [['crystal', paint(g, (x, y) => 0.5 + 0.35 * y, c)]];
+}
+export const ember = () => crystal([0.75, 0.14, 0.03]);
+/** Juncos de la orilla. */
+export function reed() {
+  const r = seeded(5, 5), list = [];
+  for (let i = 0; i < 12; i++) list.push(card(0.35 + r() * 0.5, 0.16, 2 + r() * 0.9, 0.3, 2, 0, i * 2.4, 0.05 + r() * 0.4, 1.15));
+  return [['banana', mergeGeometries(list)]];
+}
+/** Setas rojas. */
+export function mushroom() {
+  return [['plain', merged([[0, 0, 0.75, 0.42], [0.55, 0.2, 0.45, 0.27], [-0.3, 0.5, 0.35, 0.22]].flatMap(([x, z, h, R]) => [paint(new THREE.CylinderGeometry(R * 0.25, R * 0.36, h, 7).translate(x, h / 2, z), () => 1, [0.75, 0.68, 0.55]), paint(new THREE.SphereGeometry(R, 10, 5, 0, 6.283, 0, 1.6).scale(1, 0.72, 1).translate(x, h - 0.04, z), (X, Y, Z) => (Math.sin(X * 17 + 1) * Math.sin(Z * 17) > 0.55 ? 3.2 : 1), [0.5, 0.05, 0.03])]))]];
+}
+/** Estrella de mar y caracola. */
+export function shell() {
+  const list = []; for (let i = 0; i < 5; i++) { const a = i * 1.2566; list.push(paint(new THREE.ConeGeometry(0.13, 0.55, 4).rotateZ(-1.57).translate(0.27, 0.06, 0).rotateY(a), () => 1, [0.85, 0.3, 0.12])); }
+  for (let i = 0; i < 6; i++) list.push(paint(new THREE.SphereGeometry(0.24 - i * 0.035, 7, 5).translate(1.1 + i * 0.13, 0.16, 0.5 + i * 0.05), () => 1 - i * 0.06, [0.9, 0.72, 0.6]));
+  return [['plain', merged(list)]];
 }

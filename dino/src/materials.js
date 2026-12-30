@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { TERRAIN_GLSL } from './util.js';
+import { MAP, TERRAIN_GLSL } from './terrain.js';
+import { SKY, SKY_GLSL } from './env.js';
 import grass from '../textures/grass.webp?inline';
 import grassN from '../textures/grass_n.webp?inline';
 import dirt from '../textures/dirt.webp?inline';
@@ -15,8 +16,11 @@ import puff from '../textures/puff.webp?inline';
 import pine from '../textures/pine.webp?inline';
 import palm from '../textures/palm.webp?inline';
 import fern from '../textures/fern.webp?inline';
+import crown from '../textures/crown.webp?inline';
+import banana from '../textures/banana.webp?inline';
+import vine from '../textures/vine.webp?inline';
 
-const COLOR = { grass, dirt, rock, bark, wood, puff, pine, palm, fern };
+const COLOR = { grass, dirt, rock, bark, wood, puff, pine, palm, fern, crown, banana, vine };
 const DATA = { grassN, rockN, barkN, woodN, skin, clouds };
 export const tex = {};
 
@@ -25,7 +29,7 @@ export async function loadTextures() {
   const one = async (k, uri, space) => {
     const t = await l.loadAsync(uri);
     t.colorSpace = space;
-    t.wrapS = t.wrapT = ['pine', 'palm', 'fern', 'puff'].includes(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    t.wrapS = t.wrapT = ['pine', 'palm', 'fern', 'puff', 'crown', 'banana', 'vine'].includes(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
     t.anisotropy = 4;
     tex[k] = t;
   };
@@ -35,33 +39,15 @@ export async function loadTextures() {
   ]);
 }
 
-/* ---------- Luz de la tarde, común a cielo, niebla y agua ---------- */
-export const SUN = new THREE.Vector3(0.62, 0.46, 0.78).normalize();
-const vec = (v) => `vec3(${v.x.toFixed(5)}, ${v.y.toFixed(5)}, ${v.z.toFixed(5)})`;
-export const HAZE = new THREE.Color().setRGB(0.46, 0.56, 0.64);
-export const HAZE_SUN = new THREE.Color().setRGB(1.0, 0.64, 0.34);
-const rgb = (c) => `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`;
-export const SKY_GLSL = /* glsl */ `
-  const vec3 SUN = ${vec(SUN)};
-  vec3 hazeColor(vec3 d) { return mix(${rgb(HAZE)}, ${rgb(HAZE_SUN)}, pow(max(dot(normalize(vec3(d.x, d.y * .5, d.z)), normalize(vec3(SUN.x, SUN.y * .5, SUN.z))), 0.), 5.) * .85); }
-  vec3 skyColor(vec3 d) {
-    float h = max(d.y, 0.);
-    vec3 c = mix(hazeColor(d), vec3(.13, .3, .62), 1. - exp(-h * 3.4));
-    float s = max(dot(d, SUN), 0.);
-    return c + vec3(1., .72, .4) * (pow(s, 24.) * .35 + pow(s, 220.) * 1.1);
-  }`;
-export function hazeAt(dir, out) {
-  const a = new THREE.Vector3(dir.x, dir.y * 0.5, dir.z).normalize(), b = new THREE.Vector3(SUN.x, SUN.y * 0.5, SUN.z).normalize();
-  return out.copy(HAZE).lerp(HAZE_SUN, Math.max(0, a.dot(b)) ** 5 * 0.85);
-}
-// La niebla se vuelve dorada al mirar hacia el sol.
+/* ---------- Niebla: cambia con la hora, el sol y el clima, y se espesa a ras de suelo ---------- */
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vFogDir;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vFogDir = mvPosition.xyz;\n#endif';
 THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; varying vec3 vFogDir;\n ${SKY_GLSL}\n#endif`;
 THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
   float fogD = length(vFogDir);
-  float fogFactor = smoothstep(fogNear, fogFar, fogD); fogFactor = 1. - (1. - fogFactor) * exp(-fogD * .0022);
   vec3 fogW = normalize((vec4(vFogDir, 0.) * viewMatrix).xyz);
+  float fogFactor = 1. - (1. - smoothstep(fogNear, fogFar, fogD)) * exp(-fogD * .0015) * (1. - mistOf(fogW, fogD));
+  fogFactor = farHaze(fogFactor, fogW, fogD);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, hazeColor(fogW), fogFactor);
 #endif`;
 
@@ -71,72 +57,134 @@ export const nearFade = { value: 1 }; // a pie la cámara va más cerca
 export const mats = {};
 const swap = []; // materiales cuyo mapa se quita al apagar "Texturas"
 
-function patch(m, fn, key) { m.onBeforeCompile = fn; m.customProgramCacheKey = () => key; return m; }
-const NEAR_FADE = 'transformed *= smoothstep(4.0 * uNear, 9.0 * uNear, distance(instanceMatrix[3].xz, cameraPosition.xz));';
+function patch(m, fn, key) {
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, SKY, MAP); fn(s); };
+  m.customProgramCacheKey = () => key;
+  return m;
+}
+const NEAR_FADE = 'transformed *= smoothstep(3.0 * uNear, 6.5 * uNear, distance(instanceMatrix[3].xz, cameraPosition.xz));';
+// Los árboles grandes no encogen: se abren a puntitos solo donde tapan al personaje.
+const SEE_THROUGH = `
+      { vec2 sc = gl_FragCoord.xy / uRes - .5; sc.x *= uRes.x / uRes.y;
+        float cut = (1. - smoothstep(.16, .34, length(sc))) * (1. - smoothstep(uCam - 2.6, uCam - 1.2, vViewPosition.z));
+        cut = max(cut, 1. - smoothstep(.9, 1.5, vViewPosition.z));
+        if (cut > .02) { vec2 g = mod(floor(gl_FragCoord.xy), 4.), h = mod(g, 2.), q = floor(g / 2.);
+          float bayer = (mod(h.x * 2. + h.y * 3. , 4.) * 4. + mod(q.x * 2. + q.y * 3., 4.) + .5) / 16.; if (bayer < cut) discard; } }`;
+export const view = { uRes: { value: new THREE.Vector2(800, 400) }, uCam: { value: 14 } };
+const SEE_PARS = 'uniform vec2 uRes; uniform float uCam;\n';
 const FLAT_FACE = THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing \? 1\.0 : - ?1\.0/, '1.0');
+
+/* Nieve y ceniza se posan sobre cualquier cosa según la zona donde está. */
+const DUST_V = 'varying vec3 vDust;\n', DUST_AT = `
+      #ifdef USE_INSTANCING
+        vec4 zone = lookAt((modelMatrix * instanceMatrix[3]).xz);
+        vDust = vec3(zone.g, zone.a * step(.5, zone.a), normalize((modelMatrix * instanceMatrix * vec4(NRM, 0.)).xyz).y);
+      #else
+        vDust = vec3(0.);
+      #endif`;
+const DUST_F = (k) => `
+      { float up = smoothstep(-.1, .75, vDust.z);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .35 + vec3(.012, .011, .011), vDust.y * ${k});
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .8, .88), smoothstep(.15, .7, vDust.x) * up * ${k}); }`;
 
 function solid(opts, key, flat = 0x555555) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0, vertexColors: true, ...opts });
   swap.push({ m, map: m.map, normalMap: m.normalMap, flat });
+  const see = key === 'trunk' || key === 'wood', shrink = !see && key !== 'plain2';
   return patch(m, (s) => {
-    s.uniforms.uNear = nearFade;
-    s.vertexShader = 'uniform float uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n${key === 'wood' ? '' : NEAR_FADE}\n#endif`);
-    if (key === 'wood') s.fragmentShader = 'uniform float uNear;\n' + s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      if (vViewPosition.z < 12.5 * uNear && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.) < 1.) discard;
-      if (vViewPosition.z < 8. * uNear) discard;`);
+    s.uniforms.uNear = nearFade; Object.assign(s.uniforms, view);
+    s.vertexShader = 'uniform float uNear;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader
+      .replace('#include <begin_vertex>', `#include <begin_vertex>${DUST_AT.replace('NRM', 'normal')}\n#ifdef USE_INSTANCING\n${shrink ? NEAR_FADE : ''}\n#endif`);
+    s.fragmentShader = SEE_PARS + DUST_V + s.fragmentShader
+      .replace('#include <map_fragment>', '#include <map_fragment>' + (see ? SEE_THROUGH : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>' + DUST_F('.9'))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor *= 1. - .45 * uWet;');
   }, 'solid-' + key);
 }
-function leaf(map, sway) {
+function leaf(map, sway, big = false, flower = false) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true });
   return patch(m, (s) => {
-    s.uniforms.uTime = time; s.uniforms.uTex = useTex; s.uniforms.uNear = nearFade;
-    s.vertexShader = 'uniform float uTime, uNear;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    s.uniforms.uTime = time; s.uniforms.uTex = useTex; s.uniforms.uNear = nearFade; Object.assign(s.uniforms, view);
+    s.vertexShader = 'uniform float uTime, uNear; varying vec4 vFl;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${DUST_AT.replace('NRM', 'normal')}
       #ifdef USE_INSTANCING
-        vec2 ip = instanceMatrix[3].xz;
+        vec2 ip = (modelMatrix * instanceMatrix[3]).xz;
         float w = length(position.xz) * ${sway.toFixed(3)};
         transformed.y += sin(uTime * 1.7 + ip.x * .3 + position.x) * w;
         transformed.x += sin(uTime * 1.1 + ip.y * .2 + position.y * .4) * w * .8;
-        ${NEAR_FADE}
+        ${big ? 'float tone = fract(sin(dot(floor(ip), vec2(12.99, 78.23))) * 437.5); vColor.rgb *= mix(vec3(.72, .86, .8), vec3(1.25, 1.12, .8), tone);' : NEAR_FADE}
+        vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(1.55, 1.12, .7), zone.b * .75);
+        vFl = vec4(0.);
+        ${flower ? 'if (tone > .93 && zone.b < .4) vFl = vec4(fract(tone * 91.7) > .5 ? vec3(2.6, 1.9, .3) : vec3(2.3, .75, 1.7), .85);' : ''}
+      #else
+        vFl = vec4(0.);
       #endif`);
-    s.fragmentShader = 'uniform float uTex;\n' + s.fragmentShader
+    s.fragmentShader = 'uniform float uTex; varying vec4 vFl;\n' + SEE_PARS + DUST_V + s.fragmentShader
       .replace('#include <normal_fragment_begin>', FLAT_FACE)
-      .replace('#include <map_fragment>', '#include <map_fragment>\n if (uTex < .5) diffuseColor.rgb = vec3(.09, .15, .04) * vColor.rgb;')
+      .replace('#include <map_fragment>', '#include <map_fragment>' + (big ? SEE_THROUGH : '') + '\n if (uTex < .5) diffuseColor.rgb = vec3(.09, .15, .04) * vColor.rgb;\n diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.5, .9, .2)) * vFl.rgb, vFl.a);')
+      .replace('#include <color_fragment>', '#include <color_fragment>' + DUST_F('.85'))
       .replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, .95, .45) * pow(max(dot(vd, ${vec(SUN)}), 0.), 4.) * .9;`);
-  }, 'leaf-' + sway);
+        totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 4.) * .8;`);
+  }, 'leaf-' + sway + big + flower);
 }
 
 export function createMaterials() {
   const n = (v) => new THREE.Vector2(v, v);
   mats.rock = solid({ map: tex.rock, normalMap: tex.rockN, normalScale: n(1.2), roughness: 0.9 }, 'rock');
   mats.bark = solid({ map: tex.bark, normalMap: tex.barkN, normalScale: n(1.3) }, 'bark', 0x8a6f4a);
+  mats.trunk = solid({ map: tex.bark, normalMap: tex.barkN, normalScale: n(1.3) }, 'trunk', 0x8a6f4a);
   mats.post = solid({ map: tex.bark, normalMap: tex.barkN, normalScale: n(1.3) }, 'wood', 0x8a6f4a);
   mats.wood = solid({ map: tex.wood, normalMap: tex.woodN, normalScale: n(1), roughness: 0.85 }, 'wood', 0x6e4c30);
   mats.stone = solid({ map: tex.rock, normalMap: tex.rockN, normalScale: n(1.2) }, 'wood');
   mats.plain = solid({ roughness: 0.6 }, 'plain');
+  mats.solid = solid({ roughness: 0.75 }, 'plain2'); // color liso que no encoge de cerca
   mats.leather = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, side: THREE.DoubleSide, normalMap: tex.barkN, normalScale: n(0.35) });
-  mats.pine = leaf(tex.pine, 0.02);
+  mats.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
+  mats.crystal = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0.1, transparent: false }), (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (.55 + 1.1 * pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.));');
+  }, 'crystal');
+  mats.pine = leaf(tex.pine, 0.02, true);
   mats.palm = leaf(tex.palm, 0.045);
   mats.fern = leaf(tex.fern, 0.05);
+  mats.crown = leaf(tex.crown, 0.012, true, true);
+  mats.vine = leaf(tex.vine, 0.03, true);
+  mats.banana = leaf(tex.banana, 0.04);
 
-  /* Suelo: mezcla de hierba y tierra según el terreno. */
+  /* Suelo: hierba, tierra, arena, nieve, ceniza y roca según la zona y la pendiente. */
   mats.offset = { value: new THREE.Vector2() };
-  mats.ground = patch(new THREE.MeshStandardMaterial({ roughness: 0.97, vertexColors: true }), (s) => {
-    Object.assign(s.uniforms, { uOff: mats.offset, tG: { value: tex.grass }, tD: { value: tex.dirt }, tN: { value: tex.grassN }, uTex: useTex });
-    s.vertexShader = 'uniform vec2 uOff; varying vec2 vW;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = position.xz + uOff;');
-    s.fragmentShader = 'uniform sampler2D tG, tD, tN; uniform float uTex; varying vec2 vW;\n' + s.fragmentShader
+  mats.ground = patch(new THREE.MeshStandardMaterial({ roughness: 0.97 }), (s) => {
+    Object.assign(s.uniforms, { uOff: mats.offset, tG: { value: tex.grass }, tD: { value: tex.dirt }, tN: { value: tex.grassN }, tR: { value: tex.rock }, uTex: useTex });
+    s.vertexShader = 'uniform highp vec2 uOff; varying highp vec3 vW; varying vec3 vN;\n' + TERRAIN_GLSL + '\n' + s.vertexShader
+      .replace('#include <beginnormal_vertex>', `highp vec2 gp = position.xz + uOff;
+        vec3 objectNormal = normalize(vec3(groundY(gp - vec2(4., 0.)) - groundY(gp + vec2(4., 0.)), 8., groundY(gp - vec2(0., 4.)) - groundY(gp + vec2(0., 4.)))); vN = objectNormal;`)
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, groundY(position.xz + uOff), position.z);\n vW = vec3(position.x + uOff.x, transformed.y, position.z + uOff.y);');
+    s.fragmentShader = 'uniform sampler2D tG, tD, tN, tR; uniform float uTex; varying highp vec3 vW; varying vec3 vN; float gWet, gRock;\n' + TERRAIN_GLSL + '\n' + s.fragmentShader
       .replace('#include <color_fragment>', `
-        vec3 g = texture2D(tG, vW / 4.).rgb * .55 + texture2D(tG, vW / 16.).rgb * .55;
-        g *= vec3(.62, .74, .42);
-        vec3 dd = texture2D(tD, vW / 4.).rgb * mix(vec3(1.), texture2D(tG, vW / 8.).ggg * 2.2, .35) * vec3(.95, .82, .66);
-        float edge = smoothstep(.3, .7, vColor.r + (texture2D(tG, vW / 8.).r - .3) * .9);
-        diffuseColor.rgb = mix(mix(vec3(.13, .17, .05), g, uTex), mix(vec3(.36, .27, .16), dd, uTex), edge) * vColor.g;
-        diffuseColor.rgb *= mix(1., .5, vColor.b);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .45, vColor.b);')
+        vec4 L = lookAt(vW.xz);
+        vec3 g8 = texture2D(tG, vW.xz / 8.).rgb, wn0 = normalize(vN); float nz = g8.r - .3;
+        vec3 g = (texture2D(tG, vW.xz / 4.).rgb + texture2D(tG, vW.xz / 16.).rgb) * .55 * mix(vec3(.62, .74, .42), vec3(1.5, 1.02, .46), L.b);
+        vec3 dd = texture2D(tD, vW.xz / 4.).rgb;
+        vec3 soil = dd * mix(vec3(1.), g8.ggg * 2.2, .35) * vec3(.95, .82, .66);
+        float rip = sin(vW.x * 1.7 + vW.z * 2.6 + sin(vW.x * .31) * 2.4 + sin(vW.z * .23) * 1.9) * .5 + .5;
+        soil = mix(soil, vec3(.72, .53, .33) * (.62 + 1.15 * dd.g) * (.9 + .12 * rip), smoothstep(.35, .85, L.b));
+        g = mix(vec3(.13, .17, .05), g, uTex); soil = mix(vec3(.36, .27, .16), soil, uTex);
+        float ash = smoothstep(.5, .85, L.a + nz * .4), mud = L.a * (1. - ash);
+        g *= mix(vec3(1.), vec3(.62, .6, .5), mud); soil *= mix(vec3(1.), vec3(.5, .44, .38), mud * 1.6);
+        vec3 col = mix(g, soil, smoothstep(.3, .7, L.r + nz * .9));
+        col = mix(col, vec3(.085, .078, .078) * (.55 + 2.2 * dd.g), ash);
+        /* En las cuestas asoma la roca. */
+        gRock = smoothstep(.8, .66, wn0.y + nz * .3) * (1. - .75 * smoothstep(.4, .8, L.b) * step(vW.y, 14.));
+        vec3 bw = pow(abs(wn0), vec3(3.)); bw /= bw.x + bw.y + bw.z;
+        vec3 rk = (texture2D(tR, vW.zy / 6.).rgb * bw.x + texture2D(tR, vW.xz / 6.).rgb * bw.y + texture2D(tR, vW.xy / 6.).rgb * bw.z) * mix(vec3(1.1, 1.06, 1.), vec3(1.9, 1.3, .85), smoothstep(.4, .9, L.b));
+        col = mix(col, rk * mix(1., .5, ash), gRock);
+        float snow = smoothstep(.28, .62, L.g + nz * .7) * smoothstep(.55, .78, wn0.y + nz * .2);
+        col = mix(col, vec3(.72, .78, .87) * (.86 + .5 * g8.g), snow);
+        gWet = max(clamp((-.15 - vW.y) / .7, 0., 1.), uWet * .8 * (1. - snow) * (1. - smoothstep(.5, 1., L.b)));
+        col *= (.9 + .14 * sin(vW.x * .05 + 2. * sin(vW.z * .031))) * mix(1., .52, gWet);
+        diffuseColor.rgb = col;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .38, gWet * (1. - gRock * .5));')
       .replace('#include <normal_fragment_maps>', `
-        vec3 gn = texture2D(tN, vW / 4.).xyz * 2. - 1.;
-        vec3 wn = normalize((vec4(normal, 0.) * viewMatrix).xyz);
-        wn = normalize(wn + vec3(gn.x, 0., -gn.y) * .75 * uTex);
+        vec3 gn = texture2D(tN, vW.xz / 4.).xyz * 2. - 1.;
+        vec3 wn = normalize(wn0 + vec3(gn.x, 0., -gn.y) * .75 * uTex);
         normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);`);
   }, 'ground');
 
@@ -146,48 +194,57 @@ export function createMaterials() {
     s.uniforms.uTime = time; s.uniforms.uAt = mats.grassAt;
     s.vertexShader = `uniform float uTime; uniform highp vec2 uAt; attribute vec4 aOff;\n ${TERRAIN_GLSL}\n` + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= .75 + .5 * fract(aOff.w * 7.3); vColor.r *= .85 + .6 * fract(aOff.w * 3.1);')
-      .replace('#include <begin_vertex>', `
+      .replace('#include <color_vertex>', `#include <color_vertex>
         const highp float R = ${GRASS_R.toFixed(1)};
-        highp vec2 b = aOff.xy + floor((uAt - aOff.xy) / R + .5) * R;
-        float far = distance(b, uAt);
-        float k = (1. - smoothstep(R * .32, R * .5, far)) * step(dirtAt(b), .45 + aOff.w * .3) * (.55 + aOff.w * .75);
+        highp vec2 gb = aOff.xy + floor((uAt - aOff.xy) / R + .5) * R;
+        vec4 L = lookAt(gb);
+        vColor.rgb *= .75 + .5 * fract(aOff.w * 7.3); vColor.r *= .85 + .6 * fract(aOff.w * 3.1);
+        vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(2.5, 1.45, 1.), L.b * .9);
+        vColor.rgb = mix(vColor.rgb, vec3(.62, .68, .76) * (.4 + position.y), smoothstep(.1, .5, L.g)) * (1. - .6 * L.a);`)
+      .replace('#include <begin_vertex>', `
+        float gy = groundY(gb), far = distance(gb, uAt);
+        float k = (1. - smoothstep(R * .34, R * .5, far)) * step(L.r, .4 + aOff.w * .3) * step(L.g, .15 + aOff.w * .5) * step(L.a, .5 + aOff.w * .35) * step(${'-0.75'}, gy) * (.5 + aOff.w * .7) * (1. + .75 * L.b);
         float c = cos(aOff.z), si = sin(aOff.z);
         vec3 q = vec3(position.x * c - position.z * si, position.y, position.x * si + position.z * c) * k;
         float bend = position.y * position.y;
-        q.x += (sin(uTime * 1.9 + b.x * .22 + b.y * .1) * .5 + .25) * bend * .34 * k;
-        q.z += sin(uTime * 2.6 + b.y * .4) * bend * .1 * k;
-        vec3 transformed = vec3(b.x + q.x, groundY(b) + q.y - .04, b.y + q.z);`);
+        q.x += (sin(uTime * 1.9 + gb.x * .22 + gb.y * .1) * .5 + .25) * bend * .34 * k;
+        q.z += sin(uTime * 2.6 + gb.y * .4) * bend * .1 * k;
+        vec3 transformed = vec3(gb.x + q.x, gy + q.y - .04, gb.y + q.z);`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <normal_fragment_begin>', FLAT_FACE)
       .replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
-        totalEmissiveRadiance += diffuseColor.rgb * vec3(1.1, .95, .4) * pow(max(dot(vd, ${vec(SUN)}), 0.), 3.) * .7;`);
+        totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 3.) * .65;`);
   }, 'grass');
 }
-export const GRASS_R = 84;
+export const GRASS_R = 72;
 
-/** Piel de reptil: escamas con relieve, vientre claro y franjas en el lomo. */
-export function skinMaterial({ tint = [1, 1, 1], scale = 1, size = 1, top = 1, stripe = 0.5, gloss = 0.66, sat = 1 }) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: gloss });
+/** Piel de animal: escamas o pelo con relieve, vientre claro y dibujo en el lomo (franjas, manchas o liso). */
+export function skinMaterial({ tint = [1, 1, 1], scale = 1, size = 1, top = 1, stripe = 0.5, gloss = 0.66, sat = 1, fur = 0, spots = 0, mark = [0.4, 0.4, 0.4], bands = 26 }) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fur ? 0.9 : gloss });
   m.color.setRGB(...tint);
-  const u = { tS: { value: tex.skin }, uTex: useTex, uK: { value: new THREE.Vector4(1 / (scale * size), sat, top, stripe) } };
+  const u = { tS: { value: tex.skin }, uTex: useTex, uK: { value: new THREE.Vector4(1 / (scale * size), sat, top, stripe) }, uF: { value: new THREE.Vector3(fur, spots, bands) }, uMark: { value: new THREE.Vector3(...mark) } };
   return patch(m, (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = 'varying vec3 vO, vON;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vO = position; vON = normal;');
-    s.fragmentShader = `uniform sampler2D tS; uniform float uTex; uniform vec4 uK; varying vec3 vO, vON;
-      vec3 scales(vec3 p, vec3 w) { return texture2D(tS, p.zy).rgb * w.x + texture2D(tS, p.xz).rgb * w.y + texture2D(tS, p.xy).rgb * w.z; }\n` + s.fragmentShader
+    s.fragmentShader = `uniform sampler2D tS; uniform float uTex; uniform vec4 uK; uniform vec3 uF, uMark; varying vec3 vO, vON;
+      vec3 scales(vec3 p, vec3 w) { return texture2D(tS, p.zy).rgb * w.x + texture2D(tS, p.xz).rgb * w.y + texture2D(tS, p.xy).rgb * w.z; }
+      vec3 hash3(vec3 p) { p = fract(p * vec3(.1031, .103, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.xxy + p.yxx) * p.zyx); }
+      /* Rosetas de jaguar: anillos alrededor de puntos repartidos al azar. */
+      float rosette(vec3 p) { vec3 i = floor(p), f = fract(p); float d = 9.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec3 g = vec3(float(x), float(y), float(z)); vec3 r = g + hash3(i + g) * .8 - f; d = min(d, dot(r, r)); } d = sqrt(d); return smoothstep(.2, .27, d) * (1. - smoothstep(.36, .43, d)); }\n` + s.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 bw = pow(abs(normalize(vON)), vec3(4.)); bw /= bw.x + bw.y + bw.z;
-        vec3 sc = scales(vO * uK.x, bw), big = scales(vO * uK.x * .23, bw);
+        vec3 q = vO * uK.x;
+        vec3 sc = scales(mix(q, q * vec3(2.6, 1.2, .5), uF.x), bw), big = scales(q * .23, bw);
         float hy = vO.y / uK.z;
-        float band = smoothstep(.35, .75, sin(vO.z / uK.z * 26. + big.b * 7.) * .5 + .5) * smoothstep(.45, .8, hy) * uK.w;
+        float band = smoothstep(.35, .75, sin(vO.z / uK.z * uF.z + big.b * 7.) * .5 + .5) * smoothstep(.4, .75, hy) * uK.w;
+        if (uF.y > 0.) band = max(band, rosette(vO / uK.z * uF.y) * smoothstep(.2, .45, hy));
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), diffuseColor.rgb, uK.y);
-        diffuseColor.rgb *= 1. - band * .6;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uMark, band);
         diffuseColor.rgb *= mix(1.35, .8, smoothstep(.2, .85, normalize(vON).y * .5 + .5));
-        diffuseColor.rgb *= mix(1., (.45 + .75 * sc.r) * (.75 + .5 * sc.g) * (.7 + .6 * big.b), uTex);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor + .25 - sc.r * .22, .5, 1.), uTex);')
+        diffuseColor.rgb *= mix(1., mix((.45 + .75 * sc.r) * (.75 + .5 * sc.g) * (.7 + .6 * big.b), (.72 + .5 * sc.g) * (.8 + .4 * big.b), uF.x), uTex);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, clamp(roughnessFactor + .25 - sc.r * .22, .5, 1.), uTex) * (1. - .3 * uWet);')
       .replace('#include <normal_fragment_maps>', `{
-        float kk = .03 * uTex * smoothstep(45., 14., vViewPosition.z);
+        float kk = .03 * (1. - .6 * uF.x) * uTex * smoothstep(45., 14., vViewPosition.z);
         float hx = (scales((vO + dFdx(vO)) * uK.x, bw).r - sc.r) * kk, hy2 = (scales((vO + dFdy(vO)) * uK.x, bw).r - sc.r) * kk;
         vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
         float det = dot(sx, r1);
