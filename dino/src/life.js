@@ -49,6 +49,6 @@ export function createLife(ctx) {
     const N = []; if (s.air < 0.98) N.push(['mist', s.air < 0.45]); if (s.ill.bleed) N.push(['blood', true]); if (s.ill.leg) N.push(['bone', false]); if (s.ill.sick) N.push(['sick', s.ill.sick > 0.6]); if (s.water < 28) N.push(['drop', s.water < 9]); if (s.food < 26) N.push(['food', s.food < 8]); if (s.heat < -0.46) N.push(['cold', s.heat < -0.72]); if (s.heat > 0.56) N.push(['hot', s.heat > 0.76]); if (s.sleep < 18) N.push(['tired', s.sleep < 5]); L.needs = N;
     if ((L.urge -= dt) < 0) { L.urge = 40; const say = s.air < 0.5 ? 'Sube: la bruma te está ahogando' : s.water < 9 ? 'Necesitas beber' : s.food < 8 ? 'Necesitas comer' : s.heat < -0.72 ? 'Te estás helando: busca un fuego o abrígate' : s.heat > 0.76 ? 'Hace demasiado calor: busca sombra y agua' : s.sleep < 5 ? 'Estás agotado: duerme en una cama' : ''; if (say) ctx.toast(say, 'bad'); else L.urge = 3; } if (s.hp < L.maxHp() * 0.25 && (L.beat = (L.beat || 0) - dt) < 0) { L.beat = 1.1; ctx.sound('beat'); }
   };
-  L.goal = () => { const s = S(); while (s.goal < GOALS.length && GOALS[s.goal].f(s)) { s.goal++; if (s.goal > 1) L.xp(18); } return GOALS[s.goal]?.t || ''; };
+  L.goal = () => { const s = S(); while (s.goal < GOALS.length && GOALS[s.goal].f(s)) { s.goal++; if (s.goal > 1) L.xp(18); } const j = ctx.folk?.goal(); return j || GOALS[s.goal]?.t || ''; };
   L.inWater = (p) => surfaceY(p.x, p.z, p.y) < WATER; L.gear = GEAR; return L;
 }

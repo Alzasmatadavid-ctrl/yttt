@@ -100,5 +100,7 @@ export const ALTAS = [
   { x: 730, z: 1370, y: 376, r: 48, name: 'Percha' }, { x: -400, z: 1270, y: 366, r: 40, name: 'Colmena' }, { x: 690, z: 1830, y: 474, r: 60, name: 'Trueno' }, { x: -70, z: 1130, y: 340, r: 30, name: 'Peldaño' },
   { x: 330, z: 1330, y: 344, r: 17 }, { x: 20, z: 1610, y: 420, r: 15 }, { x: 590, z: 1470, y: 402, r: 19 }, { x: 290, z: 1740, y: 440, r: 21 }, { x: -270, z: 1390, y: 384, r: 13 }, { x: 560, z: 1720, y: 446, r: 14 },
 ];
+/** Ciudades perdidas en el lecho de los cañones, bajo la bruma. */
+export const RUINS = [{ id: 'r-tajo', x: -200, z: 752, face: 1.1 }, { id: 'r-umbral', x: 360, z: 566, face: 1.4 }, { id: 'r-honda', x: -180, z: -900, face: 0.1 }, { id: 'r-sur', x: -260, z: -1600, face: 0.6 }, { id: 'r-este', x: 1760, z: 330, face: 1.7 }, { id: 'r-norte', x: -1490, z: 2090, face: 1.3 }];
 export const CLOUDS = 305; // altura de la capa de nubes
 export const START = [20, 470];
