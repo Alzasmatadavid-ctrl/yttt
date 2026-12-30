@@ -1,7 +1,7 @@
 import { plan } from './villa.js';
 import * as THREE from 'three';
 import { clamp, lerp, seeded, smooth } from './math.js';
-import { BIOMES, FONDO, LAKES, PLACES, RANGES, RIVERS, TRAILS, VOLCANO } from './places.js';
+import { BIOMES, FONDO, LAKES, PLACES, RANGES, RIVERS, TRAILS, VOLCANO, inFort } from './places.js';
 
 /* El mundo entero se calcula una vez al cargar y se guarda en una cuadrícula: altura, zona, ríos y sendas.
    Los pies (JS) y los dibujos (GLSL) leen la misma cuadrícula, así que siempre coinciden. */
@@ -144,10 +144,11 @@ export async function buildTerrain(tick = () => {}) {
     const R = Math.ceil(out / STEP), ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
     for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(N - 1, ci + R); i++) {
       const x = i * STEP - HALF, z = j * STEP - HALF, d = Math.hypot(x - p.x, z - p.z), k = j * N + i; let t = smooth(p.r, p.r * 1.85, d + (p.kind === 'guarida' ? 16 * (noise(i * 0.12, j * 0.12) - 0.5) : 0)); if (p.tier) t = Math.max(t, smooth(34, 12, river[k]));
-      height[k] = lerp(p.y, height[k], t); if (H && Math.hypot(x - hx, z - hz) < H.r1) height[k] = Math.max(height[k], lerp(p.y + H.h * (1 - smooth(H.r0, H.r1, Math.hypot(x - hx, z - hz))), height[k], smooth(46, 14, river[k]))); if (p.tier && d < p.r * 0.93) { trail[k] = 255; look[k * 4] *= 0.4; } if (p.kind === 'guarida' || p.kind === 'faro' || p.tier) continue;
+      height[k] = lerp(p.y, height[k], t); if (H && Math.hypot(x - hx, z - hz) < H.r1) height[k] = Math.max(height[k], lerp(p.y + H.h * (1 - smooth(H.r0, H.r1, Math.hypot(x - hx, z - hz))), height[k], smooth(46, 14, river[k]))); if (p.tier && d < p.r * 0.93) { trail[k] = 255; look[k * 4] *= 0.4; } if (p.kind === 'faro') { look[k * 4 + 1] *= smooth(0.55, 1, t); if (inFort(p.x - x, p.z - z)) look[k * 4] = 255; } if (p.kind === 'guarida' || p.kind === 'faro' || p.tier) continue;
       if (p.kind !== 'cueva') look[k * 4] = Math.max(look[k * 4], 255 * 0.8 * (1 - smooth(p.r * 0.5, p.r * 0.95, d + 6 * (noise(i * 0.7, j * 0.7) - 0.5))));
     }
   }
+  grade();
   /* Trazado de cada asentamiento, pintado en el suelo: calles de tierra, trigales y huertos. */
   for (const p of PLACES) if (p.tier) {
     const o = (p.plan = plan(p, { groundY, riverDist, trailDist, trails: paths.trails })), R = Math.ceil(o.R / STEP) + 1, ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
@@ -160,6 +161,21 @@ export async function buildTerrain(tick = () => {}) {
   forest();
   upload();
   tick(1);
+}
+
+/** Sendas transitables: se rebaja y se rellena el monte para que ninguna cuesta pase de unos 27 grados. */
+export const GRADE = { max: 0.5, dig: 13 };
+function grade() {
+  const near = new Float32Array(N * N).fill(99), to = new Float32Array(N * N), R = 3;
+  for (const c of paths.trails) {
+    const n = c.length, y = c.map(([x, z]) => groundY(x, z)), d = [0], held = c.map(([x, z], i) => i === 0 || i === n - 1 || riverDist(x, z) < 16 || PLACES.some((p) => !p.port && Math.hypot(p.x - x, p.z - z) < p.r * 1.02)); for (let i = 1; i < n; i++) d.push(d[i - 1] + Math.hypot(c[i][0] - c[i - 1][0], c[i][1] - c[i - 1][1]));
+    let a = 0; const P = y.slice(); for (let b = 1; b < n; b++) if (held[b]) { if (b - a > 1) {
+      const L = d[b] - d[a], S = Math.max(GRADE.max, Math.abs(y[b] - y[a]) / L + 0.02), up = y.slice(a, b + 1), lo = up.slice(), m = b - a; for (let i = 1; i <= m; i++) { const q = S * (d[a + i] - d[a + i - 1]); up[i] = Math.max(up[i], up[i - 1] - q); lo[i] = Math.min(lo[i], lo[i - 1] + q); } for (let i = m - 1; i >= 0; i--) { const q = S * (d[a + i + 1] - d[a + i]); up[i] = Math.max(up[i], up[i + 1] - q); lo[i] = Math.min(lo[i], lo[i + 1] + q); }
+      const Q = up.map((u, i) => clamp((u + lo[i]) / 2, y[a + i] - GRADE.dig, y[a + i] + GRADE.dig)), e0 = y[a] - Q[0], e1 = y[b] - Q[m], l0 = Math.min(L * 0.5, Math.abs(e0) / 0.16 + 1), l1 = Math.min(L * 0.5, Math.abs(e1) / 0.16 + 1); for (let i = 0; i <= m; i++) P[a + i] = Q[i] + e0 * (1 - smooth(0, l0, d[a + i] - d[a])) + e1 * (1 - smooth(0, l1, d[b] - d[a + i]));
+    } a = b; }
+    for (let i = 0; i < n; i++) { if (held[i]) continue; const [x, z] = c[i], ci = Math.round((x + HALF) / STEP), cj = Math.round((z + HALF) / STEP); for (let v = Math.max(0, cj - R); v <= Math.min(N - 1, cj + R); v++) for (let u = Math.max(0, ci - R); u <= Math.min(N - 1, ci + R); u++) { const e = Math.hypot(u * STEP - HALF - x, v * STEP - HALF - z), k = v * N + u; if (e < near[k]) { near[k] = e; to[k] = P[i]; } } }
+  }
+  for (let k = 0; k < near.length; k++) if (near[k] < 12) { const w = 1 - smooth(3.4, 11.5, near[k]); height[k] += (to[k] - height[k]) * w; }
 }
 
 /** Bosque lejano en pequeño: cuánto arbolado hay y de qué zona, para pintarlo a kilómetros. */

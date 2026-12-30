@@ -232,13 +232,14 @@ export function createMaterials() {
         /* En las cuestas asoma la roca. */
         gRock = smoothstep(.84, .68, wn0.y + nz * .3 + (mf.g - .5) * .22) * (1. - .75 * smoothstep(.4, .8, L.b) * step(vW.y, 14.));
         /* Roca en capas: dibujo fino, dibujo grande y estratos horizontales. */
-        vec2 um = vec2(vW.x + vW.z * .8, vW.y * 1.5) / 44.; float mac = texture2D(tR, um).g, st = smoothstep(.36, .64, texture2D(tF, vec2((vW.x - vW.z) / 760., vW.y / 34. + mf.r * .1)).g);
+        bool ax = abs(wn0.x) * (.84 + .32 * mf.r) > abs(wn0.z); vec2 q2 = ax ? vW.zy : vW.xy, qx = ax ? dFdx(vW.zy) : dFdx(vW.xy), qy = ax ? dFdy(vW.zy) : dFdy(vW.xy); const vec2 sm = vec2(1., 1.5) / 44., sl = vec2(1. / 170.);
+        vec3 m3 = textureGrad(tR, q2 * sm, qx * sm, qy * sm).rgb; float mac = m3.g, st = smoothstep(.36, .64, texture2D(tF, vec2((vW.x - vW.z) / 760., vW.y / 34. + mf.r * .1)).g);
         #ifdef FAR
-        vec2 ul = vec2(vW.x - vW.z, vW.y) / 170.; vec3 rk = texture2D(tR, um).rgb * .72 + texture2D(tR, ul).rgb * .5; gRn = texture2D(tRN, um).xyz * 2. - 1. + (texture2D(tRN, ul).xyz * 2. - 1.) * .8;
+        vec3 rk = m3 * .72 + textureGrad(tR, q2 * sl, qx * sl, qy * sl).rgb * .5; gRn = textureGrad(tRN, q2 * sm, qx * sm, qy * sm).xyz * 2. - 1. + (textureGrad(tRN, q2 * sl, qx * sl, qy * sl).xyz * 2. - 1.) * .8;
         #else
         vec2 bw = pow(abs(wn0.xz), vec2(3.)) + 1e-4, u1 = vW.zy / 6., u2 = vW.xy / 6.; bw /= bw.x + bw.y;
         vec3 rk = (texture2D(tR, u1).rgb * bw.x + texture2D(tR, u2).rgb * bw.y) * (.52 + 1.75 * mac); gRn = (texture2D(tRN, u1).xyz * bw.x + texture2D(tRN, u2).xyz * bw.y) * 2. - 1.;
-        float fn = smoothstep(22., 85., distance(vW, cameraPosition)); rk = mix(rk, texture2D(tR, um).rgb * 1.25, fn); gRn = mix(gRn, texture2D(tRN, um).xyz * 2. - 1., fn);
+        float fn = smoothstep(22., 85., distance(vW, cameraPosition)); rk = mix(rk, m3 * 1.25, fn); gRn = mix(gRn, textureGrad(tRN, q2 * sm, qx * sm, qy * sm).xyz * 2. - 1., fn);
         #endif
         rk *= mix(.72, 1.26, st) * mix(vec3(1.1, 1.06, 1.), vec3(1.9, 1.3, .85), smoothstep(.4, .9, L.b));
         rk = mix(rk, rk * vec3(.74, .86, .52) + g * .25, smoothstep(.5, .78, mf.b + wn0.y * .22) * .75 * (1. - smoothstep(.25, .6, L.b)) * (1. - smoothstep(.05, .3, L.g))); // musgo

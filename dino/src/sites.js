@@ -4,6 +4,7 @@ import { mats, tex, time } from './materials.js';
 import { SKY_GLSL, env } from './env.js';
 import { BRIDGES, PLACES, RUINS } from './places.js';
 import { cueva, reino, ruina } from './reino.js';
+import { PATIO } from './fortaleza.js';
 import { noise } from './terrain.js';
 import { decks, groundY, WATER } from './util.js';
 import { lerp, seeded } from './math.js';
@@ -23,37 +24,11 @@ function perch(k, x, y, z, r, up = 7) { k.cyl('stone', r * 0.34, r, up, x, y - u
 
 /* ---------- Faro Mayor ---------- */
 const MASON = { stone: 'mason' };
+/** Los muros están en fortaleza.js. Aquí, quién vive en ella y lo que se puede usar. Marco: +z mira al valle. */
 function faro(p) {
-  const k = new Kit(p.x, p.y, p.z); k.alias = MASON;
-  k.box('stone', 88, 46, 48, 0, -45.7, -20, { bat: 7, tint: DARK, floor: true, ao: 0.6 });
-  for (const x of [-40, -24, -8, 8, 24, 40]) k.box('stone', 4.6, 40, 6.5, x, -45, -46, { bat: 2.6, tint: DARK, ao: 0.5 });
-  for (const [y, z] of [[-14, -46.4], [-26, -48.2]]) slits(k, -32, 32, y, z, 5, 3, 0.9);
-  crenels(k, -42, 42, -43.2, 0.3); for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.box('stone', 1.1, 1.7, 2, s * 43.2, 0.3, -40 + i * 4, { tint: DARK, ao: 0 });
-  // cuerpo principal, con una gran sala dentro
-  const H = 6; k.stairs('stone', 20, 0, -9, 3.4, 0.3, H, { tint: MID, full: true });
-  for (const s of [-1, 1]) { k.box('stone', 15, 50, 28, s * 19.5, 0, 17, { bat: 1.6, tint: DARK, solid: true, ao: 0.5 }); k.box('stone', 4, 24, 4, s * 12.6, 0, 2, { bat: 0.8, tint: MID }); for (const y of [16, 24, 32, 40]) slits(k, s * 15, s * 24, y, 2.6 - (50 - y) * 0.03, 3); banner(k, s * 19.5, 31, 1.4, 3, 13, RED); }
-  k.box('stone', 24.5, 23, 28, 0, 27, 17, { tint: DARK, ao: 0 }); k.box('stone', 24.5, 28, 4, 0, 0, 29, { tint: DARK, solid: true }); k.box('stone', 24.5, 1, 25, 0, H - 1, 16, { tint: MID, floor: true, ao: 0 });
-  k.arch('stone', 21, 21, 5, 0, H, 3.2, { tint: MID, t: 1.7 }); slits(k, -8, 8, 33, 2.7, 4, 3.4, 1); k.box('stone', 27, 1.4, 1.6, 0, 27, 2.6, { tint: MID });
-  for (const s of [-1, 1]) for (const z of [9, 16, 23]) { k.cyl('stone', 1.25, 1.05, 19, s * 9.6, H, z, { n: 8, tint: MID }); if (z !== 16) brazier(k, s * 7.6, H, z, 0.9); } banner(k, 0, H + 17, 26.7, 6, 13, BLUE);
-  k.box('stone', 7, 1.1, 3.4, 0, H, 20, { tint: OLD, solid: true }).box('stone', 11, 0.6, 7, 0, H - 0.1, 21, { tint: DARK });
-  // remate escalonado
-  k.box('stone', 56, 2, 31, 0, 50, 17, { tint: MID, floor: true, ao: 0 }); crenels(k, -27, 27, 2.2, 52); for (const s of [-1, 1]) for (let i = 0; i < 7; i++) k.box('stone', 1.1, 1.7, 2, s * 27.4, 52, 5 + i * 4, { tint: DARK, ao: 0 });
-  k.box('stone', 30, 18, 20, 0, 52, 20, { bat: 1.4, tint: DARK, solid: true }); slits(k, -10, 10, 58, 8.4, 5, 3); k.box('stone', 33, 1.6, 23, 0, 70, 20, { tint: MID, floor: true, ao: 0 });
-  // torre de la luz
-  k.cyl('stone', 9.4, 6.2, 56, 0, 71, 21, { n: 14, tint: DARK, solid: true, ao: 0.4 }); for (let i = 0; i < 12; i++) { const a = i * 1.9, y = 76 + i * 4, r = 9.2 - ((y - 71) / 56) * 3.2; k.box('window', 0.7, 2.2, 0.5, Math.sin(a) * r, y, 21 + Math.cos(a) * r, { ry: a, ao: 0 }); }
-  for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; k.box('stone', 1.6, 44, 3.4, Math.sin(a) * 8, 70, 21 + Math.cos(a) * 8, { ry: a, bat: 1.2, tint: MID }); }
-  perch(k, 0, 128, 21, 11.5, 6); for (let i = 0; i < 8; i++) { const a = i * 0.785; k.cyl('stone', 0.75, 0.6, 9.5, Math.sin(a) * 7, 128, 21 + Math.cos(a) * 7, { n: 6, tint: MID }); }
-  k.cyl('stone', 8.6, 8.2, 1.2, 0, 137.4, 21, { n: 14, tint: MID }).cyl('stone', 8.2, 0.3, 14, 0, 138.6, 21, { n: 14, tint: [0.34, 0.35, 0.4] }); k.cyl('stone', 3, 3.8, 1.6, 0, 128, 21, { n: 10, tint: DARK }); k.cyl('glow', 3, 0.2, 6, 0, 129.4, 21, { n: 9, tint: [3.4, 1.5, 0.4], ao: 0 }); k.light(0, 133, 21, [2.6, 1.5, 0.6], 60);
-  // torres con terrazas de aterrizaje
-  for (const [x, z, h, r] of [[-37, 10, 66, 8.6], [38, 12, 54, 9.2]]) { k.cyl('stone', r * 1.18, r * 0.86, h + 12, x, -12, z, { n: 14, tint: DARK, solid: true, ao: 0.5 }); perch(k, x, h, z, r * 1.75); for (let i = 0; i < 9; i++) { const a = 3.14 + (i % 3 - 1) * 0.8, y = 8 + Math.floor(i / 3) * 15; k.box('window', 0.7, 2.6, 0.5, x + Math.sin(a) * r, y, z + Math.cos(a) * r, { ry: a, ao: 0 }); } brazier(k, x + r, h + 0.2, z - r, 1.1); }
-  k.box('stone', 12, 1.2, 5, -25.5, 49.4, 12, { tint: MID, floor: true, ao: 0 }).box('stone', 12, 1.2, 5, 27.5, 49.4, 13, { tint: MID, floor: true, ao: 0 });
-  perch(k, -58, -8, -22, 15, 12); perch(k, 57, 9, -14, 13, 14); k.box('stone', 14, 1.4, 6, -45, -9.1, -22, { rz: 0, tint: MID, floor: true, ao: 0 }); k.stairs('stone', 6, -40.5, -38, -26, 0.3, -7.8, { tint: MID }); k.stairs('stone', 6, 46, -30, -17, 0.3, 9, { tint: MID });
-  for (const x of [-30, -12, 12, 30]) brazier(k, x, 0.3, -38, 1.3);
-  // patio: puestos, forja y dianas
-  for (const [x, z, c] of [[-31, -16, RED], [-31, -26, BLUE], [31, -18, GOLD]]) stall(k, x, 0.3, z, x < 0 ? 1.57 : -1.57, c);
-  k.box('wood', 2.2, 0.9, 1, 29, 0.3, -29, { tint: OLD }).cyl('stone', 1.3, 1.5, 1.3, 32, 0.3, -30, { n: 8, tint: DARK }).light(32, 2.4, -30, FIRE, 4);
-  k.stations = [{ t: 'forge', x: 32, y: 0.3, z: -28.6 }, { t: 'bench', x: 29, y: 0.3, z: -28.4 }, { t: 'fire', x: -12, y: 0.3, z: -38 }];
-  k.people = [[0, H, 15, 3.14, 'consejo'], [-29, 0.3, -16, 1.57, 'mercader'], [-29, 0.3, -26, 1.57, 'mercader'], [28, 0.3, -27, -1.2, 'herrero'], [9, 0.3, -34, 3.1, 'guardia'], [-9, 0.3, -34, 3.1, 'guardia'], [18, 0.3, -20, 2.2, 'jinete']];
+  const k = new Kit(p.x, p.y, p.z), w = (x, y, z) => [-x, y, -z], who = (x, y, z, yaw, role) => [-x, y, -z, yaw + Math.PI, role]; k.alias = MASON; camp(k, -8.5, 0.02, -36);
+  k.stations = [{ t: 'fire', x: -8.5, y: 0.02, z: -36 }, ...[['salida', ...PATIO.salida], ['meta', ...PATIO.meta]].map(([id, x, y, z]) => ({ t: 'bell', id, x: -x, y, z: -z }))]; void w;
+  k.people = [who(0, 9.7, -25.2, 0, 'consejo'), who(15.3, 0, 30.8, 0.5, 'mercader'), who(24.6, 0, 28.7, -0.4, 'mercader'), who(31.4, 0, 35.5, -1.2, 'mercader'), who(36.5, 0, 1.4, -0.6, 'herrero'), who(56.4, 0, 17.6, 1.57, 'guardia'), who(56.4, 0, 28.4, 1.57, 'guardia'), who(4.6, 9, 7.2, 0, 'guardia'), who(-4.6, 9, 7.2, 0, 'guardia'), who(5.5, 0.1, 71, 0.4, 'jinete'), who(-56, 9, 2.5, 1.2, 'jinete'), who(-8.6, 0, 27.4, -1.2, 'cornisas'), who(10.8, 0, 38.6, 2.6, 'anciano')];
   return k;
 }
 export function stall(k, x, y, z, ry, col) { const s = new Kit(...(([a, b]) => [a, k.o[1] + y, b])(k.world(x, z)), k.o[3] + ry); for (const [a, b] of [[-1.8, -1.2], [1.8, -1.2], [-1.8, 1.2], [1.8, 1.2]]) s.cyl('post', 0.09, 0.08, b < 0 ? 2.9 : 2.4, a, 0, b, { n: 6, tint: LOG }); s.box('cloth', 4.2, 0.08, 3, 0, 2.6, 0, { rx: 0.17, tint: col, ao: 0, seg: 3, rough: 0.2 }); s.box('wood', 3.6, 0.14, 1, 0, 0.92, 0.7, { tint: LOG }).box('wood', 3.4, 0.9, 0.12, 0, 0, 1.1, { tint: OLD }); for (let i = 0; i < 6; i++) s.box('solid', 0.3, 0.22, 0.3, -1.4 + i * 0.55, 1.06, 0.65 + (i % 2) * 0.12, { tint: [[0.6, 0.2, 0.08], [0.7, 0.5, 0.15], [0.2, 0.35, 0.12]][i % 3], ry: i }); merge(k, s); }

@@ -19,7 +19,7 @@ export const WEATHER = {
   rain: { name: 'Lluvia', cloud: 1, grey: 0.72, mist: 1.1, rain: 0.65 },
   storm: { name: 'Tormenta', cloud: 1.1, grey: 0.92, mist: 1.3, rain: 1 },
 };
-const RISE = new THREE.Vector3(-0.62, 0, -0.78), NOON = new THREE.Vector3(0.25, 0.93, 0.28), MOONRISE = new THREE.Vector3(0.75, 0, -0.65);
+const RISE = new THREE.Vector3(-0.62, 0, -0.78), NOON = new THREE.Vector3(0.16, 0.86, -0.48), MOONRISE = new THREE.Vector3(0.75, 0, -0.65);
 
 /** Uniformes compartidos por todos los materiales (se añaden solos). */
 export const SKY = {
