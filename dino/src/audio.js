@@ -34,6 +34,7 @@ export function createAudio() {
   const S = {
     growl: () => roar('fiera', 0.7, 0.55, 0.8),
     tap: () => tone(0.07, 520, 390, 0.05, { w: 0 }), open: () => { hiss(0.08, 900, 300, 0.12, { w: 0 }); tone(0.05, 300, 420, 0.08, { w: 0 }); }, no: () => tone(0.1, 190, 140, 0.14, { type: 'triangle', w: 0 }),
+    door: (o) => { tone(0.07, 210, 96, 0.34, { type: 'sawtooth', w: 0.12 }); hiss(0.05, 900, 300, 0.25, { type: 'bandpass', w: 0.1 }); }, shut: () => { hiss(0.16, 320, 90, 0.12, { type: 'lowpass' }); tone(0.16, 92, 52, 0.12); },
     step: (o) => hiss(0.05 * o.k, o.soft ? 420 : 900, 160, 0.07, { type: 'lowpass', w: 0.03 }), wade: (o) => hiss(0.09 * o.k, 1400, 300, 0.16, { w: 0.1 }), stomp: (o) => { tone(0.4 * o.k, 74, 32, 0.22, { w: 0.2 }); hiss(0.2 * o.k, 420, 90, 0.18, { type: 'lowpass' }); },
     flap: (o) => { hiss(0.34 * o.k, 260, 70, 0.34, { type: 'lowpass', a: 0.07, w: 0.15 }); hiss(0.1 * o.k, 900, 260, 0.25, { a: 0.05 }); }, land: (o) => { tone(0.55 * o.k, 60, 26, 0.4); hiss(0.35 * o.k, 520, 70, 0.4, { type: 'lowpass' }); },
     synth: (o) => { const f = [110, 0, 220, 165, 0, 220, 196, 0, 131, 0, 262, 196, 0, 262, 220, 247][o.n | 0]; if (f) tone(0.05 * o.k, f * 2, f * 2, 0.22, { type: 'sawtooth', lp: 1500, w: 0.3 }); if (!(o.n % 4)) tone(0.16 * o.k, 92, 40, 0.13, { type: 'triangle' }); if (o.n % 4 === 2) hiss(0.06 * o.k, 5200, 3000, 0.05); },

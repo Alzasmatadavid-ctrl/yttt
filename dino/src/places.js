@@ -15,19 +15,26 @@ export const BIOMES = [
 
 /** Terreno que se aplana. `r` = radio llano. */
 export const PLACES = [
-  { id: 'faro', kind: 'faro', name: 'Faro Mayor', x: 150, z: 775, r: 50, face: Math.PI },
+  { id: 'faro', kind: 'faro', realm: 'faro', name: 'Faro Mayor', x: 150, z: 775, r: 50, face: Math.PI },
   { id: 'mirador', kind: 'mirador', name: 'Mirador del Tajo', x: 20, z: 470, r: 20 },
-  { id: 'vereda', kind: 'aldea', style: 'troncos', name: 'Aldea Vereda', x: 262, z: 420, r: 30 },
   { id: 'peña', kind: 'guarida', name: 'Peña Vieja', x: -205, z: 566, r: 26 },
-  { id: 'reino', kind: 'reino', name: 'Reino del Gran Árbol', x: 118, z: -8, r: 34 },
-  { id: 'ceiba', kind: 'aldea', style: 'maloca', name: 'Aldea Ceiba', x: -330, z: -300, r: 34 },
-  { id: 'igapo', kind: 'aldea', style: 'palafito', name: 'Poblado Igapó', x: 1330, z: -1210, r: 32 },
-  { id: 'baobab', kind: 'aldea', style: 'ronda', name: 'Aldea Baobab', x: -1690, z: 300, r: 34 },
-  { id: 'siroco', kind: 'aldea', style: 'adobe', name: 'Oasis Siroco', x: -1430, z: -1560, r: 32 },
-  { id: 'colmillo', kind: 'aldea', style: 'pieles', name: 'Refugio Colmillo', x: 330, z: 1610, r: 32 },
-  { id: 'roble', kind: 'aldea', style: 'troncos', name: 'Fuerte Roble', x: -1330, z: 1230, r: 34 },
-  { id: 'concha', kind: 'aldea', style: 'palafito', name: 'Puerto Concha', x: 2330, z: -330, r: 32 },
-  { id: 'ceniza', kind: 'aldea', style: 'troncos', name: 'Campamento Ceniza', x: 1290, z: 760, r: 30 },
+  { id: 'reino', kind: 'reino', realm: 'arbol', name: 'Reino del Gran Árbol', x: 118, z: -8, r: 34 },
+  /* Asentamientos. `tier` = categoría, `realm` = reino al que pertenecen, `face` = hacia dónde mira la puerta principal. */
+  { id: 'castroalto', kind: 'aldea', tier: 'ciudad', style: 'faro', realm: 'faro', name: 'Castroalto', x: 600, z: 775, r: 128, face: -2.917, hill: { d: 64, h: 13, r0: 41, r1: 84 } },
+  { id: 'vereda', kind: 'aldea', tier: 'pueblo', style: 'faro', realm: 'faro', name: 'Vereda', x: 262, z: 420, r: 46, face: -1.62 },
+  { id: 'roble', kind: 'aldea', tier: 'pueblo', style: 'bosque', realm: 'faro', name: 'Fuerte Roble', x: -1330, z: 1230, r: 54, face: 1.57, walls: 'palo' },
+  { id: 'almena', kind: 'aldea', tier: 'fuerte', style: 'faro', realm: 'faro', name: 'Fuerte Almena', x: -600, z: 1200, r: 42, face: 2.4 },
+  { id: 'ceiba', kind: 'aldea', tier: 'aldea', style: 'maloca', realm: 'arbol', name: 'Aldea Ceiba', x: -330, z: -300, r: 36, face: 0.9 },
+  { id: 'igapo', kind: 'aldea', tier: 'aldea', style: 'palafito', realm: 'arbol', name: 'Poblado Igapó', x: 1330, z: -1210, r: 36, face: -0.6 },
+  { id: 'baobab', kind: 'aldea', tier: 'aldea', style: 'ronda', realm: 'siroco', name: 'Aldea Baobab', x: -1690, z: 300, r: 38, face: 2.6 },
+  { id: 'siroco', kind: 'aldea', tier: 'ciudad', style: 'siroco', realm: 'siroco', name: 'Siroco', x: -1430, z: -1560, r: 98, face: 0.05 },
+  { id: 'cantera', kind: 'aldea', tier: 'campamento', style: 'siroco', realm: 'siroco', name: 'Cantera Roja', x: -1740, z: -800, r: 30, face: 1.6 },
+  { id: 'colmillo', kind: 'aldea', tier: 'ciudad', style: 'colmillo', realm: 'colmillo', name: 'Colmillo', x: 330, z: 1610, r: 80, face: -2.72, walls: 'palo' },
+  { id: 'glaciar', kind: 'aldea', tier: 'campamento', style: 'colmillo', realm: 'colmillo', name: 'Campamento Glaciar', x: -110, z: 1905, r: 28, face: 1.4 },
+  { id: 'ceniza', kind: 'aldea', tier: 'ciudad', style: 'ceniza', realm: 'ceniza', name: 'Ceniza', x: 1290, z: 760, r: 84, face: -2.35 },
+  { id: 'fragua', kind: 'aldea', tier: 'campamento', style: 'ceniza', realm: 'ceniza', name: 'Fragua Honda', x: 1400, z: 1010, r: 28, face: 3.0 },
+  { id: 'concha', kind: 'aldea', tier: 'ciudad', style: 'concha', realm: 'concha', name: 'Puerto Concha', x: 2694, z: -236, r: 82, face: -1.55, port: 1.57 },
+  { id: 'cala', kind: 'aldea', tier: 'aldea', style: 'palafito', realm: 'concha', name: 'Cala Mansa', x: 1890, z: -1880, r: 34, face: -0.7 },
 
   { id: 'c-murcielagos', kind: 'cueva', name: 'Cueva de los Murciélagos', x: 250, z: -330, r: 13, face: 0.3, seed: 1 },
   { id: 'c-jaguar', kind: 'cueva', name: 'Gruta del Jaguar', x: -560, z: 560, r: 13, face: 3.6, seed: 2, egg: 'crononauta' },
@@ -58,8 +65,8 @@ const at = (id) => { const p = PLACES.find((q) => q.id === id); return [p.x, p.z
 /** Sendas que unen los lugares. */
 export const TRAILS = [
   [at('mirador'), [6, 530], [8, 572]], [[14, 708], [52, 742], at('faro')],
-  [at('mirador'), [120, 440], at('vereda')], [at('mirador'), [-90, 480], [-190, 420]],
-  [at('faro'), [52, 880], [28, 1010], [60, 1120], [230, 1380], at('colmillo'), [240, 1830], [-60, 1930], at('c-helada')],
+  [at('mirador'), [120, 440], at('vereda')], [at('vereda'), [340, 436], [430, 448], [500, 490], [538, 552], [564, 610], [572, 652]], [[722, 752], [742, 720], [764, 694]], [[812, 640], [900, 600], [990, 480]], [at('mirador'), [-90, 480], [-190, 420]],
+  [at('faro'), [52, 880], [28, 1010], [60, 1120], [230, 1380], at('colmillo'), [240, 1830], [-110, 1905], at('c-helada')],
   [[0, 0], [60, -12], at('reino')],
   [[0, 0], [20, -110], [-90, -210], at('ceiba'), [-620, -420], [-890, -400], at('c-eco'), [-1350, -250], [-1560, 60], at('baobab')],
   [[20, -110], [150, -220], at('c-murcielagos'), [330, -520], [300, -900], [390, -1250], at('c-marea')],
@@ -68,8 +75,8 @@ export const TRAILS = [
   [[0, 0], [-30, 210], [-190, 420], [-330, 560], at('c-jaguar'), [-740, 860], [-860, 1230], at('roble'), [-1270, 1500], at('c-cristal')],
   [at('colmillo'), [560, 1780], at('c-trueno')],
   [at('reino'), [330, 20], [560, 110], at('c-entrenador'), [990, 480], at('ceniza'), [1330, 1060], at('c-volcan')],
-  [at('c-entrenador'), [1130, 90], [1560, -160], [1980, -250], at('concha')],
-  [[330, -520], [720, -760], [1030, -1130], at('igapo'), [1590, -1060], at('c-cienaga')],
+  [at('c-entrenador'), [1130, 90], [1560, -160], [1980, -250], [2330, -300], [2560, -262], [2612, -238]],
+  [[330, -520], [720, -760], [1030, -1130], at('igapo'), [1590, -1060], at('c-cienaga')], [at('igapo'), [1290, -1420], [1420, -1680], [1650, -1800], at('cala')],
 ];
 export const VOLCANO = { x: 1980, z: 1480, r: 640, h: 330, crater: 74 };
 /** Cordilleras: por dónde pasan, cuánto suben y lo anchas que son. */
@@ -92,7 +99,7 @@ export const FONDO = [
 /** Puentes: de orilla a orilla. */
 export const BRIDGES = [
   { a: [8, 574], b: [14, 706], w: 2.6, kind: 'piedra', name: 'Puente del Tajo' },
-  { a: [-62, 176], b: [-46, 122], w: 2, kind: 'madera' }, { a: [-190, 238], b: [-226, 198], w: 2, kind: 'madera' },
+  { a: [764, 694], b: [812, 640], w: 3, kind: 'piedra', name: 'Puente Real' }, { a: [-62, 176], b: [-46, 122], w: 2, kind: 'madera' }, { a: [-190, 238], b: [-226, 198], w: 2, kind: 'madera' },
 ];
 /** Las Altas: islas de roca sobre las nubes. `y` = altura del suelo; `r` = radio. */
 export const ALTAS = [

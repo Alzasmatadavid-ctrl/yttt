@@ -115,7 +115,7 @@ export function updateEnv(dt) {
   env.near = 9e5; env.far = 1e6;
   /* El mar de bruma sube de noche y con tormenta. */
   const lv = lerp(-18, 3.2, clamp(env.night * 0.95 + now.rain * 0.8 + (now.mist > 1.5 ? 0.55 : 0), 0, 1)); env.mist = dt ? damp(env.mist, lv, 0.12, dt) : lv;
-  U.uMistL.value = env.mist; U.uMistK.value = 0.034; U.uAirK.value = env.air * (0.62 + now.mist * 1.05) * (1 + 0.5 * (1 - smooth(0.05, 0.42, Math.abs(e)))); env.cloudy = now.cloud;
+  U.uMistL.value = env.mist; U.uMistK.value = 0.034; U.uAirK.value = env.air * (0.15 + now.mist * 0.62 + 0.3 * Math.max(0, now.mist - 1) ** 2) * (1 + 0.55 * (1 - smooth(0.05, 0.42, Math.abs(e)))); env.cloudy = now.cloud;
   U.uMistC.value.setRGB(0.8, 0.86, 0.95).multiply(U.uAmb.value).multiplyScalar(0.74).add(a.copy(U.uLit.value).multiplyScalar(0.36 * clamp(U.uDir.value.y + 0.35, 0, 1))).lerp(U.uHaze.value, 0.25);
   if (env.inside) { // dentro de una cueva: ni sol ni cielo, solo el color de la gruta
     const c = env.inside;

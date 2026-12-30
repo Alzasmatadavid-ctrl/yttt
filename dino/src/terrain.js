@@ -1,3 +1,4 @@
+import { plan } from './villa.js';
 import * as THREE from 'three';
 import { clamp, lerp, seeded, smooth } from './math.js';
 import { BIOMES, FONDO, LAKES, PLACES, RANGES, RIVERS, TRAILS, VOLCANO } from './places.js';
@@ -136,15 +137,25 @@ export async function buildTerrain(tick = () => {}) {
     if (performance.now() - t0 > 60) { tick((j / N) * 0.94); await new Promise((r) => setTimeout(r)); t0 = performance.now(); }
   }
 
-  /* Terreno llano para aldeas, reino y bocas de cueva. */
+  /* Terreno llano para ciudades, aldeas, reino y bocas de cueva. Los ríos y lagos conservan su cauce. */
   for (const p of PLACES) {
-    const y = p.kind === 'guarida' ? groundY(p.x, p.z) + 46 : Math.max(groundY(p.x, p.z), 1.3); p.y = p.kind === 'cueva' ? y : +y.toFixed(2);
-    const R = Math.ceil((p.r * 1.9) / STEP), ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
-    for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) {
-      const d = Math.hypot(i * STEP - HALF - p.x, j * STEP - HALF - p.z), k = j * N + i, t = smooth(p.r, p.r * 1.85, d + (p.kind === 'guarida' ? 16 * (noise(i * 0.12, j * 0.12) - 0.5) : 0));
-      height[k] = lerp(p.y, height[k], t); if (p.kind === 'guarida' || p.kind === 'faro') continue;
+    const y = p.kind === 'guarida' ? groundY(p.x, p.z) + 46 : Math.max(groundY(p.x, p.z), 1.3); p.y = p.kind === 'cueva' ? y : +y.toFixed(2); if (p.port) continue;
+    const H = p.hill, hx = H ? p.x - Math.sin(p.face) * H.d : 0, hz = H ? p.z - Math.cos(p.face) * H.d : 0, out = H ? Math.max(p.r * 1.9, H.d + H.r1) : p.r * 1.9;
+    const R = Math.ceil(out / STEP), ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
+    for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(N - 1, ci + R); i++) {
+      const x = i * STEP - HALF, z = j * STEP - HALF, d = Math.hypot(x - p.x, z - p.z), k = j * N + i; let t = smooth(p.r, p.r * 1.85, d + (p.kind === 'guarida' ? 16 * (noise(i * 0.12, j * 0.12) - 0.5) : 0)); if (p.tier) t = Math.max(t, smooth(34, 12, river[k]));
+      height[k] = lerp(p.y, height[k], t); if (H && Math.hypot(x - hx, z - hz) < H.r1) height[k] = Math.max(height[k], lerp(p.y + H.h * (1 - smooth(H.r0, H.r1, Math.hypot(x - hx, z - hz))), height[k], smooth(46, 14, river[k]))); if (p.tier && d < p.r * 0.93) { trail[k] = 255; look[k * 4] *= 0.4; } if (p.kind === 'guarida' || p.kind === 'faro' || p.tier) continue;
       if (p.kind !== 'cueva') look[k * 4] = Math.max(look[k * 4], 255 * 0.8 * (1 - smooth(p.r * 0.5, p.r * 0.95, d + 6 * (noise(i * 0.7, j * 0.7) - 0.5))));
     }
+  }
+  /* Trazado de cada asentamiento, pintado en el suelo: calles de tierra, trigales y huertos. */
+  for (const p of PLACES) if (p.tier) {
+    const o = (p.plan = plan(p, { groundY, riverDist, trailDist, trails: paths.trails })), R = Math.ceil(o.R / STEP) + 1, ci = Math.round((p.x + HALF) / STEP), cj = Math.round((p.z + HALF) / STEP);
+    for (let j = Math.max(0, cj - R); j <= Math.min(N - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(N - 1, ci + R); i++) {
+      const x = i * STEP - HALF, z = j * STEP - HALF, k = (j * N + i) * 4; let road = 0, gold = 0, soil = 0; for (const [u, v] of [[0, 0], [-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [1.3, 1.3]]) { const c = o.at(x + u, z + v); if (c === 1 || c === 2) road += 0.2; else if (c === 4 || c === 7) gold += 0.2; else if (c === 5 || c === 6) soil += 0.2; }
+      if (road) { look[k] = Math.max(look[k], 255 * (0.35 + 0.55 * road)); look[k + 1] *= 1 - 0.7 * road; } if (gold) { look[k] = lerp(look[k], 30, gold); look[k + 2] = lerp(look[k + 2], 250, gold); } if (soil) look[k] = lerp(look[k], 215, soil);
+    }
+    if (performance.now() - t0 > 60) { tick(0.96); await new Promise((r) => setTimeout(r)); t0 = performance.now(); }
   }
   forest();
   upload();
@@ -158,7 +169,7 @@ function forest() {
   for (let j = 0; j < VEG; j++) for (let i = 0; i < VEG; i++) {
     const x = (i + 0.5) * S - HALF, z = (j + 0.5) * S - HALF, k = (j * VEG + i) * 4, y = groundY(x, z), b = biomeAt(x, z), sl = Math.hypot(groundY(x + 6, z) - groundY(x - 6, z), groundY(x, z + 6) - groundY(x, z - 6)) / 12;
     let w = WOODS[BIOMES[b].id] * (0.35 + 0.9 * smooth(0.25, 0.7, noise(x / 95 + 4, z / 95))) * (1 - smooth(0.62, 0.95, sl)) * (1 - smooth(165, 215, y)) * (y < 0.5 ? 0 : 1) * smooth(12, 26, riverDist(x, z));
-    if (trailDist(x, z) < 6) w *= 0.3; for (const p of PLACES) if (Math.hypot(p.x - x, p.z - z) < p.r * 1.3) w = 0;
+    if (trailDist(x, z) < 6) w *= 0.3; for (const p of PLACES) { const q = Math.hypot(p.x - x, p.z - z); if (p.plan) { if (q < p.r) w *= 0.12; else if (q < p.plan.R && p.plan.at(x, z)) w = 0; } else if (q < p.r * 1.3) w = 0; }
     veg[k] = 255 * clamp(w, 0, 1); veg[k + 1] = b * 25; veg[k + 2] = 255 * noise(x / 60 + 8, z / 60); veg[k + 3] = fondoDist(x, z) < 138 ? 255 : 0;
   }
 }

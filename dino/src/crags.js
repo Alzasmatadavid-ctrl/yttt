@@ -38,7 +38,7 @@ export function spreadCrags(half) {
   for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) {
     const r = seeded(i * 7 + 3, j * 11 - 5), x = (i + 0.15 + r() * 0.7) * CELL, z = (j + 0.15 + r() * 0.7) * CELL, roll = r(), sl = slopeAt(x, z); if (sl < 0.6 || sl > 3) continue;
     const k = Math.min(1, (sl - 0.55) / 0.5) * 0.7; if (roll > k) continue; const y = groundY(x, z); if (y < -24 || Math.hypot(x - START[0], z - START[1]) < 50) continue;
-    if (trailDist(x, z) < 11 || riverDist(x, z) < 17 || PLACES.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.15 + 9)) continue;
+    if (trailDist(x, z) < 11 || riverDist(x, z) < 17 || PLACES.some((p) => { const q = Math.hypot(p.x - x, p.z - z); return q < p.r * 1.15 + 9 || (p.plan && q < p.plan.R + 8 && [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8]].some(([a, b]) => p.plan.at(x + a, z + b))); })) continue;
     const s = 1.25 + r() ** 1.9 * 3.5, gx = groundY(x + 3, z) - groundY(x - 3, z), gz = groundY(x, z + 3) - groundY(x, z - 3), ry = Math.atan2(-gx, -gz) + (r() - 0.5) * 0.9, tilt = -Math.min(0.42, Math.atan(sl) * 0.36), o = { x, z, y: y - 0.55 * s, s, id: r() < 0.5 ? 0 : 1, c: new THREE.Color(...(TINT[BIOMES[biomeAt(x, z)]?.id] || [1, 1, 1])).multiplyScalar(0.86 + r() * 0.3) };
     o.m = new THREE.Matrix4().compose(P.set(x, o.y, z), Q.setFromEuler(E.set(tilt, ry, (r() - 0.5) * 0.16, 'YXZ')), S.set(s, s * (0.9 + r() * 0.5), s)); crags.push(o);
     const key = Math.floor(x / 32) + ',' + Math.floor(z / 32); if (!cragCells.has(key)) cragCells.set(key, []); cragCells.get(key).push(o);

@@ -101,12 +101,13 @@ export function createWorld(scene) {
   function build(cx, cz) {
     const rnd = seeded(cx, cz), list = [], X0 = cx * CHUNK, Z0 = cz * CHUNK;
     const zones = new Set([[0.5, 0.5], [0.05, 0.05], [0.95, 0.05], [0.05, 0.95], [0.95, 0.95]].map(([a, b]) => biomeAt(X0 + a * CHUNK, Z0 + b * CHUNK)));
-    const keep = PLACES.filter((p) => Math.hypot(p.x - X0 - 16, p.z - Z0 - 16) < p.r + 40);
+    const keep = PLACES.filter((p) => Math.hypot(p.x - X0 - 16, p.z - Z0 - 16) < (p.plan ? p.plan.R : p.r) + 40);
     for (const c of cragCells.get(cx + ',' + cz) || []) list.push({ id: `crag${c.x | 0},${c.z | 0}`, kind: 'crag', x: c.x, z: c.z, y: c.y, s: c.s, tilt: 0, fall: 0, slot: -1, ghost: true });
     const thick = 0.5 + 0.25 * (Math.sin(cx * 0.9 + 1.3) + Math.cos(cz * 0.8 - cx * 0.35)); // 0 claro, 1 espesura
     if (fondoDist(X0 + 16, Z0 + 16) < 90) zones.add(-1);
     for (const zone of zones) for (const [kind, min, more, clump] of FLORA[zone < 0 ? 'fondo' : BIOMES[zone].id]) {
       const K = KINDS[kind], tree = K.far || K.tree, n = Math.round(min + more * (clump ? thick : rnd()));
+      const warm = ['palm', 'jungle', 'kapok', 'banana', 'vine'].includes(kind);
       for (let i = 0; i < n; i++) {
         const x = X0 + rnd() * CHUNK, z = Z0 + rnd() * CHUNK, s = kind === 'egg' ? 1 : tree ? 0.85 + rnd() * 0.4 : 0.75 + rnd() * 0.6, ry = rnd() * 6.283;
         const y = groundY(x, z), river = riverDist(x, z), low = zone < 0;
@@ -115,7 +116,7 @@ export function createWorld(scene) {
         if (kind === 'palm' && BIOMES[zone].id === 'desierto' && river > 45) continue; }
         const td = trailDist(x, z);
         if (tree ? td < 4.6 + K.solid || dirtAt(x, z) > (zone === 0 ? 0.55 : 1.1) || y > (kind === 'pine' ? 215 : 150) || slopeAt(x, z) > 0.85 : kind !== 'egg' && td < 2.6) continue;
-        if (keep.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * (p.kind === 'cueva' ? 0.95 : K.decor ? 0.85 : 1.02))) continue;
+        if (keep.some((p) => { const q = Math.hypot(p.x - x, p.z - z), o = p.plan; if (!o) return q < p.r * (p.kind === 'cueva' ? 0.95 : K.decor ? 0.85 : 1.02); if (q > o.R) return false; if (tree && p.tier !== 'aldea' && (((x * 3.77 + z * 9.13) % 1) + 1) % 1 > 0.5) return true; if (o.at(x, z) || (warm && ['faro', 'bosque', 'colmillo', 'ceniza'].includes(p.style))) return true; const e = tree ? 2.6 : K.solid ? 1.5 : 0; if (e && (o.at(x + e, z) || o.at(x - e, z) || o.at(x, z + e) || o.at(x, z - e))) return true; return q < p.r && (((x * 7.31 + z * 3.17) % 1) + 1) % 1 > (tree ? 0.8 : 0.3); })) continue;
         // Entre tronco y tronco siempre cabe un rex.
         if (K.solid && list.some((o) => KINDS[o.kind].solid && Math.hypot(o.x - x, o.z - z) < 3.7 + K.solid + KINDS[o.kind].solid)) continue;
         list.push({ id: `${cx},${cz},${kind}${i}`, kind, x, z, y: K.water ? WATER : y - (kind === 'rock' ? 0.15 : kind === 'boulder' ? 0.9 : 0), extra: K.decor ? !K.water && i % 2 : tree && i % 2, s, ry, hp: K.hp, tilt: 0, dir: 0, fall: 0, slot: -1, lod: false });

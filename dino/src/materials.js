@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAP, TERRAIN_GLSL } from './terrain.js';
 import { SKY, SKY_GLSL } from './env.js';
+import { archTex, loadArch } from './arch.js';
 import grass from '../textures/grass.webp?url';
 import grassN from '../textures/grass_n.webp?url';
 import dirt from '../textures/dirt.webp?url';
@@ -39,6 +40,7 @@ export async function loadTextures() {
     tex[k] = t;
   };
   await Promise.all([
+    loadArch(),
     ...Object.entries(COLOR).map(([k, u]) => one(k, u, THREE.SRGBColorSpace)),
     ...Object.entries(DATA).map(([k, u]) => one(k, u, THREE.NoColorSpace)),
   ]);
@@ -145,8 +147,33 @@ function leaf(map, sway, big = false, flower = false, isle = false) {
   }, 'leaf-' + sway + big + flower + isle);
 }
 
+/** Arquitectura: una sola textura con 16 capas; la nieve cuaja en lo que mira al cielo y las ventanas se encienden de noche. */
+function arch(cut = true) {
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
+  return patch(m, (s) => {
+    Object.assign(s.uniforms, view, archTex, { uTime: time });
+    s.vertexShader = 'attribute vec2 aU; attribute vec4 aC; uniform float uTime; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vT = aC.rgb * aC.rgb * (2. / 65025.); vFlag = floor(aC.a / 16. + .01); vA = vec3(aU, aC.a - vFlag * 16.);
+      #ifdef USE_INSTANCING
+        vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.); float wn = normalize((modelMatrix * instanceMatrix * vec4(normal.xyz, 0.)).xyz).y;
+      #else
+        vec4 wp = modelMatrix * vec4(transformed, 1.); float wn = normal.y;
+      #endif
+      vec4 zone = lookAt(wp.xz); zone *= 1. - smoothstep(290., 320., wp.y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), wn);
+      if (vFlag > 2.5) { float sw = sin(uTime * 2.3 + wp.x * .7 + wp.z * .5) * .5 + sin(uTime * 3.7 + wp.x * 1.9 + wp.y) * .3; transformed.x += sw * .12 * aU.y; transformed.z += sw * .16 * aU.y; }`);
+    s.fragmentShader = 'uniform mediump sampler2DArray uArch; uniform mediump sampler2DArray uArchN; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + SEE_PARS + DUST_V + s.fragmentShader
+      .replace('#include <map_fragment>', (cut ? SEE_THROUGH : '') + `
+      float la = floor(vA.z + .5); vec3 nt = texture(uArchN, vec3(vA.xy, la)).xyz; diffuseColor.rgb = texture(uArch, vec3(vA.xy, la)).rgb * vT;`)
+      .replace('#include <color_fragment>', DUST_F('.92', 'step(vFlag, .5)'))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = la == 12. ? .28 : la == 13. ? .5 : .93; roughnessFactor *= 1. - .45 * uWet;')
+      .replace('#include <normal_fragment_maps>', `{ vec3 ep = -vViewPosition, q0 = dFdx(ep), q1 = dFdy(ep), Nn = normal; vec2 s0 = dFdx(vA.xy), s1 = dFdy(vA.xy); vec3 q1p = cross(q1, Nn), q0p = cross(Nn, q0), Tn = q1p * s0.x + q0p * s1.x, Bn = q1p * s0.y + q0p * s1.y; float dt = max(dot(Tn, Tn), dot(Bn, Bn)), sc = dt == 0. ? 0. : inversesqrt(dt); vec2 nx = (nt.xy * 2. - 1.) * 1.15; normal = normalize(Tn * (nx.x * sc) + Bn * (nx.y * sc) + Nn * sqrt(max(.05, 1. - min(.95, dot(nx, nx))))); }`)
+      .replace('#include <emissivemap_fragment>', `{ float lit = (la == 10. || la == 12.) ? smoothstep(.12, .7, nt.z) * step(.55, vT.r) : 0.; totalEmissiveRadiance += vec3(2.7, 1.2, .34) * lit * smoothstep(.25, .8, uNight + .1) * (vFlag > .5 ? 0. : 1.);
+        if (vFlag > .5 && vFlag < 1.5) totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(2.6, 2.7, 2.9), vec3(.1, .13, .22), uNight) + vec3(.62, .68, .74) * nt.z * (1. - uNight) * .9; if (vFlag > 1.5 && vFlag < 2.5) totalEmissiveRadiance += diffuseColor.rgb * 2.2; }`);
+  }, 'arch-' + cut);
+}
+
 export function createMaterials() {
-  tex.fbm = cloudNoise();
+  tex.fbm = cloudNoise(); mats.arch = arch(true); mats.archIn = arch(false);
   const n = (v) => new THREE.Vector2(v, v);
   mats.rock = solid({ map: tex.rock, normalMap: tex.rockN, normalScale: n(1.2), roughness: 0.9 }, 'rock');
   mats.bark = solid({ map: tex.bark, normalMap: tex.barkN, normalScale: n(1.3) }, 'bark', 0x8a6f4a);
@@ -235,6 +262,13 @@ export function createMaterials() {
   }, 'ground' + far);
   mats.ground = ground(0); mats.ground1 = ground(1); mats.ground2 = ground(2);
 
+  /* Mieses y huerta: matas en hileras que se mueven con el viento. */
+  mats.crop = patch(new THREE.MeshLambertMaterial({ map: tex.tuft, alphaTest: 0.36, side: THREE.DoubleSide, vertexColors: true }), (s) => {
+    s.uniforms.uTime = time; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', `#include <begin_vertex>
+        { vec2 ip = instanceMatrix[3].xz + position.xz; float b = position.y * position.y; transformed.x += (sin(uTime * 1.7 + ip.x * .2 + ip.y * .13) * .5 + .3 + sin(uTime * 3.1 + ip.x * .9) * .14) * b * .2; transformed.z += sin(uTime * 2.2 + ip.y * .31) * b * .08; }`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', FLAT_FACE).replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
+        totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 3.) * .6;`);
+  }, 'crop');
   /* Hierba: toda en la tarjeta gráfica, siempre alrededor de la cámara. */
   mats.grassAt = { value: new THREE.Vector2() };
   mats.grass = patch(new THREE.MeshLambertMaterial({ map: tex.tuft, alphaTest: 0.36, side: THREE.DoubleSide, vertexColors: true }), (s) => {
