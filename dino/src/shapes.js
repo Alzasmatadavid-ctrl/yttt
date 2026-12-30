@@ -25,10 +25,10 @@ export function boxUV(geo, t) {
   return g;
 }
 /** Hoja o rama: tira doblada que sale del centro y cae. */
-function card(L, W, up, droop, seg, y0, ang, r0 = 0.1, shade = 1) {
-  const P = [], N = [], U = [], C = [], I = [], ca = Math.cos(ang), sa = Math.sin(ang);
+function card(L, W, up, droop, seg, y0, ang, r0 = 0.1, shade = 1, roll = 0) {
+  const P = [], N = [], U = [], C = [], I = [], ca = Math.cos(ang), sa = Math.sin(ang), cr = Math.cos(roll), sr = Math.sin(roll);
   for (let i = 0; i <= seg; i++) for (const s of [-1, 1]) {
-    const t = i / seg, d = r0 + L * t, w = (s * W) / 2, y = y0 + up * t - droop * t * t - Math.abs(s) * 0.06 * W;
+    const t = i / seg, d = r0 + L * t, w = (s * W * cr) / 2, y = y0 + up * t - droop * t * t - Math.abs(s) * 0.06 * W + (s * W * sr) / 2;
     P.push(ca * d - sa * w, y, sa * d + ca * w);
     const n = new THREE.Vector3(ca * 0.55 - sa * s * 0.25, 0.85, sa * 0.55 + ca * s * 0.25).normalize(); N.push(n.x, n.y, n.z);
     U.push((s + 1) / 2, t);
@@ -51,14 +51,16 @@ function trunk(r0, r1, h, bend, seg = 5) {
   return g;
 }
 export function pine(lod) {
-  const list = [], r = seeded(3, 5), LV = lod ? 6 : 13, K = lod ? 4 : 6, H = 15.5;
+  // Abeto alto: muchas ramas cortas y caídas; cada una gira sobre sí misma para tener cuerpo desde cualquier lado.
+  const list = [], r = seeded(3, 5), LV = lod ? 7 : 17, K = lod ? 4 : 7, H = 17.5;
   for (let l = 0; l < LV; l++) {
-    const t = l / (LV - 1), y = 3.1 + (H - 4.1) * t ** 0.94, L = (3.5 * (1 - t) ** 0.8 + 0.62) * (0.86 + 0.24 * r()), sh = 0.62 + 0.42 * t;
-    for (let i = 0; i < K; i++) { const q = L * (0.72 + r() * 0.5); list.push(card(q, q * (lod ? 1.25 : 0.95), 0.3 + 0.45 * t, q * (0.36 - 0.14 * t), lod ? 1 : 2, y + r() * 0.8, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.04, sh * (0.85 + 0.3 * r()))); }
+    const t = l / (LV - 1), y = 2.7 + (H - 3.6) * t ** 0.96, L = (2.75 * (1 - t) ** 0.86 + 0.42) * (0.84 + 0.3 * r()), sh = 0.5 + 0.5 * t;
+    for (let i = 0; i < K; i++) { const q = L * (0.74 + r() * 0.46); list.push(card(q, q * (lod ? 1.15 : 0.74) + 0.2, 0.16 + 0.3 * t, q * (0.5 - 0.2 * t), lod ? 1 : 2, y + r() * 0.7, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.03, sh * (0.8 + 0.4 * r()), (i & 1 ? 1 : -1) * (0.5 + r() * 0.35))); }
   }
-  for (let i = 0; i < 3; i++) list.push(card(0.55, 1, 1.9, 0, 1, H - 1.4, i * 2.1, 0, 1.1));
-  return [['trunk', lod ? far(0.34, 0.07, H - 0.6, BARK) : paint(trunk(0.4, 0.05, H, 0, 6), (x, y) => 0.5 + 0.035 * y)], ['pine', mergeGeometries(list)]];
+  for (let i = 0; i < 3; i++) list.push(card(0.4, 0.9, 1.9, 0, 1, H - 1.3, i * 2.1, 0, 1.1));
+  return [['trunk', lod ? far(0.34, 0.07, H - 0.6, BARK) : paint(trunk(0.42, 0.05, H, 0, 6), (x, y) => 0.42 + 0.035 * y)], ['pine', tinted(mergeGeometries(list), [0.74, 0.8, 0.86])]];
 }
+const tinted = (g, t) => { const c = g.attributes.color; for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * t[0], c.getY(i) * t[1], c.getZ(i) * t[2]); return g; };
 export function palm(lod) {
   if (lod) return [['trunk', far(0.34, 0.2, 9.4, [1, 0.95, 0.88])], ['palm', mergeGeometries(Array.from({ length: 8 }, (_, i) => card(4.4, 2.3, i % 2 ? 2 : 0.9, i % 2 ? 2.8 : 3.2, 2, 9.1, i * 0.785, 0.05, 0.9)))]];
   const list = [], r = seeded(7, 2), B = 1.1;
@@ -152,8 +154,8 @@ export function lily() {
   list.push(paint(new THREE.ConeGeometry(0.3, 0.4, 7, 1, true).rotateX(Math.PI).translate(1.1, 0.3, -0.9), () => 1, [0.85, 0.45, 0.55]));
   return [['plain', mergeGeometries(list)]];
 }
-export function rock() {
-  const g = new THREE.IcosahedronGeometry(1.5, 3), p = g.attributes.position;
+export function rock(detail = 3) {
+  const g = new THREE.IcosahedronGeometry(1.5, detail), p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     // Planos cortados a distintas alturas: parece piedra partida, no una bola.
@@ -210,6 +212,28 @@ export function grassField(count, area) {
   for (let i = 0; i < count; i++) o.set([r() * area, r() * area, r() * 6.283, r()], i * 4);
   g.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count;
   return g;
+}
+
+/** Peñasco: varias rocas grandes encajadas, medio hundidas en la ladera. */
+export function boulder() {
+  const L = [[0, 0, 0, 1.75, 1.35, 0], [2.7, -0.35, 0.9, 1.05, 0.95, 1.9], [-1.9, -0.3, 1.9, 0.85, 0.8, 4.1], [0.7, -0.5, -2.7, 0.7, 0.62, 2.7], [-2.7, -0.45, -1.1, 0.55, 0.5, 5.2]];
+  return [['rock', boxUV(mergeGeometries(L.map(([x, y, z, s, h, a], i) => { const g = rock(i ? 1 : 2)[0][1].clone(); g.rotateY(a).scale(s, h, s).translate(x, y, z); return g; })), 3.4)]];
+}
+/** Cantos sueltos del suelo. */
+export function pebble() {
+  const r = seeded(8, 21), list = []; for (let i = 0; i < 7; i++) { const s = 0.07 + r() ** 2 * 0.24, a = r() * 6.283, d = 0.3 + r() * 2.1; const g = rock(1)[0][1].clone(); g.scale(s, s * (0.55 + r() * 0.35), s).rotateY(r() * 6.283).translate(Math.cos(a) * d, -s * 0.35, Math.sin(a) * d); list.push(g); }
+  return [['rock', boxUV(mergeGeometries(list), 1.6)]];
+}
+/** Flores del prado: ramilletes de tallo fino; el color lo decide el sombreador por manchas. */
+export function flowerField(count, area) {
+  const P = [], C = [], r = seeded(41, 7), g = new THREE.InstancedBufferGeometry();
+  for (let f = 0; f < 6; f++) {
+    const a = r() * 6.283, d = r() * 0.5, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.3 + r() * 0.3, R = 0.034 + r() * 0.022, tx = (r() - 0.5) * 0.14, tz = (r() - 0.5) * 0.14, X = x + tx, Z = z + tz;
+    P.push(x - 0.007, 0, z, x + 0.007, 0, z, X, h, Z); C.push(0.05, 0.1, 0.02, 0.05, 0.1, 0.02, 0.1, 0.19, 0.04);
+    for (let k = 0; k < 5; k++) { const u = k * 1.2566 + a, v = u + 0.95, e = 0.012 + r() * 0.012; P.push(X, h, Z, X + Math.cos(u) * R, h + e, Z + Math.sin(u) * R, X + Math.cos(v) * R, h + e, Z + Math.sin(v) * R); C.push(0.8, 0.62, 0.16, 1, 1, 1, 1, 1, 1); }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  const o = new Float32Array(count * 4); for (let i = 0; i < count; i++) o.set([r() * area, r() * area, r() * 6.283, r()], i * 4); g.setAttribute('aOff', new THREE.InstancedBufferAttribute(o, 4)); g.instanceCount = count; return g;
 }
 
 /** Sotobosque: matas que se reparten solas alrededor de la cámara, sin coste para el procesador. */
@@ -301,7 +325,7 @@ export function reed() {
 }
 /** Setas rojas. */
 export function mushroom() {
-  return [['plain', merged([[0, 0, 0.75, 0.42], [0.55, 0.2, 0.45, 0.27], [-0.3, 0.5, 0.35, 0.22]].flatMap(([x, z, h, R]) => [paint(new THREE.CylinderGeometry(R * 0.25, R * 0.36, h, 7).translate(x, h / 2, z), () => 1, [0.75, 0.68, 0.55]), paint(new THREE.SphereGeometry(R, 10, 5, 0, 6.283, 0, 1.6).scale(1, 0.72, 1).translate(x, h - 0.04, z), (X, Y, Z) => (Math.sin(X * 17 + 1) * Math.sin(Z * 17) > 0.55 ? 3.2 : 1), [0.5, 0.05, 0.03])]))]];
+  return [['plain', merged([[0, 0, 0.34, 0.21], [0.27, 0.1, 0.24, 0.15], [-0.15, 0.25, 0.2, 0.12], [-0.22, -0.13, 0.27, 0.16], [0.12, -0.27, 0.16, 0.1]].flatMap(([x, z, h, R]) => [paint(new THREE.CylinderGeometry(R * 0.25, R * 0.36, h, 7).translate(x, h / 2, z), () => 1, [0.75, 0.68, 0.55]), paint(new THREE.SphereGeometry(R, 10, 5, 0, 6.283, 0, 1.6).scale(1, 0.72, 1).translate(x, h - 0.04, z), (X, Y, Z) => 0.72 + 0.5 * Math.min(1, Math.hypot(X - x, Z - z) / R) + 0.12 * Math.sin(X * 23) * Math.sin(Z * 21), [0.27, 0.15, 0.075])]))]];
 }
 /** Estrella de mar y caracola. */
 export function shell() {

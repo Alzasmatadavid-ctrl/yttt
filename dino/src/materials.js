@@ -100,8 +100,8 @@ const DUST_V = 'varying vec3 vDust;\n', DUST_AT = `
       #else
         vDust = vec3(0.);
       #endif`;
-const DUST_F = (k) => `
-      { float up = smoothstep(-.1, .75, vDust.z);
+const DUST_F = (k, tip = '1.') => `
+      { float up = smoothstep(-.1, .75, vDust.z + (dot(diffuseColor.rgb, vec3(.4)) - .3) * .9) * ${tip};
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * .35 + vec3(.012, .011, .011), vDust.y * ${k});
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.74, .8, .88), smoothstep(.15, .7, vDust.x) * up * ${k}); }`;
 
@@ -139,7 +139,7 @@ function leaf(map, sway, big = false, flower = false, isle = false) {
     s.fragmentShader = 'uniform float uTex; varying vec4 vFl;\n' + SEE_PARS + DUST_V + s.fragmentShader
       .replace('#include <normal_fragment_begin>', FLAT_FACE)
       .replace('#include <map_fragment>', '#include <map_fragment>' + (big ? SEE_THROUGH : '') + '\n if (uTex < .5) diffuseColor.rgb = vec3(.09, .15, .04) * vColor.rgb;\n diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.5, .9, .2)) * vFl.rgb, vFl.a);')
-      .replace('#include <color_fragment>', '#include <color_fragment>' + DUST_F('.85'))
+      .replace('#include <color_fragment>', '#include <color_fragment>' + DUST_F('.8', 'smoothstep(.34, 1.02, vColor.g)'))
       .replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
         totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 4.) * .8;`);
   }, 'leaf-' + sway + big + flower + isle);
@@ -177,18 +177,18 @@ export function createMaterials() {
 
   /* Suelo: hierba, tierra, arena, nieve, ceniza y roca según la zona y la pendiente. */
   const ground = (far) => patch(new THREE.MeshStandardMaterial({ roughness: 0.97 }), (s) => {
-    Object.assign(s.uniforms, { tG: { value: tex.grass }, tD: { value: tex.dirt }, tN: { value: tex.grassN }, tR: { value: tex.rock }, tF: { value: tex.fbm }, uTex: useTex, uTuft: tufted });
+    Object.assign(s.uniforms, { tG: { value: tex.grass }, tD: { value: tex.dirt }, tN: { value: tex.grassN }, tR: { value: tex.rock }, tRN: { value: tex.rockN }, tF: { value: tex.fbm }, uTex: useTex, uTuft: tufted });
     s.vertexShader = 'varying highp vec3 vW; varying vec3 vN;\n' + TERRAIN_GLSL + '\n' + s.vertexShader
       .replace('#include <beginnormal_vertex>', `highp vec2 gp = (modelMatrix * vec4(position, 1.)).xz; float cs = modelMatrix[0].x, e = max(4., cs * .55);
         vec3 objectNormal = normalize(vec3(groundY(gp - vec2(e, 0.)) - groundY(gp + vec2(e, 0.)), e * 2., groundY(gp - vec2(0., e)) - groundY(gp + vec2(0., e)))); vN = objectNormal;`)
       .replace('#include <begin_vertex>', `float gh = groundY(gp); vW = vec3(gp.x, gh, gp.y); gh -= (cs - 3.) * .05; ${far === 2 ? 'vec2 gd = abs(gp - cameraPosition.xz); gh -= 500. * (1. - smoothstep(1480., 1610., max(gd.x, gd.y)));' : ''}
         vec3 transformed = vec3(position.x, gh, position.z);`);
-    s.fragmentShader = (far ? '#define FAR\n' : '') + 'uniform sampler2D tG, tD, tN, tR, uVeg, tF; uniform float uTex, uTuft; varying highp vec3 vW; varying vec3 vN; float gWet, gRock;\n' + TERRAIN_GLSL + '\n' + s.fragmentShader
+    s.fragmentShader = (far ? '#define FAR\n' : '') + 'uniform sampler2D tG, tD, tN, tR, tRN, uVeg, tF; uniform float uTex, uTuft; varying highp vec3 vW; varying vec3 vN; float gWet, gRock; vec3 gRn;\n' + TERRAIN_GLSL + '\n' + s.fragmentShader
       .replace('#include <color_fragment>', `
         vec4 L = lookAt(vW.xz); vec4 mc = texture2D(tF, vW.xz / 420.), mf = texture2D(tF, vW.xz / 61.);
         vec3 g8 = texture2D(tG, vW.xz / 8.).rgb, wn0 = normalize(vN); float nz = g8.r - .3;
         vec3 g = (texture2D(tG, vW.xz / 4.).rgb + texture2D(tG, vW.xz / 16.).rgb) * .55 * mix(vec3(.5, .6, .34), vec3(1.34, .94, .44), L.b);
-        vec3 dd = texture2D(tD, vW.xz / 4.).rgb;
+        g *= .56 + .9 * texture2D(tF, vW.xz / 23.).g; vec3 dd = texture2D(tD, vW.xz / 4.).rgb;
         vec3 soil = dd * mix(vec3(1.), g8.ggg * 2.2, .35) * vec3(.95, .82, .66);
         float rip = sin(vW.x * 1.7 + vW.z * 2.6 + sin(vW.x * .31) * 2.4 + sin(vW.z * .23) * 1.9) * .5 + .5;
         soil = mix(soil, vec3(.72, .53, .33) * (.62 + 1.15 * dd.g) * (.9 + .12 * rip), smoothstep(.35, .85, L.b));
@@ -202,15 +202,19 @@ export function createMaterials() {
         col = mix(col, vec3(.085, .078, .078) * (.55 + 2.2 * dd.g), ash);
         /* En las cuestas asoma la roca. */
         gRock = smoothstep(.84, .68, wn0.y + nz * .3 + (mf.g - .5) * .22) * (1. - .75 * smoothstep(.4, .8, L.b) * step(vW.y, 14.));
+        /* Roca en capas: dibujo fino, dibujo grande y estratos horizontales. */
+        vec2 um = vec2(vW.x + vW.z * .8, vW.y * 1.5) / 44.; float mac = texture2D(tR, um).g, st = smoothstep(.36, .64, texture2D(tF, vec2((vW.x - vW.z) / 760., vW.y / 34. + mf.r * .1)).g);
         #ifdef FAR
-        vec3 rk = (texture2D(tR, vec2(vW.x + vW.z, vW.y * 1.4) / 46.).rgb * .6 + texture2D(tR, vec2(vW.x - vW.z, vW.y) / 170.).rgb * .55) * (.62 + 1.5 * (texture2D(tR, vec2(vW.x - vW.z * .6, vW.y * 1.2) / 13.).g - .26) + .8 * texture2D(tF, vec2(vW.x + vW.z * .7, vW.y * 2.2) / 150.).g)
+        vec2 ul = vec2(vW.x - vW.z, vW.y) / 170.; vec3 rk = texture2D(tR, um).rgb * .72 + texture2D(tR, ul).rgb * .5; gRn = texture2D(tRN, um).xyz * 2. - 1. + (texture2D(tRN, ul).xyz * 2. - 1.) * .8;
         #else
-        vec3 bw = pow(abs(wn0), vec3(3.)); bw /= bw.x + bw.y + bw.z;
-        vec3 rk = (texture2D(tR, vW.zy / 6.).rgb * bw.x + texture2D(tR, vW.xz / 6.).rgb * bw.y + texture2D(tR, vW.xy / 6.).rgb * bw.z)
+        vec2 bw = pow(abs(wn0.xz), vec2(3.)) + 1e-4, u1 = vW.zy / 6., u2 = vW.xy / 6.; bw /= bw.x + bw.y;
+        vec3 rk = (texture2D(tR, u1).rgb * bw.x + texture2D(tR, u2).rgb * bw.y) * (.52 + 1.75 * mac); gRn = (texture2D(tRN, u1).xyz * bw.x + texture2D(tRN, u2).xyz * bw.y) * 2. - 1.;
+        float fn = smoothstep(22., 85., distance(vW, cameraPosition)); rk = mix(rk, texture2D(tR, um).rgb * 1.25, fn); gRn = mix(gRn, texture2D(tRN, um).xyz * 2. - 1., fn);
         #endif
-          * mix(vec3(1.1, 1.06, 1.), vec3(1.9, 1.3, .85), smoothstep(.4, .9, L.b));
+        rk *= mix(.72, 1.26, st) * mix(vec3(1.1, 1.06, 1.), vec3(1.9, 1.3, .85), smoothstep(.4, .9, L.b));
+        rk = mix(rk, rk * vec3(.74, .86, .52) + g * .25, smoothstep(.5, .78, mf.b + wn0.y * .22) * .75 * (1. - smoothstep(.25, .6, L.b)) * (1. - smoothstep(.05, .3, L.g))); // musgo
         col = mix(col, rk * mix(1., .5, ash), gRock);
-        float snow = smoothstep(.28, .62, L.g + nz * .7) * smoothstep(.55, .78, wn0.y + nz * .2);
+        float snow = smoothstep(.28, .62, L.g + nz * .7) * smoothstep(.55, .78, wn0.y + nz * .2 + (mac - .3) * .55); gRock *= 1. - snow * .8;
         col = mix(col, vec3(.72, .78, .87) * (.86 + .5 * g8.g), snow);
         gWet = max(clamp((-.15 - vW.y) / .7, 0., 1.), uWet * .8 * (1. - snow) * (1. - smoothstep(.5, 1., L.b)));
         col *= mix(.74, 1.22, mc.r) * mix(.86, 1.12, mf.b) * mix(1., .52, gWet); col = mix(col, col * vec3(1.16, 1.0, .72), smoothstep(.45, .8, mc.b) * .7 * (1. - snow));
@@ -226,8 +230,7 @@ export function createMaterials() {
         vec3 gn = texture2D(tN, vW.xz / 4.).xyz * 2. - 1.;
         vec3 wn = normalize(wn0 + vec3(gn.x, 0., -gn.y) * .75 * uTex);
         #endif
-        /* Relieve de la roca a partir de su propio dibujo. */
-        if (gRock > .05) { float hh = dot(diffuseColor.rgb, vec3(.4)) / (.35 + fwidth(vW.y) * .4); vec3 px = dFdx(vW), py = dFdy(vW), r1 = cross(py, wn), r2 = cross(wn, px); float det = dot(px, r1); vec3 gd = sign(det) * (dFdx(hh) * r1 + dFdy(hh) * r2); wn = normalize(mix(wn, normalize(abs(det) * wn - gd * .55), gRock)); }
+        { vec3 T = normalize(vec3(wn0.z + 1e-3, 0., -wn0.x)), B = cross(wn0, T); wn = normalize(mix(wn, normalize(wn0 + (T * gRn.x + B * gRn.y) * 1.15), gRock)); }
         normal = normalize((viewMatrix * vec4(wn, 0.)).xyz);`);
   }, 'ground' + far);
   mats.ground = ground(0); mats.ground1 = ground(1); mats.ground2 = ground(2);
@@ -242,7 +245,7 @@ export function createMaterials() {
         const highp float R = ${GRASS_R.toFixed(1)};
         highp vec2 gb = aOff.xy + floor((uAt - aOff.xy) / R + .5) * R;
         vec4 L = lookAt(gb);
-        vColor.rgb *= .75 + .5 * fract(aOff.w * 7.3); vColor.r *= .85 + .6 * fract(aOff.w * 3.1);
+        vColor.rgb *= .7 + .5 * fract(aOff.w * 7.3); vColor.r *= .74 + .5 * fract(aOff.w * 3.1);
         vColor.rgb = mix(vColor.rgb, vColor.rgb * vec3(1.95, 1.32, .8), L.b * .9);
         vColor.rgb = mix(vColor.rgb, vec3(2.2, 2.4, 2.8) * (.5 + position.y), smoothstep(.1, .5, L.g)) * (1. - .6 * L.a);`)
       .replace('#include <begin_vertex>', `
@@ -262,7 +265,26 @@ export function createMaterials() {
 }
 export const GRASS_R = 72, COVER_R = 84;
 /** Matas del sotobosque: el sombreador las coloca en el terreno y las esconde donde no toca (caminos, nieve, ceniza y arena). */
-export const lush = { value: 0 };
+export const lush = { value: 0 }, bloomy = { value: 0 };
+/** Flores: salen en manchas de un solo color, solo donde hay prado. */
+export function flowerMaterial() {
+  return patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true }), (s) => {
+    s.uniforms.uTime = time; s.uniforms.uAt = mats.grassAt; s.uniforms.uBloomy = bloomy;
+    s.vertexShader = `uniform float uTime, uBloomy; uniform highp vec2 uAt; attribute vec4 aOff;\n ${TERRAIN_GLSL}\n` + s.vertexShader
+      .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
+      .replace('#include <color_vertex>', `#include <color_vertex>
+        const highp float R = 62.; highp vec2 gb = aOff.xy + floor((uAt - aOff.xy) / R + .5) * R; vec4 L = lookAt(gb);
+        float tint = fract(floor(sin(gb.x * .052 + 1.7) * 2. + cos(gb.y * .047) * 2.4 + 9.) * .377);
+        vec3 fc = tint < .3 ? vec3(.2, .2, .72) : tint < .52 ? vec3(.86, .84, .78) : tint < .76 ? vec3(.88, .6, .07) : vec3(.5, .13, .5);
+        vColor.rgb = mix(vColor.rgb, fc * (.72 + .5 * fract(aOff.w * 9.1)), step(.95, min(color.r, color.b)));`)
+      .replace('#include <begin_vertex>', `
+        float gy = groundY(gb), far = distance(gb, uAt), patch_ = .5 + .5 * sin(gb.x * .13 + sin(gb.y * .09) * 2.6) * cos(gb.y * .12 + 2.);
+        float k = step(aOff.w, uBloomy * smoothstep(.45, .8, patch_)) * step(L.r, .3) * step(L.g, .1) * step(L.a, .2) * step(-.3, gy) * (.8 + .7 * fract(aOff.w * 5.7)) * (1. - smoothstep(R * .38, R * .5, far));
+        float c = cos(aOff.z), si = sin(aOff.z); vec3 q = vec3(position.x * c - position.z * si, position.y * 1.35, position.x * si + position.z * c) * k; q.x += sin(uTime * 2.1 + gb.x) * position.y * position.y * .12 * k;
+        vec3 transformed = vec3(gb.x + q.x, gy + q.y - .02, gb.y + q.z);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', FLAT_FACE);
+  }, 'flowers');
+}
 export function coverMaterial(map, id, sway = 0.05) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true });
   return patch(m, (s) => {

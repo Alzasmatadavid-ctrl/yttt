@@ -13,7 +13,7 @@ export function loadBeast(k) {
     if (!SCALY.has(k)) geos.fur = furry(geos.hi); lib[k] = { H, geos };
   })());
 }
-const LAYERS = 5, FURLEN = { ciervo: 0.018, lobo: 0.05, oso: 0.05, jabali: 0.035, cabra: 0.028, jaguar: 0.012, tapir: 0.01, bufalo: 0.022, gacela: 0.01, camello: 0.02, yak: 0.11, mamut: 0.11, carpincho: 0.025 };
+const LAYERS = 5; export const FURLEN = { ciervo: 0.018, lobo: 0.05, oso: 0.05, jabali: 0.035, cabra: 0.028, jaguar: 0.012, tapir: 0.01, bufalo: 0.022, gacela: 0.01, camello: 0.02, yak: 0.11, mamut: 0.11, carpincho: 0.025 };
 /** Repite la piel en capas que crecen hacia fuera: cada capa deja ver solo las hebras que llegan a su altura. */
 function furry(g) {
   const nv = g.attributes.position.count, ix = g.index.array, X = g.attributes.aX.array, keep = []; for (let i = 0; i < ix.length; i += 3) if (X[ix[i]] < 0.5 && X[ix[i + 1]] < 0.5 && X[ix[i + 2]] < 0.5) keep.push(ix[i], ix[i + 1], ix[i + 2]); const G = new THREE.BufferGeometry(); for (const n in g.attributes) { const a = g.attributes[n], A = new a.array.constructor(a.array.length * LAYERS); for (let l = 0; l < LAYERS; l++) A.set(a.array, l * a.array.length); G.setAttribute(n, new THREE.BufferAttribute(A, a.itemSize, a.normalized)); } const S = new Float32Array(nv * LAYERS), I = new Uint32Array(keep.length * LAYERS); for (let l = 0; l < LAYERS; l++) { S.fill((l + 1) / LAYERS, l * nv, (l + 1) * nv); for (let i = 0; i < keep.length; i++) I[l * keep.length + i] = keep[i] + l * nv; } G.setAttribute('aS', new THREE.BufferAttribute(S, 1)); G.setIndex(new THREE.BufferAttribute(I, 1)); return G;
