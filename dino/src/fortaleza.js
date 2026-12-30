@@ -130,13 +130,23 @@ export function fm_patio(g, o0, lod) {
   g.pole(L.viga, [X, HT, Z + 2.4], [X, HT + 2.5, Z + 2.4], 0.13, 0.1, { n: 6, t: wood }); g.pole(L.viga, [X + 0.6, HT, Z + 1.7], [X, HT + 1.7, Z + 2.4], 0.08, 0.07, { n: 5, t: wood }); g.pole(L.viga, [-17, -0.3, 47], [-17, 2.6, 47], 0.14, 0.11, { n: 6, t: wood }); return { ...o0, top: HT };
 }
 
+/** Poste de tirolina: anclaje, tirante y farol. `far` = el de llegada, con tarima. */
+export function fm_poste(g, o0, lod) {
+  const o = look(o0), wood = C.COL.roble; g.pole(L.viga, [0, -1.2, 0], [0, 3.5, 0], 0.17, 0.13, { n: 7, t: wood }); g.pole(L.viga, [0, -0.6, o.far ? 1.6 : -1.6], [0, 2.7, 0], 0.1, 0.09, { n: 6, t: wood }); g.pole(L.viga, [-0.6, 2.9, 0], [0.6, 2.9, 0], 0.08, 0.08, { n: 6, t: wood }); g.wall(0, -0.6, 0, 0.3, 4, 0.3, 0, L.tabla);
+  if (o.far) { g.box(L.tabla, 4.4, 0.24, 4.2, 0, -0.1, -2.3, { t: wood, no: 0 }); g.deck(0, 0.14, -2.3, 4.4, 4.2); for (const [x, z] of [[-1.9, -0.6], [1.9, -0.6], [-1.9, -4], [1.9, -4]]) g.pole(L.viga, [x, -2.4, z], [x, -0.05, z], 0.13, 0.12, { n: 5, t: wood }); }
+  if (!lod) { g.lathe(L.hierro, [[0.02, 3.42], [0.16, 3.36], [0.14, 3.2], [0.02, 3.14]], 0, 0, 0, { n: 8, t: C.COL.hierro }); g.box(L.liso | FUEGO, 0.16, 0.24, 0.16, 0.5, 2.5, 0, { t: [2.6, 1.4, 0.5], no: 0 }); g.light(0.5, 2.6, 0, [1.5, 0.8, 0.3], 9); } return { ...o0, top: 3.6 };
+}
+/** Donde acaba la gran tirolina, junto a Vereda. */
+export const LLEGADA = [280, 480];
+
 /* ---------- Reparto ---------- */
 /** Piezas de la fortaleza en coordenadas del mundo, listas para cargarse por separado. */
-export function fortaleza(p) {
+export function fortaleza(p, groundY) {
   const at = (fn, x, z, R, extra = {}) => ({ fn, x: p.x, y: p.y, z: p.z, ry: PI, cx: p.x - x, cz: p.z - z, R, seed: 5, o: {}, id: 'faro:' + fn, ...extra }), put = (fn, x, z, ry, o = {}, y = 0, R) => ({ fn, x: p.x - x, y: p.y + y, z: p.z - z, ry: ry + PI, o, ...(R && { R }) });
   const sala = { fn: 'fm_sala', pub: true, i: 0, cx: p.x, cz: p.z + 13, x: p.x, z: p.z + 13, ry: PI, w: 15, d: 34, front: [p.x, p.z - 6] };
   return [
     ['faro:suelo', [at('fm_suelo', 0, 10, 46)]], ['faro:levante', [at('fm_levante', 48, 16, 24)]], ['faro:frente', [at('fm_frente', 0, 60, 27)]], ['faro:poniente', [at('fm_poniente', -50, 18, 24)]], ['faro:terraza', [at('fm_terraza', 0, -4, 30)]], ['faro:sala', [at('fm_sala', 0, -13, 20, { lot: sala })]], ['faro:alas', [at('fm_alas', 0, -22, 29)]], ['faro:luz', [at('fm_luz', 0, -42, 22)]], ['faro:patio', [at('fm_patio', -28, 32, 19)]],
+    ['faro:vuelo', [put('fm_poste', -9, 82, 0, {}, 0, 3)]], ...(groundY ? [['faro:llegada', [{ fn: 'fm_poste', x: LLEGADA[0], y: groundY(...LLEGADA), z: LLEGADA[1], ry: Math.atan2(p.x + 9 - LLEGADA[0], p.z - 82 - LLEGADA[1]) + PI, o: { far: true }, R: 4 }]]] : []),
     ['faro:mercado', [put('herreria', 39.5, -3, -PI / 2, {}, 0, 8), put('establo', 41, 36, -2.4, {}, 0, 8), put('puesto', 16, 32, 0.5, { c: 0 }), put('puesto', 24, 30, -0.4, { c: 2, kind: 'pan' }), put('puesto', 30, 36, -1.2, { c: 1, kind: 'tela' }), put('fuente', 22, 38.5, 0, { s: 1 }, 0, 3), put('diana', 12, 48.4, PI), put('diana', 15, 48.8, PI), put('diana', 18, 49.2, PI), put('carro', 34, 28, 0.8), put('barriles', 33.6, 6, 0), put('barriles', 12.4, 13.6, 0), put('lena', 34, -9, 1.4), put('banco', 18.6, 36, -0.8), put('banco', 25.4, 41, 2.6), ...[[8, 30], [-8, 30], [34, 20], [10, 44], [-8.6, 46], [28, 45]].map(([x, z]) => put('farol', x, z, 0, { h: 3.2 }))]],
   ];
 }
