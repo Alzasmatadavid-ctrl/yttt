@@ -58,7 +58,7 @@ export function createBeasts(ctx) {
   const set = (b, st, t = 4) => { b.st = st; b.t = t; };
 
   /* ---------- Aparecer y desaparecer ---------- */
-  const fits = (K, x, z) => { const g = groundY(x, z); if (K.wet) { if (g > WATER + 1.2 || g < WATER - 1.6) return false; } else if (g < WATER + 0.25) return false; if (g < env.mist + 1.5 || g < -8) return false; const e = 2, s = Math.hypot(groundY(x + e, z) - groundY(x - e, z), groundY(x, z + e) - groundY(x, z - e)) / (2 * e); if (s > (K.climb ? 1.2 : 0.75)) return false; for (const p of PLACES) if (Math.hypot(p.x - x, p.z - z) < p.r + 14) return false; return true; };
+  const fits = (K, x, z) => { if (ctx.towns?.townAt(x, z, 6)) return false; const g = groundY(x, z); if (K.wet) { if (g > WATER + 1.2 || g < WATER - 1.6) return false; } else if (g < WATER + 0.25) return false; if (g < env.mist + 1.5 || g < -8) return false; const e = 2, s = Math.hypot(groundY(x + e, z) - groundY(x - e, z), groundY(x, z + e) - groundY(x, z - e)) / (2 * e); if (s > (K.climb ? 1.2 : 0.75)) return false; for (const p of PLACES) if (Math.hypot(p.x - x, p.z - z) < p.r + 14) return false; return true; };
   function spawn(p) {
     const wild = list.filter((b) => !b.tame).length; if (wild >= crowd() || env.inside) return; const a = Math.random() * 6.28, d = 62 + Math.random() * 60, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d, B = BIOMES[biomeAt(x, z)]?.id || 'costa', T = LIVE[B] || LIVE.laderas; if (Math.max(Math.abs(x), Math.abs(z)) > 2980) return;
     ctx.camera.getWorldDirection(t1); if (d < 95 && t1.x * Math.sin(a) + t1.z * Math.cos(a) > 0.62 && ctx.running) return; let sum = 0; for (const k in T) sum += T[k]; let r = Math.random() * sum, k = ''; for (const q in T) if ((r -= T[q]) <= 0) { k = q; break; } k ||= Object.keys(T)[0]; const K = BEASTS[k]; if (list.some((b) => b.kind === k && !b.tame && b.alive) && Math.random() < 0.7) return; if (!fits(K, x, z)) return; if (!hasBeast(k)) { loadBeast(k).catch(() => {}); return; }
@@ -134,6 +134,8 @@ export function createBeasts(ctx) {
   /** Flecha calmante. */
   A.calm = (b) => { if (b.tame || !b.alive) return; const n = b.max > 500 ? 0.34 : b.max > 200 ? 0.5 : 1; b.doze = (b.doze || 0) + n; b.foe = null; if (b.doze >= 1) { b.doze = 0; b.calmT = 45; b.fear = 0; set(b, 'graze', 4); ctx.signal(b, `${b.K.n}: se ha tumbado, tranquilo. Dale de comer de la mano.`, 'good'); } else { set(b, 'flee', 3); ctx.signal(b, 'Hace falta otra flecha calmante.'); } };
   /** Animales que mueve otra persona, y traspaso de unas manos a otras. */
+  /** Fieras que atacan los campos de una población. */
+  A.raid = async (x, z, n) => { const T = LIVE[BIOMES[biomeAt(x, z)]?.id] || LIVE.laderas, k = Object.keys(T).find((q) => BEASTS[q].t === 'hunt') || 'lobo'; await loadBeast(k).catch(() => {}); if (!hasBeast(k)) return; const id = ++herd; for (let i = 0; i < n; i++) { const a = i * 2.1, b = make(k, x + Math.sin(a) * (4 + i * 2), z + Math.cos(a) * (4 + i * 2), { herd: id }); if (b) b.home.set(x, 0, z); } };
   A.make = make; A.drop = drop; A.set = set;
   A.each = (fn) => { for (const b of list) if (b.alive && !(b.tame && b.rider)) fn(b); };
   /** Ataque de la montura. */

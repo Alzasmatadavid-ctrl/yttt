@@ -148,27 +148,29 @@ function leaf(map, sway, big = false, flower = false, isle = false) {
 }
 
 /** Arquitectura: una sola textura con 16 capas; la nieve cuaja en lo que mira al cielo y las ventanas se encienden de noche. */
+/** Luces de interior: hasta cuatro lámparas u hogares cercanos (posición y fuerza). */
+export const hearth = { uHear: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
 function arch(cut = true) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
   return patch(m, (s) => {
-    Object.assign(s.uniforms, view, archTex, { uTime: time });
-    s.vertexShader = 'attribute vec2 aU; attribute vec4 aC; uniform float uTime; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(s.uniforms, view, archTex, { uTime: time }, cut ? null : hearth);
+    s.vertexShader = (cut ? '' : 'varying vec3 vWP;\n') + 'attribute vec2 aU; attribute vec4 aC; uniform float uTime; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vT = aC.rgb * aC.rgb * (2. / 65025.); vFlag = floor(aC.a / 16. + .01); vA = vec3(aU, aC.a - vFlag * 16.);
       #ifdef USE_INSTANCING
         vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.); float wn = normalize((modelMatrix * instanceMatrix * vec4(normal.xyz, 0.)).xyz).y;
       #else
         vec4 wp = modelMatrix * vec4(transformed, 1.); float wn = normal.y;
       #endif
-      vec4 zone = lookAt(wp.xz); zone *= 1. - smoothstep(290., 320., wp.y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), wn);
+      ${cut ? '' : 'vWP = wp.xyz;'} vec4 zone = lookAt(wp.xz); zone *= 1. - smoothstep(290., 320., wp.y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), wn);
       if (vFlag > 2.5) { float sw = sin(uTime * 2.3 + wp.x * .7 + wp.z * .5) * .5 + sin(uTime * 3.7 + wp.x * 1.9 + wp.y) * .3; transformed.x += sw * .12 * aU.y; transformed.z += sw * .16 * aU.y; }`);
-    s.fragmentShader = 'uniform mediump sampler2DArray uArch; uniform mediump sampler2DArray uArchN; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + SEE_PARS + DUST_V + s.fragmentShader
+    s.fragmentShader = (cut ? '' : 'varying vec3 vWP; uniform vec4 uHear[4];\n') + 'uniform mediump sampler2DArray uArch; uniform mediump sampler2DArray uArchN; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + SEE_PARS + DUST_V + s.fragmentShader
       .replace('#include <map_fragment>', (cut ? SEE_THROUGH : '') + `
       float la = floor(vA.z + .5); vec3 nt = texture(uArchN, vec3(vA.xy, la)).xyz; diffuseColor.rgb = texture(uArch, vec3(vA.xy, la)).rgb * vT;`)
       .replace('#include <color_fragment>', DUST_F('.92', 'step(vFlag, .5)'))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = la == 12. ? .28 : la == 13. ? .5 : .93; roughnessFactor *= 1. - .45 * uWet;')
       .replace('#include <normal_fragment_maps>', `{ vec3 ep = -vViewPosition, q0 = dFdx(ep), q1 = dFdy(ep), Nn = normal; vec2 s0 = dFdx(vA.xy), s1 = dFdy(vA.xy); vec3 q1p = cross(q1, Nn), q0p = cross(Nn, q0), Tn = q1p * s0.x + q0p * s1.x, Bn = q1p * s0.y + q0p * s1.y; float dt = max(dot(Tn, Tn), dot(Bn, Bn)), sc = dt == 0. ? 0. : inversesqrt(dt); vec2 nx = (nt.xy * 2. - 1.) * 1.15; normal = normalize(Tn * (nx.x * sc) + Bn * (nx.y * sc) + Nn * sqrt(max(.05, 1. - min(.95, dot(nx, nx))))); }`)
       .replace('#include <emissivemap_fragment>', `{ float lit = (la == 10. || la == 12.) ? smoothstep(.12, .7, nt.z) * step(.55, vT.r) : 0.; totalEmissiveRadiance += vec3(2.7, 1.2, .34) * lit * smoothstep(.25, .8, uNight + .1) * (vFlag > .5 ? 0. : 1.);
-        if (vFlag > .5 && vFlag < 1.5) totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(2.6, 2.7, 2.9), vec3(.1, .13, .22), uNight) + vec3(.62, .68, .74) * nt.z * (1. - uNight) * .9; if (vFlag > 1.5 && vFlag < 2.5) totalEmissiveRadiance += diffuseColor.rgb * 2.2; }`);
+        if (vFlag > .5 && vFlag < 1.5) totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(2.6, 2.7, 2.9), vec3(.1, .13, .22), uNight) + vec3(.62, .68, .74) * nt.z * (1. - uNight) * .9; if (vFlag > 1.5 && vFlag < 2.5) totalEmissiveRadiance += diffuseColor.rgb * 2.2; }${cut ? '' : ' { vec3 N = inverseTransformDirection(normal, viewMatrix), q = vec3(0.); for (int i = 0; i < 4; i++) { vec3 l = uHear[i].xyz - vWP; float d = dot(l, l); q += vec3(1., .56, .24) * uHear[i].w * (max(dot(N, l) * inversesqrt(d + .01), 0.) * .8 + .2) / (1. + d * .3); } totalEmissiveRadiance += diffuseColor.rgb * q * 1.5; diffuseColor.rgb *= .72; }'}`);
   }, 'arch-' + cut);
 }
 

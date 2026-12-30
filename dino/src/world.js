@@ -95,7 +95,7 @@ export function createWorld(scene) {
   /* ---------- Trozos de valle, generados sin fin ---------- */
   const chunks = new Map();
   const gone = new Map(); // recursos ya recogidos -> instante en que vuelven
-  const moving = new Set();
+  const moving = new Set(), cleared = [];
   let shown = true, sky = false, clock = 0, pcx = NaN, pcz = NaN, dirty = true, dense = true, pyaw = 0, half = 0.5, X = 0, Z = 0;
 
   function build(cx, cz) {
@@ -116,6 +116,7 @@ export function createWorld(scene) {
         if (kind === 'palm' && BIOMES[zone].id === 'desierto' && river > 45) continue; }
         const td = trailDist(x, z);
         if (tree ? td < 4.6 + K.solid || dirtAt(x, z) > (zone === 0 ? 0.55 : 1.1) || y > (kind === 'pine' ? 215 : 150) || slopeAt(x, z) > 0.85 : kind !== 'egg' && td < 2.6) continue;
+        if (cleared.some((c) => Math.hypot(c[0] - x, c[1] - z) < c[2])) continue;
         if (keep.some((p) => { const q = Math.hypot(p.x - x, p.z - z), o = p.plan; if (!o) return q < p.r * (p.kind === 'cueva' ? 0.95 : K.decor ? 0.85 : 1.02); if (q > o.R) return false; if (tree && p.tier !== 'aldea' && (((x * 3.77 + z * 9.13) % 1) + 1) % 1 > 0.5) return true; if (o.at(x, z) || (warm && ['faro', 'bosque', 'colmillo', 'ceniza'].includes(p.style))) return true; const e = tree ? 2.6 : K.solid ? 1.5 : 0; if (e && (o.at(x + e, z) || o.at(x - e, z) || o.at(x, z + e) || o.at(x, z - e))) return true; return q < p.r && (((x * 7.31 + z * 3.17) % 1) + 1) % 1 > (tree ? 0.8 : 0.3); })) continue;
         // Entre tronco y tronco siempre cabe un rex.
         if (K.solid && list.some((o) => KINDS[o.kind].solid && Math.hypot(o.x - x, o.z - z) < 3.7 + K.solid + KINDS[o.kind].solid)) continue;
@@ -162,6 +163,9 @@ export function createWorld(scene) {
   return {
     meshes, grass,
     refresh() { dirty = true; },
+    /** Quita la vegetación de un círculo mientras dure la partida (obras y aldeas que crecen). */
+    clear(x, z, r) { if (cleared.some((c) => c[0] === x && c[1] === z && c[2] >= r)) return; cleared.push([x, z, r]); for (let a = Math.floor((x - r) / CHUNK); a <= Math.floor((x + r) / CHUNK); a++) for (let b = Math.floor((z - r) / CHUNK); b <= Math.floor((z + r) / CHUNK); b++) chunks.delete(a + ',' + b); dirty = true; },
+    unclear() { for (const [x, z, r] of cleared.splice(0)) for (let a = Math.floor((x - r) / CHUNK); a <= Math.floor((x + r) / CHUNK); a++) for (let b = Math.floor((z - r) / CHUNK); b <= Math.floor((z + r) / CHUNK); b++) chunks.delete(a + ',' + b); dirty = true; },
     /** Dentro de una cueva el exterior no se dibuja. */
     show(on) { shown = on; floor.visible = on; grass.visible = on && this.grassOn; for (const m of cover) m.visible = grass.visible; dirty = true; }, grassOn: true,
     setGrass(on) { this.grassOn = on; grass.visible = on && shown; for (const m of cover) m.visible = grass.visible; },

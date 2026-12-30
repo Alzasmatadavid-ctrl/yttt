@@ -104,7 +104,7 @@ export class Geo {
   hipAt(x, y, z, w, h, t) { const a = w / 2; for (let i = 0; i < 4; i++) { this.at(x, y, z, i * Math.PI / 2); this.tri([-a, 0, a], [a, 0, a], [0, h, 0], L.sillar, [[0, 0], [w / 4, 0], [w / 8, h / 4]], t); this.end(); } return this; }
 
   /* ---------- Lo que se pisa, contra lo que se choca y lo que alumbra ---------- */
-  wall(x, y, z, w, h, d, ry = 0, m = 0) { this.phys?.solids.push({ x: this.wx(x, z), z: this.wz(x, z), w: w / 2, d: d / 2, ry: this.a + ry, y0: this.oy + y - 0.6, y1: this.oy + y + h - 0.4, b: this.oy + y, t: this.oy + y + h, m }); return this; }
+  wall(x, y, z, w, h, d, ry = 0, m = 0) { this.phys?.solids.push({ x: this.wx(x, z), z: this.wz(x, z), w: w / 2, d: d / 2, ry: this.a + ry, y0: this.oy + y - (y > 0.9 ? 0.02 : 0.6), y1: this.oy + y + h - 0.4, b: this.oy + y, t: this.oy + y + h, m }); return this; }
   round(x, y, z, r0, r1, h, m = 0) { this.phys?.solids.push({ x: this.wx(x, z), z: this.wz(x, z), r: Math.max(r0, r1) * 0.97, r0, r1, y0: this.oy + y - 0.6, y1: this.oy + y + h - 0.4, b: this.oy + y, t: this.oy + y + h, m }); return this; }
   deck(x, y, z, w, d, ry = 0) { this.phys?.floors.push({ x: this.wx(x, z), z: this.wz(x, z), w: w / 2, d: d / 2, ry: this.a + ry, y: this.oy + y }); return this; }
   disc(x, y, z, r) { this.phys?.floors.push({ x: this.wx(x, z), z: this.wz(x, z), rr: r, y: this.oy + y }); return this; }

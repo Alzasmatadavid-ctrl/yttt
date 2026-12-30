@@ -156,3 +156,10 @@ function finish(O, T) {
 /** Camino por las calles entre dos nodos (los más cercanos a cada puerta). */
 export function route(O, a, b) { if (a === b) return [a]; const prev = new Int32Array(O.nodes.length).fill(-1), dist = new Float32Array(O.nodes.length).fill(1e9), Q = [a]; dist[a] = 0; prev[a] = a; while (Q.length) { let m = 0; for (let i = 1; i < Q.length; i++) if (dist[Q[i]] < dist[Q[m]]) m = i; const c = Q.splice(m, 1)[0]; if (c === b) break; for (const n of O.links[c]) { const d = dist[c] + Math.hypot(O.nodes[n][0] - O.nodes[c][0], O.nodes[n][1] - O.nodes[c][1]); if (d < dist[n]) { if (dist[n] > 1e8) Q.push(n); dist[n] = d; prev[n] = c; } } } if (prev[b] < 0) return [a, b]; const L = [b]; let c = b; while (c !== a) { c = prev[c]; L.push(c); } return L.reverse(); }
 export const TINT = F; void smooth;
+
+/** Huecos donde una aldea puede crecer: mirando a la plaza, sin pisar calles, campos ni casas. */
+export function spots(p, { groundY, riverDist, trailDist }, n = 14, w = 8.4, d = 7.4) {
+  const o = p.plan, L = [], q = o.square || { x: p.x, z: p.z }, free = (x, z, a) => { const c = Math.cos(a), s = Math.sin(a); let lo = 1e9, hi = -1e9; for (const u of [-0.5, -0.17, 0.17, 0.5]) for (const v of [-0.5, 0, 0.5]) { const X = x + u * (w + 1.4) * c + v * (d + 1.4) * s, Z = z - u * (w + 1.4) * s + v * (d + 1.4) * c, y = groundY(X, Z); lo = Math.min(lo, y); hi = Math.max(hi, y); if (o.at?.(X, Z) || y < 0.4 || riverDist(X, Z) < 9 || trailDist(X, Z) < 2.4) return null; } return hi - lo > 2.3 ? null : hi; };
+  for (let k = 0, R = Math.max(12, p.r * 0.3); R < Math.max(p.r, 24) * 1.55 && L.length < n; R += 3.2) for (let i = 0, m = Math.round((R * 6.28) / 4); i < m && L.length < n; i++, k++) { const a = (i / m) * 6.283 + R * 0.37, x = q.x + Math.sin(a) * R, z = q.z + Math.cos(a) * R; if (L.some((e) => Math.hypot(e.x - x, e.z - z) < Math.hypot(w, d) * 0.98)) continue; const ry = a + Math.PI, y = free(x, z, ry); if (y !== null) L.push({ x, y: y + 0.02, z, ry, w, d, cx: x, cz: z, front: [x + Math.sin(ry) * (d / 2 + 1.5), z + Math.cos(ry) * (d / 2 + 1.5)] }); }
+  return L;
+}

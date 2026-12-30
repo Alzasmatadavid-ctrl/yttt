@@ -19,10 +19,10 @@ export function pared(g, len, h, t, l, tint, holes = [], y = 0, ends = 3) {
   piece(x, len / 2, 0, h, holes.length ? ends & 1 : ends);
 }
 /** Choques de la misma pared. */
-function muroSol(g, len, h, t, l, holes, y) { if (!g.phys) return; let x = -len / 2; for (const q of holes) { if (q.x - q.w / 2 - x > 0.05) g.wall((x + q.x - q.w / 2) / 2, y, -t / 2, q.x - q.w / 2 - x, h, t, 0, l); if (h - q.y - q.h > 0.1) g.wall(q.x, y + q.y + q.h, -t / 2, q.w, h - q.y - q.h, t, 0, l); x = q.x + q.w / 2; } if (len / 2 - x > 0.05) g.wall((x + len / 2) / 2, y, -t / 2, len / 2 - x, h, t, 0, l); }
+export function muroSol(g, len, h, t, l, holes, y) { if (!g.phys) return; let x = -len / 2; for (const q of holes) { if (q.x - q.w / 2 - x > 0.05) g.wall((x + q.x - q.w / 2) / 2, y, -t / 2, q.x - q.w / 2 - x, h, t, 0, l); if (h - q.y - q.h > 0.1) g.wall(q.x, y + q.y + q.h, -t / 2, q.w, h - q.y - q.h, t, 0, l); x = q.x + q.w / 2; } if (len / 2 - x > 0.05) g.wall((x + len / 2) / 2, y, -t / 2, len / 2 - x, h, t, 0, l); }
 /** Ventana emplomada con marco, alféizar y, si se quiere, contraventanas o flores. */
 export function ventana(g, x, y, w, h, { r = Math.random, wood = COL.roble, shut, flower, stone, arch, n = 1, z = 0 } = {}) {
-  const lit = r() < 0.62 ? WHITE : [0.5, 0.52, 0.56]; g.quad([x - w / 2, y, z + 0.025], [x + w / 2, y, z + 0.025], [x + w / 2, y + h, z + 0.025], [x - w / 2, y + h, z + 0.025], L.vidrio, [[0, 0], [n, 0], [n, 1], [0, 1]], lit, [0, 0, 1]);
+  const lit = r() < 0.62 ? WHITE : [0.5, 0.52, 0.56]; g.spot('win', x, y, z, { w, h }); g.quad([x - w / 2, y, z + 0.025], [x + w / 2, y, z + 0.025], [x + w / 2, y + h, z + 0.025], [x - w / 2, y + h, z + 0.025], L.vidrio, [[0, 0], [n, 0], [n, 1], [0, 1]], lit, [0, 0, 1]);
   if (arch) { const a = w / 2, H = a * 1.25, m = [x, y + h + H, z + 0.025]; g.tri([x - a, y + h, z + 0.025], [x + a, y + h, z + 0.025], m, L.vidrio, [[0.1, 0.55], [0.9, 0.55], [0.5, 0.95]], lit); const q = stone || COL.claro; for (const s of [-1, 1]) { g.bar(x + s * a, y + h, x + s * a * 0.62, y + h + H * 0.66, 0.2, z, z + 0.14, q, L.sillar); g.bar(x + s * a * 0.62, y + h + H * 0.66, x, y + h + H, 0.2, z, z + 0.14, q, L.sillar); } }
   if (stone) { for (const s of [-1, 1]) g.box(L.sillar, 0.2, h, 0.14, x + s * (w / 2 + 0.08), y, z + 0.07, { t: stone, no: 40 }); if (!arch) g.box(L.sillar, w + 0.5, 0.24, 0.18, x, y + h, z + 0.09, { t: stone, no: 32 }); g.box(L.sillar, w + 0.5, 0.16, 0.26, x, y - 0.16, z + 0.13, { t: stone, no: 32 }); }
   else { g.box(L.viga, w + 0.22, 0.12, 0.12, x, y + h, z + 0.06, { t: wood, no: 32 }); g.box(L.viga, w + 0.3, 0.09, 0.2, x, y - 0.09, z + 0.1, { t: wood, no: 32 }); }
@@ -56,12 +56,12 @@ function buhardilla(g, w, h, o) { const { wall, tint, rf, rt, wood, r } = o; g.b
 
 /* ---------- Casa: la base de casi todo ---------- */
 export function casa(g, o, lod = 0) {
-  const { w, d, r, n = 2, b = L.campo, bt = COL.gris, u = 'ent', ut = COL.crema, wd = COL.roble, rf = L.teja, rt = COL.teja, pit = 1.15, ax = 0, fl = 0.45, drop = fl, jet = 0.32, ov = 0.55, og = 0.45, sag = 0.16, flare = 0.3, shut, flower, rich, ch = 1, dm = 0, dw = 1.15, dh = 2.15, dx = 0, win = 0.6, hs, stone, arch, T = 0.32, stage = 3, back = true, low = 2.6 } = o, H = hs || [3.05, 2.75, 2.6, 2.5];
+  const { w = 7.2, d = 8.4, r, n = 2, b = L.campo, bt = COL.gris, u = 'ent', ut = COL.crema, wd = COL.roble, rf = L.teja, rt = COL.teja, pit = 1.15, ax = 0, fl = 0.45, drop = fl, jet = 0.32, ov = 0.55, og = 0.45, sag = 0.16, flare = 0.3, shut, flower, rich, ch = 1, dm = 0, dw = 1.15, dh = 2.15, dx = 0, win = 0.6, hs, stone, arch, T = 0.32, stage = 3, back = true, low = 2.6 } = o, H = hs || [3.05, 2.75, 2.6, 2.5];
   const base = g.base; g.base = g.oy - 0.1; let y = fl, W = w, D = d; const sides = (f) => { for (let i = 0; i < 4; i++) { const a = i * PI / 2, L1 = i % 2 ? D : W, q = i % 2 ? W / 2 : D / 2; g.at(Math.sin(a) * q, y, Math.cos(a) * q, a); f(i, L1); g.end(); } };
   g.box(b === L.tronco || b === L.tabla || b === L.panel ? L.campo : b, w + 0.24, low + fl, d + 0.24, 0, -low, 0, { t: mul(bt, b === L.tronco || b === L.tabla ? 1 : 0.92), no: 8, bat: 0.06 }); if (g.phys) g.wall(0, -1, 0, w + 0.24, 1 + fl, d + 0.24, 0, L.campo);
-  if (stage < 1) { g.deck(0, fl, 0, w, d); g.base = base; return o; }
+  g.deck(0, fl, 0, w, d); o.fr = [g.ox, g.oy, g.oz, g.a]; Object.assign(o, { n, b, dx, dw, dh, rich }); if (stage < 1) { g.base = base; return o; }
   const rooms = []; for (let f = 0; f < n; f++) {
-    const h = H[f], ent = f ? u === 'ent' : b === L.panel, l = f ? (ent ? L.cal : u) : b === L.panel ? L.cal : b, tint = f || b === L.panel ? ut : bt, door = f === 0 ? [{ x: dx, w: dw, h: dh, y: 0 }] : []; rooms.push({ y, h, W, D });
+    const h = H[f], ent = f ? u === 'ent' : b === L.panel, l = f ? (ent ? L.cal : u) : b === L.panel ? L.cal : b, tint = f || b === L.panel ? ut : bt, door = f === 0 && Math.abs(dx) < w / 2 ? [{ x: dx, w: dw, h: dh, y: 0 }] : []; rooms.push({ y, h, W, D });
     if (f && jet && !lod && stage > 1) { for (const s of [-1, 1]) for (let i = 0, m = Math.round(D / 0.9); i <= m; i++) g.box(L.viga, 0.34, 0.2, 0.16, s * (W / 2 - 0.12), y - 0.24, -D / 2 + (i / m) * D, { t: wd, no: 4 }); for (const s of [-1, 1]) for (let i = 0, m = Math.round(W / 0.9); i <= m; i++) g.box(L.viga, 0.16, 0.2, 0.34, -W / 2 + (i / m) * W, y - 0.24, s * (D / 2 - 0.12), { t: wd, no: 4 }); }
     sides((i, L1) => {
       const hole = i === 0 ? door : [];
