@@ -91,7 +91,7 @@ const FLAT_FACE = THREE.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacin
 const DUST_V = 'varying vec3 vDust;\n', DUST_AT = `
       #ifdef USE_INSTANCING
         vec4 zone = lookAt((modelMatrix * instanceMatrix[3]).xz);
-        vDust = vec3(zone.g, zone.a * step(.5, zone.a), normalize((modelMatrix * instanceMatrix * vec4(NRM, 0.)).xyz).y);
+        zone *= 1. - smoothstep(290., 320., (modelMatrix * instanceMatrix[3]).y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), normalize((modelMatrix * instanceMatrix * vec4(NRM, 0.)).xyz).y);
       #else
         vDust = vec3(0.);
       #endif`;
