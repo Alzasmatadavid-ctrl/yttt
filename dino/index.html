@@ -2,61 +2,42 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Valle Rex</title>
-<meta name="claude:search" content="Juego 3D de supervivencia para móvil en vertical. Montas un T-Rex por un valle prehistórico sin fin: joystick para moverte, botón de ataque para cazar, talar y picar, dardos somníferos para domesticar dinosaurios, ballesta y rifle para someter y montar a cualquier animal, pterodáctilos para volar, fabricación de objetos, construcción de una base, río, volcán, niveles y medidor de fps. Mundo abierto al atardecer inspirado en los juegos de dinosaurios.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;700;800&display=swap">
+<title>Empíreo: Survival</title>
+<meta name="claude:search" content="Videojuego 3D de supervivencia y dragones para móvil, en horizontal. Mundo abierto con montañas, mar de bruma, aldeas, cuevas e islas sobre las nubes. Se crea un personaje, se recolecta, se construye y se gana la confianza de un dragón para volar con él, a solas o en línea.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0c0f14">
+<link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
-<canvas id="view"></canvas>
-<div id="pad"></div>
-
-<div id="hud">
-  <div id="vitals">
-    <div class="row"><b id="lvl">Nv 1</b><i class="bar xp"><s id="xp"></s></i></div>
-    <div class="row"><span>Vida</span><i class="bar"><s id="hp"></s></i></div>
-    <div class="row"><span>Energía</span><i class="bar"><s id="st"></s></i></div>
-    <div class="row"><span>Comida</span><i class="bar"><s id="fd"></s></i></div>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+  <div id="pad"></div>
+  <div id="stick"><i id="knob"></i></div>
+  <div id="tl"><div id="bars"><b class="bar hp"><i></i></b><b class="bar st"><i></i></b></div><div id="needs"></div><button id="goal"></button></div>
+  <div id="tr"><canvas id="mini" width="168" height="168"></canvas><div id="trb"><button data-do="menu" aria-label="Menú"><svg><use href="#i-menu"/></svg></button><button data-do="view" aria-label="Cambiar vista"><svg><use href="#i-eye"/></svg></button><button data-do="whistle" aria-label="Silbar"><svg><use href="#i-whistle"/></svg></button></div><div id="fps"></div></div>
+  <div id="place"></div><div id="msgs"></div><div id="signal"></div>
+  <div id="trial" hidden><span></span><b><i></i></b></div>
+  <div id="bal" hidden><span>Compensa con el mando</span><b><i></i></b></div>
+  <div id="cross" hidden></div>
+  <div id="ride" hidden><span class="spd"></span><b class="bar"><i></i></b><span class="alt"></span></div>
+  <div id="acts">
+    <button id="b-atk" data-k="attack" aria-label="Atacar"><svg><use href="#i-hand"/></svg></button>
+    <button id="b-act" data-k="act" hidden><svg><use href="#i-hand"/></svg><span></span></button>
+    <button id="b-jump" data-k="jump" aria-label="Saltar"><svg><use href="#i-jump"/></svg></button>
+    <button id="b-dodge" data-k="dodge" aria-label="Esquivar o agacharse"><svg><use href="#i-roll"/></svg></button>
+    <button id="b-weap" data-k="weapon" aria-label="Cambiar de arma"><svg><use href="#i-sword"/></svg></button>
+    <button id="b-up" data-k="up" aria-label="Subir"><svg><use href="#i-up"/></svg></button>
+    <button id="b-down" data-k="down" aria-label="Bajar"><svg><use href="#i-down"/></svg></button>
+    <button id="b-land" data-k="land" aria-label="Aterrizar"><svg><use href="#i-land"/></svg></button>
+    <button id="b-off" data-k="off" aria-label="Desmontar"><svg><use href="#i-off"/></svg></button>
   </div>
-  <div id="travel">
-    <button id="perf" aria-label="Medir fps"><b id="fps">–</b> fps<em>Medir</em></button>
-    <div id="dist">0 m</div>
-  </div>
-  <div id="tools">
-    <button data-open="craft">Fabricar</button><button id="b-build">Construir</button><button id="b-pack" data-open="pack" hidden>Manada <b id="npack">0</b></button>
-  </div>
-  <button id="b-gfx" data-open="gfx">Gráficos</button>
-  <div id="goal" hidden></div>
-  <div id="target" hidden><span id="tname"></span><i class="bar"><s id="thp"></s></i><i class="bar thin"><s id="tsleep"></s></i></div>
-  <div id="tray"><div id="pieces"></div><button id="b-done">Terminar</button></div>
-  <div id="levelup" hidden><span>Sube:</span><button data-up="hp">Vida</button><button data-up="stamina">Energía</button><button data-up="dmg">Daño</button></div>
-  <div id="feed" aria-live="polite"></div>
-  <div id="bag">
-    <span><b id="i-wood">0</b>Madera</span><span><b id="i-stone">0</b>Piedra</span><span><b id="i-fiber">0</b>Fibra</span><span><b id="i-egg">0</b>Huevos</span><span><b id="i-kibble">0</b>Pienso</span>
-    <button id="b-berry"><b id="i-berry">0</b>Bayas</button><button id="b-meat"><b id="i-meat">0</b>Carne</button>
-  </div>
-  <div id="velo"><b id="kmh">0</b> km/h<i class="bar"><s id="speed"></s></i></div>
-  <div id="stick"><div id="knob"></div></div>
-  <button id="feedit" hidden></button>
-  <button id="swap" hidden>Cambiar</button>
-  <button id="dart"><b>0</b><span>Sueño</span></button>
-  <button id="ride" hidden></button>
-  <button id="sprint">Correr</button>
-  <button id="attack"><svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><path fill="currentColor" d="M4 10c12-7 28-7 40 0l-3 9-4-6-4 9-4-8-5 9-5-9-4 8-4-9-4 6zM6 38l3-9 4 6 4-8 3 7 4-8 4 8 3-7 4 8 4-6 3 9c-11 6-25 6-36 0z"/></svg><span>Atacar</span></button>
+  <div id="wheel" hidden></div><div id="buildbar" hidden></div>
+  <div id="hurt"></div><div id="mistv"></div><div id="coldv"></div>
 </div>
-
-<div id="aim" hidden></div>
-<section id="craft" class="panel" hidden><header><h2>Fabricar</h2><button data-close>Cerrar</button></header><p id="stock"></p><ul id="recipes"></ul></section>
-<section id="pack" class="panel" hidden><header><h2>Tu manada</h2><button data-close>Cerrar</button></header><p>Quien te sigue pelea a tu lado y mejora lo que recoges.</p><ul id="allies"></ul></section>
-<section id="gfx" class="panel" hidden><header><h2>Gráficos</h2><button data-close>Cerrar</button></header><p>Toca un efecto para encenderlo o apagarlo y mira los fps arriba.</p><div id="fxlist"></div></section>
-<div id="mbox" hidden><strong id="mtext"></strong><p id="mdata"></p><button id="mclose">Cerrar</button></div>
-<div id="dead" class="sheet" hidden><h2>Tu rex ha caído</h2><p id="deadtext"></p><button id="again">Volver al valle</button></div>
-<div id="intro" class="sheet">
-  <h1>Valle Rex</h1>
-  <p><b>Joystick</b> a la izquierda para moverte. <b>Atacar</b> a la derecha para cazar, talar y picar.</p>
-  <p>Duerme animales con dardos y dales de comer: serán tu manada. Con dardos de monta o balas podrás montar a cualquier salvaje.</p>
-  <button id="play" disabled>Cargando…</button>
-</div>
-<script type="module" src="/src/main.js"></script>
+<div id="screen"></div>
+<div id="fade"></div>
+<div id="turn"><svg><use href="#i-phone"/></svg><p>Gira el móvil</p><small>El juego se juega en horizontal</small></div>
+<svg width="0" height="0" style="position:absolute"><defs id="icons"></defs></svg>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

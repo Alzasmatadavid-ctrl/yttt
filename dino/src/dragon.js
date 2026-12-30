@@ -2,20 +2,19 @@ import * as THREE from 'three';
 import { SKY } from './env.js';
 
 /* Dragón: malla, huesos y piel esculpidos en tools/dragon.py. Aquí se montan, se tiñen y se animan. */
-const files = import.meta.glob('../models/dragons/*.{bin,webp}', { query: '?inline', import: 'default', eager: true });
+const files = import.meta.glob('../models/dragons/*.{bin,webp}', { query: '?url', import: 'default', eager: true });
 const file = (n) => files[`../models/dragons/${n}`];
-const lib = {};
+const lib = {}, jobs = {};
 export const dragonKinds = () => Object.keys(files).filter((k) => k.endsWith('.bin')).map((k) => k.slice(18, -4));
 
-async function unzip(uri) {
-  const s = atob(uri.slice(uri.indexOf(',') + 1)), b = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+async function unzip(url) {
+  const r = await fetch(url), b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); if (h[0] !== 31 || h[1] !== 139) return b; // ya viene sin comprimir
   return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }
+export const hasDragon = (k) => !!lib[k];
 export async function loadDragons(kinds = dragonKinds()) {
   const tl = new THREE.TextureLoader(), tex = async (n) => { const t = await tl.loadAsync(file(n)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
-  await Promise.all(kinds.map(async (k) => {
-    if (lib[k]) return;
+  await Promise.all(kinds.map((k) => (jobs[k] ||= (async () => {
     const buf = await unzip(file(k + '.bin')), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), off = 4 + n, geos = {};
     const scale = H.hi.map((v, i) => (v - H.lo[i]) / 65535);
     for (const g in H.mesh) {
@@ -28,9 +27,8 @@ export async function loadDragons(kinds = dragonKinds()) {
       G.setAttribute('uv', new THREE.BufferAttribute(U, 2, m.uk === 1)); G.setAttribute('skinIndex', new THREE.BufferAttribute(at(Uint8Array, m.i), 4)); G.setAttribute('skinWeight', new THREE.BufferAttribute(at(Uint8Array, m.w), 4, true));
       G.setAttribute('aP', new THREE.BufferAttribute(at(Uint8Array, m.x), 1)); G.setIndex(new THREE.BufferAttribute(at(Uint16Array, m.t), 1)); geos[g] = G;
     }
-    lib[k] = { H, geos, tN: await tex(k + '_n.webp'), tM: await tex(k + '_m.webp') };
-  }));
-  lib.$wing ||= await tex('wing.webp');
+    const [tN, tM] = await Promise.all([tex(k + '_n.webp'), tex(k + '_m.webp'), (jobs.$wing ||= tex('wing.webp').then((t) => { lib.$wing = t; }))]); lib[k] = { H, geos, tN, tM };
+  })())));
 }
 
 /* ---------- Materiales ---------- */

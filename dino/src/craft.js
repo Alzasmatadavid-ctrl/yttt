@@ -1,37 +1,33 @@
-export const ITEMS = { wood: 'madera', stone: 'piedra', fiber: 'fibra', berry: 'bayas', meat: 'carne', egg: 'huevos', dart: 'dardos', kibble: 'pienso', mdart: 'dardos de monta', bullet: 'balas' };
-
-/** Munición: `gear` = arma necesaria para usarla. */
-export const AMMO = [
-  { id: 'dart', label: 'Sueño', color: 0xd8c8ff, speed: 62, wait: 0.55 },
-  { id: 'mdart', label: 'Monta', gear: 'crossbow', color: 0xffd257, speed: 80, wait: 0.6 },
-  { id: 'bullet', label: 'Balas', gear: 'rifle', color: 0xfff0b0, speed: 190, wait: 0.3 },
-];
-
-/** Recetas del banco de trabajo. `gear` = mejora permanente con niveles. */
+/* Objetos, armas, recetas y piezas de construcción. */
+export const ITEMS = {
+  wood: { n: 'Madera', i: 'wood', d: 'Se saca de los árboles, mejor con hacha.' }, stone: { n: 'Piedra', i: 'stone', d: 'Se saca de las rocas, mejor con pico.' }, fiber: { n: 'Fibra', i: 'fiber', d: 'De arbustos y palmeras.' }, ore: { n: 'Hierro', i: 'ore', d: 'Vetas en rocas grandes. Hace falta un pico.' }, hide: { n: 'Cuero', i: 'hide', d: 'De los animales que cazas.' }, scale: { n: 'Escama', i: 'scale', d: 'Los dragones las sueltan solas cerca de su casa. No se cazan.' }, crystal: { n: 'Cristal', i: 'crystal', d: 'Crece en el frío, en la lava y en El Fondo.' }, herb: { n: 'Hierbas', i: 'herb', d: 'Para vendas y antídotos.' },
+  berry: { n: 'Bayas', i: 'feed', food: { h: 7, t: 5 }, d: 'Quitan un poco de hambre y de sed.' }, meat: { n: 'Carne cruda', i: 'food', food: { h: 12, sick: 0.35 }, d: 'Mejor asada. A muchos dragones les gusta.' }, cooked: { n: 'Carne asada', i: 'food', food: { h: 38, hp: 8 }, d: 'Quita bien el hambre.' }, fish: { n: 'Pescado', i: 'fish', food: { h: 10, sick: 0.25 }, d: 'Se pesca en la orilla.' }, fishc: { n: 'Pescado asado', i: 'fish', food: { h: 30, t: 4, hp: 6 }, d: 'Ligero y sabroso.' }, stew: { n: 'Guiso', i: 'food', food: { h: 55, t: 20, hp: 14, warm: 160 }, d: 'Llena y da calor un buen rato.' }, egg: { n: 'Huevo de ave', i: 'egg', food: { h: 16, sick: 0.1 }, d: 'Un nido entre la hierba.' },
+  water: { n: 'Agua', i: 'drop', food: { t: 42 }, d: 'Raciones de tu odre. Se llena en ríos y lagos.' }, bandage: { n: 'Venda', i: 'heal', use: 'bandage', d: 'Corta la hemorragia y cura 25.' }, splint: { n: 'Entablillado', i: 'bone', use: 'splint', d: 'Cura una pierna rota.' }, antidote: { n: 'Antídoto', i: 'vial', use: 'antidote', d: 'Cura la enfermedad y el veneno de la bruma.' }, arrow: { n: 'Flechas', i: 'arrow', d: 'Para el arco.' }, filter: { n: 'Filtro de bruma', i: 'mist', use: 'filter', d: 'Recarga la máscara: dos minutos bajo la bruma.' },
+};
+/** Herramientas y armas: una vez hechas, son tuyas. */
+export const TOOLS = {
+  none: { n: 'Manos', i: 'hand', dmg: 7, reach: 1.9, t: 0.55, wood: 0.5, stone: 0.4 }, torch: { n: 'Antorcha', i: 'torch', dmg: 9, reach: 2, t: 0.6, wood: 0.4, stone: 0.3, d: 'Alumbra y da algo de calor.' }, axe: { n: 'Hacha', i: 'axe', dmg: 17, reach: 2.2, t: 0.72, wood: 2.2, stone: 0.4, d: 'Tala el doble de rápido.' }, pick: { n: 'Pico', i: 'pick', dmg: 14, reach: 2.2, t: 0.74, wood: 0.5, stone: 2.2, d: 'Rompe roca y saca hierro.' }, spear: { n: 'Lanza', i: 'spear', dmg: 26, reach: 3.3, t: 0.66, wood: 0.3, stone: 0.2, d: 'Larga: mantiene lejos al enemigo.' }, sword: { n: 'Espada', i: 'sword', dmg: 31, reach: 2.5, t: 0.58, wood: 0.4, stone: 0.2, d: 'Rápida. Mantén el botón para un golpe fuerte.' }, bow: { n: 'Arco', i: 'bow', dmg: 36, reach: 1.8, t: 0.6, wood: 0.3, stone: 0.2, d: 'Mantén el botón para tensar y suelta para disparar.' },
+};
+export const GEAR = { skin: { n: 'Odre', i: 'skin', d: 'Lleva seis raciones de agua.' }, mask: { n: 'Máscara de bruma', i: 'mask', d: 'Permite respirar en El Fondo mientras tenga filtro.' }, coat: { n: 'Capa de abrigo', i: 'coat', d: 'Protege del frío y del viento en vuelo.' }, saddle: { n: 'Silla y riendas', i: 'saddle', d: 'Para tu dragón: más control y menos cansancio.' }, armor: { n: 'Peto de escamas', i: 'hide', d: 'Recibes un 30 % menos de daño.' } };
+/** at: '' en cualquier sitio · fire junto al fuego · bench en un banco de trabajo · forge en una forja. */
 export const RECIPES = [
-  { id: 'dart', name: 'Dardos somníferos ×4', info: 'Duermen a un animal para domesticarlo', cost: { wood: 4, fiber: 3, berry: 3 }, give: { dart: 4 } },
-  { id: 'crossbow', name: 'Ballesta', info: 'Arma para disparar dardos de monta', gear: 1, cost: { wood: 14, fiber: 10 } },
-  { id: 'mdart', name: 'Dardos de monta ×4', info: 'Calman a un animal salvaje para montarlo', need: 'crossbow', cost: { wood: 3, fiber: 4, berry: 4 }, give: { mdart: 4 } },
-  { id: 'rifle', name: 'Rifle', info: 'Arma de balas para cazar y defenderte', gear: 1, cost: { wood: 18, stone: 25 } },
-  { id: 'bullet', name: 'Balas ×10', info: 'Un animal muy herido se rinde y se deja montar', need: 'rifle', cost: { stone: 6, wood: 2 }, give: { bullet: 10 } },
-  { id: 'kibble', name: 'Pienso', info: 'Domestica tres veces más rápido', cost: { egg: 1, meat: 2, berry: 4 }, give: { kibble: 1 } },
-  { id: 'teeth', name: 'Fundas de piedra', info: '+25 % de daño y recolección', gear: 3, cost: { stone: 20, wood: 10 } },
-  { id: 'saddle', name: 'Silla blindada', info: 'Recibes un 15 % menos de daño', gear: 3, cost: { fiber: 20, wood: 12, stone: 8 } },
+  { id: 'torch', tool: 1, cost: { wood: 3, fiber: 2 } }, { id: 'axe', tool: 1, cost: { wood: 6, stone: 5, fiber: 3 } }, { id: 'pick', tool: 1, cost: { wood: 6, stone: 7, fiber: 3 } }, { id: 'spear', tool: 1, cost: { wood: 9, stone: 4, fiber: 4 } }, { id: 'skin', gear: 1, cost: { hide: 2, fiber: 4 } }, { id: 'bandage', give: 2, cost: { fiber: 4, herb: 2 } }, { id: 'splint', give: 1, cost: { wood: 3, fiber: 4 } }, { id: 'arrow', give: 6, cost: { wood: 3, stone: 2, fiber: 1 } },
+  { id: 'cooked', give: 1, at: 'fire', cost: { meat: 1 } }, { id: 'fishc', give: 1, at: 'fire', cost: { fish: 1 } }, { id: 'stew', give: 1, at: 'fire', cost: { meat: 1, herb: 1, berry: 4, water: 1 } }, { id: 'antidote', give: 1, at: 'fire', cost: { herb: 4, berry: 3, water: 1 } },
+  { id: 'bow', tool: 1, at: 'bench', cost: { wood: 12, fiber: 10, hide: 1 } }, { id: 'coat', gear: 1, at: 'bench', cost: { hide: 6, fiber: 12 } }, { id: 'mask', gear: 1, at: 'bench', cost: { hide: 4, fiber: 6, crystal: 1 } }, { id: 'filter', give: 1, at: 'bench', cost: { herb: 3, fiber: 3 } }, { id: 'saddle', gear: 1, at: 'bench', cost: { hide: 10, fiber: 14, ore: 4 } },
+  { id: 'sword', tool: 1, at: 'forge', cost: { ore: 10, wood: 4, hide: 1 } }, { id: 'armor', gear: 1, at: 'forge', cost: { scale: 12, hide: 6, ore: 6 } },
 ];
-export const costOf = (r, gear) => (r.gear ? Object.fromEntries(Object.entries(r.cost).map(([k, v]) => [k, v * ((gear[r.id] || 0) + 1)])) : r.cost);
-export const canPay = (bag, cost) => Object.entries(cost).every(([k, v]) => bag[k] >= v);
-export const pay = (bag, cost, sign = -1) => { for (const k in cost) bag[k] += sign * cost[k]; };
-export const costText = (cost) => Object.entries(cost).map(([k, v]) => `${v} ${ITEMS[k]}`).join(' · ');
-
-/** Primeros pasos: se muestran de uno en uno. */
+export const PIECES = {
+  floor: { n: 'Suelo', cost: { wood: 8 } }, wall: { n: 'Muro', cost: { wood: 7, fiber: 1 } }, window: { n: 'Muro con ventana', cost: { wood: 7, fiber: 2 } }, door: { n: 'Muro con puerta', cost: { wood: 8, fiber: 2 } }, gate: { n: 'Portón de dragón', cost: { wood: 12, stone: 4 } }, stairs: { n: 'Escalera', cost: { wood: 9 } }, roof: { n: 'Techo', cost: { wood: 6, fiber: 6 } }, fire: { n: 'Hoguera', cost: { wood: 5, stone: 6 } }, bench: { n: 'Banco de trabajo', cost: { wood: 14, stone: 6, fiber: 4 } }, forge: { n: 'Forja', cost: { stone: 30, wood: 8, ore: 2 } }, bed: { n: 'Cama', cost: { wood: 8, fiber: 12, hide: 2 } }, chest: { n: 'Baúl', cost: { wood: 12, fiber: 4 } }, pad: { n: 'Plataforma de aterrizaje', cost: { stone: 24, wood: 12 } }, perch: { n: 'Percha de dragón', cost: { stone: 30, wood: 20 } },
+};
+export const nameOf = (id) => (ITEMS[id] || TOOLS[id] || GEAR[id] || PIECES[id] || { n: id }).n, iconOf = (id) => (ITEMS[id] || TOOLS[id] || GEAR[id] || { i: 'info' }).i, infoOf = (id) => (ITEMS[id] || TOOLS[id] || GEAR[id] || {}).d || '';
+export const canPay = (bag, cost) => Object.entries(cost).every(([k, v]) => (bag[k] || 0) >= v);
+export const pay = (bag, cost, s = -1) => { for (const k in cost) bag[k] = Math.max(0, (bag[k] || 0) + s * cost[k]); };
+export const costText = (cost, bag) => Object.entries(cost).map(([k, v]) => `${bag ? Math.min(bag[k] || 0, 999) + '/' : ''}${v} ${nameOf(k).toLowerCase()}`).join(' · ');
+/** Habilidades que suben con los puntos de cada nivel. */
+export const SKILLS = { vida: ['Vida', '+12 de salud'], aguante: ['Aguante', '+12 de fondo'], fuerza: ['Fuerza', '+12 % de daño y recolección'], temple: ['Temple', 'Resistes mejor el frío, el calor y la bruma'], jinete: ['Jinete', 'Tu dragón se cansa menos y gira mejor'] };
+/** Primeros pasos, de uno en uno. */
 export const GOALS = [
-  { text: 'Muerde un árbol para sacar madera', done: (s) => s.bag.wood >= 4 },
-  { text: 'Pasa por encima de los arbustos con bayas', done: (s) => s.bag.berry >= 3 && s.bag.fiber >= 3 },
-  { text: 'Abre Fabricar y haz dardos somníferos', done: (s) => s.bag.dart > 0 || s.flags.slept },
-  { text: 'Apunta a un animal y dispárale dardos hasta que caiga', done: (s) => s.flags.slept },
-  { text: 'Acércate al animal dormido y dale de comer', done: (s) => s.flags.tamed },
-  { text: 'Abre Construir y coloca un suelo', done: (s) => s.flags.floor },
-  { text: 'Rodéalo de muros y pon un baúl: será tu casa', done: (s) => s.flags.chest },
-  { text: 'Fabrica una ballesta y dardos de monta', done: (s) => s.bag.mdart > 0 || s.flags.rode },
-  { text: 'Calma a un animal salvaje, bájate del rex y móntalo', done: (s) => s.flags.rode },
+  { t: 'Recoge madera: golpea un árbol', f: (s) => (s.bag.wood || 0) >= 3 || s.tools.axe }, { t: 'Junta fibra de los arbustos y piedra de las rocas', f: (s) => ((s.bag.fiber || 0) >= 3 && (s.bag.stone || 0) >= 3) || s.tools.axe }, { t: 'Fabrica un hacha en el menú', f: (s) => s.tools.axe },
+  { t: 'Mira hacia la Peña Vieja, al oeste: hay un dragón negro', f: (s) => s.bonds.pena?.known || s.mate }, { t: 'Busca tres rastros cerca del dragón para saber qué respeta', f: (s) => (s.bonds.pena?.traces.length || 0) >= 2 || s.mate }, { t: 'Guarda el arma, agáchate y deja que se acostumbre a ti', f: (s) => Object.values(s.bonds).some((b) => b.respect > 0.6) || s.mate }, { t: 'Cuando baje la cabeza, preséntate', f: (s) => Object.values(s.bonds).some((b) => b.stage >= 4) || s.mate }, { t: 'Aguanta el primer vuelo sin caerte', f: (s) => s.mate },
+  { t: 'Vuela hasta Faro Mayor y pósate en una terraza', f: (s) => s.seen.faro }, { t: 'Construye un suelo y una hoguera para tu refugio', f: (s) => s.done.floor && s.done.fire }, { t: 'Sube por encima de las nubes, a Las Altas', f: (s) => s.seen.altas }, { t: 'Encuentra una cueva y a alguien que no es de esta época', f: (s) => Object.keys(s.eggs).length > 0 }, { t: 'Baja a El Fondo con una máscara de bruma', f: (s) => s.seen.fondo },
 ];
