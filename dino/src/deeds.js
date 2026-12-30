@@ -27,7 +27,7 @@ export function createDeeds(ctx) {
 
   /* ---------- Golpes a pie ---------- */
   function strike(big) {
-    const h = ctx.hero, w = TOOLS[h.weapon] || TOOLS.none; if (swing || h.roll > 0 || h.swimming || h.free) return; if (!ctx.life.spend(big ? 15 : 7)) { ctx.sound('no'); return; } const n = w === TOOLS.spear ? 'thrust' : h.weapon === 'axe' || h.weapon === 'pick' ? (big ? 'heavy' : 'chop') : big ? 'heavy' : D.combo++ % 2 ? 'back' : 'slash', T = w.t * (big ? 1.45 : 1); h.sit = h.lie = false; h.A.play(n, T); ctx.sound('swing'); swing = { t: T * 0.46, w, big }; D.busy = T;
+    const h = ctx.hero, w = TOOLS[h.weapon] || TOOLS.none; if (swing || h.roll > 0 || h.swimming || h.free || h.climb.mode) return; if (!ctx.life.spend(big ? 15 : 7)) { ctx.sound('no'); return; } const n = w === TOOLS.spear ? 'thrust' : h.weapon === 'axe' || h.weapon === 'pick' ? (big ? 'heavy' : 'chop') : big ? 'heavy' : D.combo++ % 2 ? 'back' : 'slash', T = w.t * (big ? 1.45 : 1); h.sit = h.lie = false; h.A.play(n, T); ctx.sound('swing'); swing = { t: T * 0.46, w, big }; D.busy = T;
     const f = D.nearestFoe(h.pos, w.reach + 1.6, h.cam.yaw, 1.3), r = f ? null : D.res(w.reach + 1.2, 1.2); h.face = f ? Math.atan2(f.o.pos.x - h.pos.x, f.o.pos.z - h.pos.z) : r ? Math.atan2(r.x - h.pos.x, r.z - h.pos.z) : h.cam.view === 1 ? null : Math.hypot(ctx.input.x, ctx.input.y) > 0.3 ? h.yaw : h.cam.yaw;
   }
   D.drink = () => start('gather', 1.1, 'drink', () => { const s = ctx.save; s.water = Math.min(100, s.water + 45); if (s.gear.skin) { s.bag.water = 6; ctx.ui.bag(); } });
@@ -68,7 +68,7 @@ export function createDeeds(ctx) {
   const start = (name, secs, sound, done) => { const h = ctx.hero; if (job) return; h.sit = h.lie = false; h.A.play(name, secs); D.busy = secs; job = { t: secs, done, x: h.pos.x, z: h.pos.z }; if (sound) ctx.sound(sound); };
   D.start = start;
   function look() {
-    const h = ctx.hero, p = h.pos, L = []; if (!ctx.alive) return null; if (h.ride) { const a = ctx.site?.rideAction?.(h.ride); return a || null; } const add = (w, d, label, icon, fn) => L.push([w - d * 0.4, { label, icon, fn }]), s = S();
+    const h = ctx.hero, p = h.pos, L = []; if (!ctx.alive || h.climb.mode) return null; if (h.ride) { const a = ctx.site?.rideAction?.(h.ride); return a || null; } const add = (w, d, label, icon, fn) => L.push([w - d * 0.4, { label, icon, fn }]), s = S();
     for (const d of ctx.minds.list) { const a = ctx.minds.action(d); if (a) add(10, 0, a.label, a.icon, a.fn); } ctx.beasts?.actions(add); ctx.folk?.actions(add); ctx.caves?.actions(add); ctx.nests?.actions(add); ctx.net?.actions(add);
     for (const q of props) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < 2.4 && Math.abs(q.y - p.y) < 2 && !q.offer) add(7, d, q.label || 'Coger', q.icon || 'hand', () => { h.face = Math.atan2(q.x - p.x, q.z - p.z); start('gather', 0.8, 'pickup', () => { if (q.gone) return; ctx.unprop(q); if (q.take) q.take(); else ctx.life.gain({ [q.item]: q.n || 1 }); }); }); }
     if (!env.inside) {
@@ -80,7 +80,7 @@ export function createDeeds(ctx) {
     const B = ctx.builds, near = (t, r) => { const q = B.near(t, p); return q && q.d < r ? q : null; }; let q;
     if ((q = near('fire', 2.7))) add(4.5, q.d, 'Cocinar', 'fire', () => ctx.ui.open('craft', 'fire')); if ((q = near('bench', 2.7))) add(4.5, q.d, 'Trabajar', 'craft', () => ctx.ui.open('craft', 'bench')); if ((q = near('forge', 3))) add(4.5, q.d, 'Forjar', 'craft', () => ctx.ui.open('craft', 'forge')); if ((q = near('chest', 2.4))) { const own = !q.p.o; if (own || ctx.net?.friend(q.p.o)) add(4.6, q.d, own ? 'Abrir baúl' : 'Baúl del clan', 'chest', () => (own ? ctx.ui.open('chest') : ctx.net.chest())); } if ((q = near('bed', 2.5)) && (!q.p.o || ctx.net?.friend(q.p.o))) { const at = q.at; add(4.6, q.d, env.night > 0.3 || s.sleep < 60 ? 'Dormir' : 'Descansar', 'tired', () => ctx.sleep(at)); }
     if ((q = near('perch', 4.6))) { const at = q.at, top = p.y > at.y + 6; add(4, q.d, top ? 'Bajar' : 'Subir a la percha', top ? 'down' : 'up', () => { ctx.fade(() => { const a = at.r; if (top) { h.pos.set(at.x + Math.sin(a) * 4.2, 0, at.z + Math.cos(a) * 4.2); h.pos.y = groundY(h.pos.x, h.pos.z); } else h.pos.set(at.x + Math.sin(a) * 1.6, at.y + 9.05, at.z + Math.cos(a) * 1.6); h.vel.set(0, 0, 0); h.cam.snap = true; }); }); }
-    ctx.sites.actions?.(add); ctx.crown?.actions(add); if (!L.length) { // comida para un dragón que te está mirando
+    ctx.sites.actions?.(add); ctx.crown?.actions(add); h.climb.actions(add); if (!L.length) { // comida para un dragón que te está mirando
       for (const d of ctx.minds.list) if (d.role === 'wild' && d.ai.st === 'watch' && !d.ai.wait && !s.mate) { const b = ctx.minds.bondOf(d.id), dist = d.pos.distanceTo(p), like = NATURE[d.kind].likes, have = s.bag[like] ? like : s.bag.fish ? 'fish' : s.bag.meat ? 'meat' : null; if (dist < 50 && b.fed !== ctx.day() && have) add(2, dist * 0.02, `Dejar ${nameOf(have).toLowerCase()}`, ITEMS[have].i, () => { h.face = Math.atan2(d.pos.x - p.x, d.pos.z - p.z); start('offer', 1.2, null, () => { ctx.life.take(have); const f = D.prop(have, p.x + Math.sin(h.yaw) * 1, p.z + Math.cos(h.yaw) * 1, { offer: true, scale: 2.6 }); ctx.minds.offer(f); ctx.signal(d, 'Déjala y apártate. No comerá contigo encima.'); }); }); } }
     L.sort((a, b) => b[0] - a[0]); return L[0]?.[1] || null;
   }

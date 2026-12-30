@@ -94,3 +94,11 @@ input[type=text] { font: 500 18px var(--ui); color: var(--ink); background: rgba
 #film dl { display: grid; grid-template-columns: 112px 1fr; gap: 5px 12px; margin: 12px 0 10px; font-size: 14px; line-height: 1.35; } #film dt { color: #d9b56a; } #film dd { margin: 0; } #film .info small { display: block; color: var(--dim); margin-top: 8px; font-size: 13px; } .arms { flex: none; filter: drop-shadow(0 3px 8px rgba(0,0,0,.5)); }
 @media (prefers-reduced-motion: reduce) { #film .bar, #film .info { animation: none; } }
 #film .info h2 { font: 400 24px/1.15 var(--title); letter-spacing: .03em; } #film:has(.info) [data-skip] { display: none; }
+
+/* ---------- Atlas ---------- */
+.atlas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, 250px); gap: 16px; align-items: start; } .atlas canvas { width: min(100%, calc(100dvh - 26px)); height: auto; border-radius: 12px; justify-self: center; } #mapi h2 { margin-top: 0; } #mapi .top { display: flex; gap: 10px; align-items: center; } #mapi .top h2 { margin: 0; font-size: 22px; } #mapi .top p { margin: 2px 0 0; } #mapi .keys { display: grid; gap: 5px; font-size: 13px; color: var(--dim); } #mapi .keys i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.body .top { display: flex; gap: 12px; align-items: center; } .body .top h2 { margin: 0; }
+
+/* ---------- Escalada ---------- */
+#b-jump span, #b-dodge span { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font: 600 12px/1 var(--sans, system-ui); color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; } .left #b-jump span, .left #b-dodge span { transform: translateX(-50%) scaleX(-1); }
+#grip { position: absolute; left: calc(50% + 74px); top: calc(50% - 26px); width: 44px; height: 44px; opacity: 0; transition: opacity .35s; pointer-events: none; transform: rotate(-90deg); } #grip.on { opacity: 1; } #grip circle { fill: none; stroke: rgba(10,12,16,.45); stroke-width: 5; } #grip .v { stroke: #e9c46a; stroke-dasharray: 100; stroke-linecap: round; transition: stroke-dashoffset .12s linear, stroke .2s; } #grip.low .v { stroke: #e5533d; animation: beat .5s infinite alternate; } @keyframes beat { to { stroke-width: 7; } }

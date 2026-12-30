@@ -176,8 +176,8 @@ export function createRain(scene) {
     update(dt, camera, scale) {
       u.uT.value = (u.uT.value + dt) % 1000; u.uAt.value.copy(camera.position);
       const f3 = FALL[env.rainKind] || FALL.rain; u.uK.value.set(f3[0], f3[1], f3[2]); u.uC.value.setRGB(...f3[3]);
-      u.uA.value = env.rain; m.visible = env.rain > 0.03; g.instanceCount = Math.ceil(N * clamp(env.rain, 0, 1));
-      fu.uA.value = env.night * (1 - clamp(env.rain * 3, 0, 1)); f.visible = fu.uA.value > 0.03; fu.uS.value = scale;
+      u.uA.value = env.rain; m.visible = env.rain > 0.03 && !env.roof; g.instanceCount = Math.ceil(N * clamp(env.rain, 0, 1));
+      fu.uA.value = env.night * (1 - clamp(env.rain * 3, 0, 1)); f.visible = fu.uA.value > 0.03 && !env.roof; fu.uS.value = scale;
     },
   };
 }
