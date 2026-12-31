@@ -26,15 +26,18 @@ export const SKY = {
   uSun: { value: new THREE.Vector3(0.62, 0.46, 0.78).normalize() }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uDir: { value: new THREE.Vector3(0, 1, 0) },
   uZen: { value: C(0, 0, 0) }, uHaze: { value: C(0, 0, 0) }, uHazeS: { value: C(0, 0, 0) }, uSunC: { value: C(0, 0, 0) }, uLit: { value: C(0, 0, 0) }, uAmb: { value: C(0, 0, 0) },
   uCloudL: { value: C(0, 0, 0) }, uCloudD: { value: C(0, 0, 0) },
-  uMistL: { value: -18 }, uMistK: { value: 0.03 }, uAirK: { value: 1 }, uMistC: { value: C(0, 0, 0) }, uNight: { value: 0 }, uCloud: { value: 0.4 }, uMist: { value: 0.3 }, uMistY: { value: -0.9 }, uWet: { value: 0 }, uFlash: { value: 0 },
+  uMistL: { value: -18 }, uMistK: { value: 0.03 }, uAirK: { value: 1 }, uMistC: { value: C(0, 0, 0) }, uNight: { value: 0 }, uCloud: { value: 0.4 }, uMist: { value: 0.3 }, uMistY: { value: -0.9 }, uWet: { value: 0 }, uFlash: { value: 0 }, uSub: { value: 0 }, uSubC: { value: C(0.05, 0.34, 0.36) }, uSubK: { value: 0.055 },
 };
 export const SUN = SKY.uSun.value;
 THREE.Material.prototype.onBeforeCompile = function (s) { Object.assign(s.uniforms, SKY); };
 
 export const SKY_GLSL = /* glsl */ `
-  uniform vec3 uSun, uMoon, uDir, uZen, uHaze, uHazeS, uSunC, uLit, uAmb, uCloudL, uCloudD; uniform float uNight, uCloud, uMist, uMistY, uWet, uFlash;
+  uniform vec3 uSun, uMoon, uDir, uZen, uHaze, uHazeS, uSunC, uLit, uAmb, uCloudL, uCloudD; uniform float uNight, uCloud, uMist, uMistY, uWet, uFlash, uSub, uSubK; uniform vec3 uSubC;
+  /* Color del agua mirando desde dentro: más clara hacia arriba. */
+  vec3 subColor(vec3 w) { float u = clamp(w.y * .5 + .5, 0., 1.); return uSubC * mix(.16, 1., u * u) * (uAmb * .8 + uLit * max(uDir.y, .12) * .8); }
   vec3 hazeColor(vec3 d) { return mix(uHaze, uHazeS, pow(max(dot(normalize(vec3(d.x, d.y * .5, d.z)), normalize(vec3(uSun.x, max(uSun.y, 0.) * .5, uSun.z))), 0.), 5.) * .85) + uFlash * .5; }
   vec3 skyColor(vec3 d) {
+    if (uSub > .5) return subColor(d);
     float h = max(d.y, 0.), s = max(dot(d, uSun), 0.);
     return mix(hazeColor(d), uZen, 1. - exp(-h * 3.4)) + uSunC * (pow(s, 24.) * .35 + pow(s, 220.) * 1.1);
   }
@@ -43,18 +46,19 @@ export const SKY_GLSL = /* glsl */ `
   /* Aire: bruma fina pegada al suelo, transparente en lo alto, y mar de bruma espeso por debajo de su nivel.
      Devuelve (cuánto tapa, qué parte es mar de bruma). w = dirección de la mirada; d = distancia. */
   vec2 airOf(vec3 w, float d) {
+    if (uSub > .5) return vec2(1. - exp(-d * uSubK), 0.);
     float y0 = cameraPosition.y, dy = w.y * d, a, m, n = d * .00013;
     if (abs(dy) < .6) { a = (y0 < 0. ? 1. : exp(-y0 / 38.)) * d; m = (y0 < uMistL ? 1. : exp(-(y0 - uMistL) / 3.5)) * d; }
     else { float y1 = y0 + dy, k = 1. / abs(w.y); a = abs(airLayer(y1, 0., 38.) - airLayer(y0, 0., 38.)) * k; m = abs(airLayer(y1, uMistL, 3.5) - airLayer(y0, uMistL, 3.5)) * k; }
     a = a * .0062 * uAirK + n; m *= uMistK; return vec2(1. - exp(-a - m), m / (a + m + 1e-5));
   }
-  vec3 airColor(vec3 w, vec2 f) { return mix(hazeColor(w), uMistC, f.y); }`;
+  vec3 airColor(vec3 w, vec2 f) { if (uSub > .5) return subColor(w); return mix(hazeColor(w), uMistC, f.y); }`;
 
 export const env = {
   hour: 9, speed: 1, weather: 'clear', next: 90, auto: true,
   light: new THREE.Color(), power: 0, up: new THREE.Color(), low: new THREE.Color(), fill: 0,
   rain: 0, rays: 1, lo: new THREE.Vector3(1, 1, 1), hi: new THREE.Vector3(1, 1, 1), night: 0, bolt: false,
-  far: 1e6, near: 9e5, inside: null, rainKind: 'rain', air: 1, mist: -18, cloudy: 0.4,
+  far: 1e6, near: 9e5, inside: null, sub: false, rainKind: 'rain', air: 1, mist: -18, cloudy: 0.4,
 };
 const now = { ...WEATHER.clear }, a = new THREE.Color(), grey = new THREE.Color();
 let bolt = 6;
@@ -181,3 +185,5 @@ export function createRain(scene) {
     },
   };
 }
+/** Entrar o salir del agua con la cámara: cambia el color y lo lejos que se ve. */
+export function dive(on, kind) { env.sub = on; SKY.uSub.value = on ? 1 : 0; if (!on) return; const [c, k] = { mar: [[0.045, 0.33, 0.37], 0.05], pantano: [[0.1, 0.13, 0.05], 0.15], selva: [[0.09, 0.2, 0.11], 0.11] }[kind] || [[0.06, 0.27, 0.24], 0.085]; SKY.uSubC.value.setRGB(...c); SKY.uSubK.value = k; }

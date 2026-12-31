@@ -1,0 +1,255 @@
+{
+"cobra_real": {
+"st": {
+"alert": 1
+},
+"el": 0.45,
+"yaw": 0.7
+},
+"vibora_hocicuda": {
+"st": {
+"alert": 1
+},
+"el": 0.45,
+"yaw": 0.7
+},
+"cascabel": {
+"st": {
+"alert": 1
+},
+"el": 0.45,
+"yaw": 0.7
+},
+"mamba_negra": {
+"st": {
+"alert": 1
+},
+"el": 0.45,
+"yaw": 0.7
+},
+"boa_constrictora": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"piton_reticulada": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"piton_bola": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"anaconda_verde": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"serpiente_coral": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"serpiente_latigo": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"titanoboa": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"cecilia": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"serpiente_marina": {
+"st": {
+"speed": 1.4,
+"air": 1
+},
+"n": 130
+},
+"arthropleura": {
+"st": {
+"speed": 1.4,
+"air": 0
+},
+"n": 130
+},
+"raya_manta": {
+"el": 0.8,
+"yaw": 0.75
+},
+"tortuga_laud": {
+"el": 0.55,
+"yaw": 0.8
+},
+"tortuga_boba": {
+"el": 0.55,
+"yaw": 0.8
+},
+"tortuga_verde": {
+"el": 0.55,
+"yaw": 0.8
+},
+"anguila_europea": {
+"el": 0.4,
+"yaw": 1.0,
+"st": {
+"speed": 1.5
+}
+},
+"morena": {
+"el": 0.4,
+"yaw": 1.0,
+"st": {
+"speed": 1.5
+}
+},
+"bagre_electrico": {
+"el": 0.4,
+"yaw": 1.0,
+"st": {
+"speed": 1.5
+}
+},
+"ballena_jorobada": {
+"el": 0.34,
+"yaw": 0.95
+},
+"ballena_azul": {
+"el": 0.34,
+"yaw": 0.95
+},
+"cachalote": {
+"el": 0.34,
+"yaw": 0.95
+},
+"orca": {
+"el": 0.34,
+"yaw": 0.95
+},
+"plesiosaurus": {
+"el": 0.34,
+"yaw": 0.95
+},
+"elasmosaurus": {
+"el": 0.34,
+"yaw": 0.95
+},
+"mosasaurus": {
+"el": 0.34,
+"yaw": 0.95
+},
+"kraken": {
+"el": 0.34,
+"yaw": 0.95
+},
+"leviatan": {
+"el": 0.34,
+"yaw": 0.95
+},
+"calamar_gigante": {
+"el": 0.34,
+"yaw": 0.95
+},
+"sepia": {
+"el": 0.34,
+"yaw": 0.95
+},
+"mariposa_monarca": {
+"el": 0.9,
+"yaw": 0.6
+},
+"mariposa_macaon": {
+"el": 0.9,
+"yaw": 0.6
+},
+"polilla_atlas": {
+"el": 0.9,
+"yaw": 0.6
+},
+"libelula": {
+"el": 0.8,
+"yaw": 0.8
+},
+"murcielago_herradura": {
+"el": 0.1,
+"yaw": 0.35
+},
+"pavo_real": {
+"yaw": 0.6
+},
+"megalodon": {
+"yaw": 0.8
+},
+"cangrejo_rojo": {
+"yaw": 0.35,
+"el": 0.5
+},
+"cangrejo_ermitano": {
+"yaw": 0.35,
+"el": 0.5
+},
+"cangrejo_violinista": {
+"yaw": 0.35,
+"el": 0.5
+},
+"cangrejo_arana": {
+"yaw": 0.35,
+"el": 0.5
+},
+"langosta_europea": {
+"yaw": 0.7,
+"el": 0.6
+},
+"bogavante": {
+"yaw": 0.7,
+"el": 0.6
+},
+"camaron_mantis": {
+"yaw": 0.7,
+"el": 0.6
+},
+"gamba": {
+"yaw": 0.7,
+"el": 0.6
+},
+"escorpion_emperador": {
+"yaw": 0.7,
+"el": 0.6
+},
+"escorpion_amarillo": {
+"yaw": 0.7,
+"el": 0.6
+},
+"pteranodon": {
+"yaw": 0.95,
+"el": 0.08
+},
+"quetzalcoatlus": {
+"yaw": 0.95,
+"el": 0.08
+}
+}

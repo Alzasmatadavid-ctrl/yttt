@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './materials.js';
-import { lerp, smooth } from './math.js';
+import { clamp, lerp, smooth } from './math.js';
+import { libre } from './modo.js';
 
 /* Monturas: manta, silla de cuero, cinchas, petral, estribos y riendas cortadas a la medida de cada cuerpo.
    El patrón se apoya en el contorno real de la piel y hereda sus huesos, así que se mueve con el animal. */
 export const CLOTHS = ['#7c2519', '#b47a2b', '#30543a', '#27426f', '#4c3161', '#2c2c30', '#c8b891', '#1f5d61'];
 const N = 30, HIDE = [0.098, 0.05, 0.027], DARK = [0.036, 0.02, 0.013], TAN = [0.17, 0.09, 0.044], IRON = [0.3, 0.29, 0.28];
-let mat = null;
+/* Cuerpos erguidos o sin cuello: un collar les quedaría como una banda. */
+const UPRIGHT = new Set(['pinguino_emperador', 'frailecillo', 'buho_real', 'lechuza_comun', 'gorila', 'chimpance', 'medusa_luna', 'pulpo_comun', 'pulpo_gigante', 'sepia']); let mat = null;
 
 /** Cuero con costuras (mitad izquierda) y manta tejida (mitad derecha), dibujados aquí mismo. */
 function material() {
@@ -45,8 +47,8 @@ function pattern(G) {
   };
 }
 
-export function createTack(d, { size = 1, dragon = false, fine = false, cloth = 0 }) {
-  const body = d.meshes.hi || d.meshes.body0, G = body.geometry, pat = pattern(G), k = 1 / size, lift = dragon ? 0 : (d.H.look?.len || 0) * d.H.h * 0.66, parts = [], SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, seat = d.H.seat, zs = seat[2], R = d.rest, wool = new THREE.Color(CLOTHS[((cloth % 8) + 8) % 8]), W = [wool.r * 1.35, wool.g * 1.35, wool.b * 1.35], half = pat.half(zs);
+export function createTack(d, { size = 1, dragon = false, fine = false, cloth = 0, collar = false }) {
+  const body = d.meshes.hi || d.meshes.body0, G = body.geometry, pat = pattern(G), k = 1 / size, lift = dragon ? 0 : (d.H.look?.len || 0) * d.H.h * 0.66, parts = [], SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, hdr = d.H, plan = hdr.rig?.plan || 'quad', sea = plan === 'fish' || plan === 'ceph', seat = hdr.seat || [0, 0, 0.04 * (hdr.hi[2] - hdr.lo[2])], zs = seat[2], R0 = d.rest, NK = (hdr.rig?.neck || ['neck', 'neck2']).map((n) => R0[n]).filter(Boolean), LZ = hdr.hi ? hdr.hi[2] - hdr.lo[2] : 1, Rh = R0.head || { z: hdr.hi?.[2] * 0.8 }, R = dragon ? R0 : { ...R0, head: Rh, chest: !sea && R0.chest && R0.chest.z > zs ? R0.chest : { z: zs + Math.min(0.62 / size, (Rh.z - zs) * 0.42) }, neck: !sea && NK[0] && NK[0].z > zs ? NK[0] : { z: zs + Math.min(0.8 / size, (Rh.z - zs) * 0.55) }, neck2: !sea && NK.length > 1 ? NK[NK.length - 1] : { z: lerp(zs, Rh.z, 0.72) } }, wool = new THREE.Color(CLOTHS[((cloth % 8) + 8) % 8]), W = [wool.r * 1.35, wool.g * 1.35, wool.b * 1.35], half = pat.half(zs);
   const finish = (g, own) => { const n = g.attributes.position.count, i4 = new SI.array.constructor(n * 4), w4 = new SW.array.constructor(n * 4); for (let i = 0; i < n; i++) { const v = own[i] ?? own[0]; for (let c = 0; c < 4; c++) { i4[i * 4 + c] = SI.array[v * 4 + c]; w4[i * 4 + c] = SW.array[v * 4 + c]; } } g.setAttribute('skinIndex', new THREE.BufferAttribute(i4, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w4, 4, SW.normalized)); if (!g.attributes.uv1) { const p = g.attributes.position, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = (p.getX(i) + p.getY(i)) * 2.2; u[i * 2 + 1] = p.getZ(i) * 2.2; } g.setAttribute('uv1', new THREE.BufferAttribute(u, 2)); } parts.push(g.index ? g.toNonIndexed() : g); };
   /** Malla de nu × nv puntos: `f(u, v)` devuelve [z, s, separación, color, uv]. */
   function sheet(nu, nv, f) {
@@ -62,6 +64,8 @@ export function createTack(d, { size = 1, dragon = false, fine = false, cloth = 
   /** Pieza rígida apoyada en la piel. Eje x = a lo largo del lomo, y = hacia fuera, z = hacia abajo. */
   function piece(g, z, s, off, col, spin = 0) { const p = pat.at(z, s, off + lift); if (!p) return; const e = s < 0 ? -1 : 1, m = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(p.nx, p.ny, 0), new THREE.Vector3(p.ny * e, -p.nx * e, 0)).setPosition(p.x, p.y, p.z); if (spin) g.rotateY(spin); g.scale(k, k, k).applyMatrix4(m); const n = g.attributes.position.count, C = new Float32Array(n * 3), U = g.attributes.uv; for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) C[i * 3 + c] = col[c]; U.setXY(i, 0.17 + U.getX(i) * 0.16, U.getY(i) * 0.5); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); if (m.determinant() < 0 && g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) { const t = a[i]; a[i] = a[i + 1]; a[i + 1] = t; } } g.computeVertexNormals(); finish(g, [p.v]); }
 
+  /* Los que no se montan llevan solo un collar con su medalla. */
+  if (collar) { const zc = lerp(R.neck.z, R.head.z, plan === 'bird' ? 0.45 : 0.32), hc = pat.half(zc), w = clamp(hc * 0.2, 0.012, 0.09); ring(zc, w, 0.006 + w * 0.12, W, plan === 'quad' ? hdr.h * 0.06 : 0); const g = new THREE.CylinderGeometry(1, 1, 0.3, 12).scale(w * 0.62, w * 0.5, w * 0.62).scale(size, size, size); piece(g, zc + (plan === 'quad' ? hdr.h * 0.06 : 0), hc * 0.999, 0.012 + w * 0.2, [0.55, 0.38, 0.12]); return done(); }
   /* Medidas: la persona siempre mide lo mismo, así que la silla no crece con el animal. */
   const lim = half * (dragon ? 0.42 : 0.72), zb = zs - 0.44 * k, zf = zs + 0.4 * k, wb = Math.min(lim, 0.72 * k), wf = Math.min(lim * 0.92, 0.6 * k), t0 = 0.014 * k + 0.006;
   sheet(16, 10, (u, v) => { const s = (u * 2 - 1) * wb, e = Math.max(Math.abs(u * 2 - 1), Math.abs(v * 2 - 1)); return [lerp(zb - 0.07 * k, zf + 0.07 * k, v), s, t0 * (e > 0.99 ? 0.3 : 1) + 0.004 * k * Math.sin(u * 23 + v * 9), W, [0.51 + 0.48 * v, u]]; });
@@ -80,28 +84,31 @@ export function createTack(d, { size = 1, dragon = false, fine = false, cloth = 
   strap([[zn, 0.999 * pat.half(zn)], [lerp(zn, zg, 0.34), pat.half(lerp(zn, zg, 0.34)) * 0.999], [lerp(zn, zg, 0.67), pat.half(lerp(zn, zg, 0.67)) * 0.999], [zg, pat.half(zg) * 0.999]], sw * 0.8, to * 0.9, HIDE, 3);
   /* asas y riendas */
   for (const s of [1, -1]) piece(new THREE.TorusGeometry(0.052, 0.012, 5, 9, Math.PI).rotateY(Math.PI / 2 - s * 0.25), zf - 0.05 * k, s * 0.09 * k, t0 + 0.085 * k, DARK);
-  const zh = dragon ? lerp(R.neck4.z, R.head.z, 0.35) : lerp(R.neck2.z, R.head.z, 0.45), flat = ['cocodrilo', 'tortuga', 'varano'].includes(d.kind);
+  const zh = dragon ? lerp(R.neck4.z, R.head.z, 0.35) : lerp(R.neck2.z, R.head.z, 0.45), flat = sea || ['cocodrilo', 'tortuga', 'varano', 'cocodrilo_marino', 'aligator', 'sarcosuchus', 'dimetrodon', 'ankylosaurus', 'spinosaurus'].includes(d.kind);
   if (!flat) { ring(zh, sw * 0.62, to * 0.8, HIDE, dragon ? 0.2 : d.H.h * 0.05); const n = dragon ? 9 : 7; for (const s of [1, -1]) { const p = [[zf - 0.03 * k, s * 0.1 * k]]; for (let i = 1; i <= n; i++) { const z = lerp(zf, zh, i / n); p.push([z, s * lerp(0.13 * k, pat.half(z) * 0.42, Math.min(1, i / n + 0.12))]); } strap(p, 0.028 * k, to * 1.5, TAN, 2); } }
   if (fine) { // equipo completo: alforjas, manta enrollada y medallón
     for (const s of [1, -1]) { const z = zb + 0.02 * k, q = Math.min(lim * 0.95, 0.42 * k); const bag = new THREE.BoxGeometry(0.34, 0.15, 0.3, 3, 2, 3), p = bag.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / 0.17, y = p.getY(i) / 0.075, w = p.getZ(i) / 0.15, e = 1 - 0.1 * (Math.abs(x) ** 3 * Math.abs(w) ** 3) - 0.06 * Math.abs(y) * (Math.abs(x) ** 4 + Math.abs(w) ** 4); p.setXYZ(i, p.getX(i) * e, p.getY(i) * (y > 0 ? 1 + 0.25 * (1 - x * x) * (1 - w * w) : 1) + 0.07, p.getZ(i) * e); } piece(bag, z, s * q, to, HIDE.map((c) => c * 0.9)); piece(new THREE.BoxGeometry(0.36, 0.02, 0.17).translate(0, 0.155, -0.07), z, s * q, to, TAN); for (const u of [-0.09, 0.09]) piece(new THREE.BoxGeometry(0.03, 0.014, 0.2).translate(u, 0.165, 0), z, s * q, to, DARK); }
     const roll = new THREE.CylinderGeometry(0.085, 0.085, 0.56, 10, 1).rotateX(Math.PI / 2); piece(roll, zb - 0.02 * k, 0, t0 + 0.12 * k, W.map((c) => c * 0.8)); for (const u of [-0.17, 0.17]) piece(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, u), zb - 0.02 * k, 0, t0 + 0.12 * k, DARK);
     piece(new THREE.CylinderGeometry(0.075, 0.085, 0.02, 14), zn, 0, to * 1.4, [0.5, 0.34, 0.1]);
   }
+  return done();
+  function done() {
   const geo = mergeGeometries(parts.map((g) => { for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'uv1', 'color', 'skinIndex', 'skinWeight'].includes(n)) g.deleteAttribute(n); return g; })), m = new THREE.SkinnedMesh(geo, material()); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.layers.enable(1); m.bind(body.skeleton, new THREE.Matrix4()); d.body.add(m);
-  return { m, fine, cloth, up: 0.05 + lift * size, dispose() { m.removeFromParent(); geo.dispose(); } };
+  return { m, fine, cloth, collar, up: collar ? 0 : 0.05 + lift * size, dispose() { m.removeFromParent(); geo.dispose(); } };
+  }
 }
 
 /** Pone la montura a todo lo domesticado que esté cerca y la retira cuando deja de estarlo. */
 export function createTackRoom(ctx) {
   const hash = (s) => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 8; }; let t = 0;
-  function dress(o, d, size, dragon, fine, cloth) { if (o.tack && o.tack.fine === fine && o.tack.cloth === cloth && Math.abs(o.tack.size - size) < 0.06) return false; o.tack?.dispose(); try { o.tack = createTack(d, { size, dragon, fine, cloth }); o.tack.size = size; o.tackUp = o.tack.up; } catch (e) { o.tack = { m: { visible: false }, fine, cloth, size, dispose() {} }; console.warn('montura', d.kind, e.message); } return true; }
+  function dress(o, d, size, dragon, fine, cloth, collar = false) { if (o.tack && o.tack.fine === fine && o.tack.cloth === cloth && !!o.tack.collar === collar && Math.abs(o.tack.size - size) < 0.06) return false; o.tack?.dispose(); try { o.tack = createTack(d, { size, dragon, fine, cloth, collar }); o.tack.size = size; o.tackUp = o.tack.up; } catch (e) { o.tack = { m: { visible: false }, fine, cloth, size, collar, dispose() {} }; console.warn('montura', d.kind, e.message); } return true; }
   const strip = (o) => { if (o.tack) { o.tack.dispose(); o.tack = null; o.tackUp = 0; } };
   return {
     hash,
     update(dt, all) {
       if ((t -= dt) > 0 && !all) return; t = 0.2; const s = ctx.save; if (!s) return;
       for (const D of ctx.minds.list) { const own = D.role === 'mate', yes = (own || D.role === 'guest') && D.size >= 0.6 && D.near < 260; if (!yes) { if (!own && D.role !== 'guest') strip(D); continue; } const m = own ? s.mate : null, sp = (own ? D.spec : D.owner?.spec?.[D.key]) || {}; if (dress(D, D.d, D.size, true, own ? !!(m?.saddle || s.gear.saddle) : !!sp.fine, own ? (m?.cloth ?? hash(m?.id)) : (sp.cloth ?? hash(D.id))) && !all) return; }
-      for (const b of ctx.beasts.list) { if (!b.tame || !b.alive || b.near > 90) { if (!b.tame) strip(b); continue; } if (dress(b, b.M, b.bs, false, b.net ? !!(b.tk & 8) : !!s.gear.saddle, b.net ? b.tk & 7 : b.pet?.cloth ?? hash(b.name + b.kind)) && !all) return; }
+      for (const b of ctx.beasts.list) { if (!b.tame || !b.alive || b.near > 90 || b.h < 0.2 || b.K.small || UPRIGHT.has(b.kind)) { if (!b.tame) strip(b); continue; } const ride = b.h > 0.72 && (b.K.ride || libre(s)) && b.M.H.rig?.plan !== 'human'; if (dress(b, b.M, b.bs, false, b.net ? !!(b.tk & 8) : !!s.gear.saddle, b.net ? b.tk & 7 : b.pet?.cloth ?? hash(b.name + b.kind), !ride) && !all) return; }
     },
   };
 }

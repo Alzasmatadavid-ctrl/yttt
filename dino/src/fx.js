@@ -57,6 +57,8 @@ export function createFx(scene) {
       for (let i = 0; i < 3; i++) run(A.copy(p), B.copy(d).addScaledVector(bu, r(0.09)).addScaledVector(bv, r(0.09)).normalize(), R * (0.8 + Math.random() * 0.25), 11, (i ? 0.17 : 0.3) * k, 0.75 * k, i < 2);
       bg.setDrawRange(0, n * 6); for (const q in bg.attributes) bg.attributes[q].needsUpdate = true; boltT = 0.07; bolts.visible = true;
     },
+    /** Chorro de las ballenas y vaho de los animales marinos al respirar. */
+    puff(x, y, z, k = 1) { emit(x + r(0.12 * k), y, z + r(0.12 * k), r(0.5 * k), 1.8 + k * (1.6 + Math.random()), r(0.5 * k), { c: [0.86, 0.92, 0.95], a: 0.42, s0: 0.12 * k, s1: 0.85 * k, life: 1.1, g: 3.2, drag: 0.5 }); },
     smoke(x, y, z) { emit(x + r(0.2), y, z + r(0.2), 0.4 + r(0.2), 1.3, r(0.2), { c: [0.24, 0.23, 0.22], a: 0.34, s0: 0.5, s1: 3, life: 2.6, drag: 0.1, g: -0.1 }); },
     splash(x, y, z, k = 1) { for (let i = 0; i < 9; i++) emit(x + r(0.4 * k), y, z + r(0.4 * k), r(2.4 * k), (1.5 + Math.random() * 3) * k, r(2.4 * k), { c: [0.78, 0.86, 0.9], a: 0.55, s0: 0.12, s1: 0.4 * k, life: 0.55, g: 11, drag: 0.5 }); },
     blood(x, y, z, n = 6) { for (let i = 0; i < n; i++) emit(x + r(0.15), y + r(0.15), z + r(0.15), r(2.2), 1 + Math.random() * 1.6, r(2.2), { c: [0.24, 0.02, 0.015], a: 0.85, s0: 0.1, s1: 0.05, life: 0.5, g: 12, drag: 0.6 }); },

@@ -38,6 +38,7 @@ export function createPost(renderer) {
   const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(scene, cam); };
   const p = new THREE.Vector3(), f = new THREE.Vector3(), size = new THREE.Vector2();
   return {
+    get main() { return main; },
     fx,
     resize() {
       renderer.getDrawingBufferSize(size);

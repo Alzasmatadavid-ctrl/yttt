@@ -53,7 +53,7 @@ function sheets(scene) {
       void main() { vec4 p = texture2D(tP, vU); float a = p.a * vA; if (a < .01) discard; vec3 v = normalize(vP - cameraPosition); vec3 c = mix(uCloudD, uCloudL, clamp(p.g * .55 + vS * .6, 0., 1.)) + uSunC * pow(max(dot(v, uSun), 0.), 6.) * .6 * (1. - p.a * .6); gl_FragColor = vec4(c, a);${OUT} }` }));
   puffs.renderOrder = 5;
   for (const m of [mist, deck, puffs]) { m.frustumCulled = false; scene.add(m); }
-  return { mist, deck, puffs, on: true, update(c) { const f = !env.inside && this.on; mist.visible = f; mist.position.set(c.x, env.mist, c.z); deck.visible = f && this.clouds; deck.position.set(c.x, CLOUDS, c.z); puffs.visible = deck.visible && Math.abs(c.y - CLOUDS) < 130; u.uCov.value = clamp(env.cloudy * 0.62, 0, 1); }, clouds: true };
+  return { mist, deck, puffs, on: true, update(c) { const f = !env.inside && !env.sub && this.on; mist.visible = f; mist.position.set(c.x, env.mist, c.z); deck.visible = f && this.clouds; deck.position.set(c.x, CLOUDS, c.z); puffs.visible = deck.visible && Math.abs(c.y - CLOUDS) < 130; u.uCov.value = clamp(env.cloudy * 0.62, 0, 1); }, clouds: true };
 }
 
 /** Cielo con nubes, luna y estrellas, horizonte real y volcán humeante. */
@@ -66,18 +66,18 @@ export function createSky(scene) {
     fragmentShader: `uniform sampler2D tC; uniform float uTime; varying vec3 d; ${SKY_GLSL}
       void main() {
         vec3 v = normalize(d), c = skyColor(v);
-        if (uNight > .01 && v.y > 0.) {
+        if (uSub < .5 && uNight > .01 && v.y > 0.) {
           vec3 q = v * 170., i = floor(q); float h = fract(sin(dot(i, vec3(12.99, 78.23, 37.72))) * 43758.5);
           c += vec3(.8, .9, 1.15) * step(.9955, h) * smoothstep(.5, .12, length(fract(q) - .5)) * (.6 + .4 * sin(uTime * 2.3 + h * 900.)) * uNight * smoothstep(0., .22, v.y);
           float m = dot(v, uMoon); vec3 e = normalize(cross(uMoon, vec3(0., 1., .1)));
           c += uNight * (vec3(1.25, 1.3, 1.4) * smoothstep(.9988, .9991, m) * (.72 + .28 * sin(dot(v, e) * 260.) * sin(v.y * 190.)) + vec3(.1, .14, .24) * pow(max(m, 0.), 70.));
         }
-        if (v.y > .02) {
+        if (uSub < .5 && v.y > .02) {
           vec3 k = texture2D(tC, v.xz / (v.y + .22) * .13 + vec2(uTime * .0012, 0.)).rgb;
           float a = clamp(k.r * (.5 + uCloud * .8) + max(uCloud - .65, 0.) * 1.7, 0., 1.) * smoothstep(.02, .22, v.y) * .75;
           c = mix(c, mix(uCloudD, uCloudL + uSunC * .55 * pow(max(dot(v, uSun), 0.), 4.), k.g), a) + uFlash * .7 * k.g;
         }
-        c += uSunC * 9. * smoothstep(.9993, .9997, dot(v, uSun));
+        c += (1. - uSub) * uSunC * 9. * smoothstep(.9993, .9997, dot(v, uSun));
         gl_FragColor = vec4(c, 1.);${OUT}
       }`,
   }));
