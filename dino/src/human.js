@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, seeded, smooth } from './math.js';
 import { SKY } from './env.js';
 import { createCape } from './cape.js';
+import { bytes } from './bytes.js';
 import bin from '../models/body.bin?url';
 import skinM from '../textures/skin_m.webp?url';
 import skinF from '../textures/skin_f.webp?url';
@@ -17,8 +18,7 @@ const T = {}, cache = {};
 const arr = (Type, [o, n]) => new Type(buf, off + o, n);
 
 export async function loadBody() {
-  const r = await (await fetch(bin)).arrayBuffer(), h = new Uint8Array(r, 0, 2);
-  buf = h[0] === 31 && h[1] === 139 ? await new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r;
+  buf = await bytes(bin);
   const n = new DataView(buf).getUint32(0, true);
   H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))); off = 4 + n;
   const l = new THREE.TextureLoader(), one = async (k, uri, srgb) => { const t = await l.loadAsync(uri); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; T[k] = t; };

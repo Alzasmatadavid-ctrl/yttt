@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bytes } from './bytes.js';
 import { SKY } from './env.js';
 
 /* Dragón: malla, huesos y piel esculpidos en tools/dragon.py. Aquí se montan, se tiñen y se animan. */
@@ -7,15 +8,11 @@ const file = (n) => files[`../models/dragons/${n}`];
 const lib = {}, jobs = {};
 export const dragonKinds = () => Object.keys(files).filter((k) => k.endsWith('.bin')).map((k) => k.slice(18, -4));
 
-async function unzip(url) {
-  const r = await fetch(url), b = await r.arrayBuffer(), h = new Uint8Array(b, 0, 2); if (h[0] !== 31 || h[1] !== 139) return b; // ya viene sin comprimir
-  return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-}
 export const hasDragon = (k) => !!lib[k];
 export async function loadDragons(kinds = dragonKinds()) {
   const tl = new THREE.TextureLoader(), tex = async (n) => { const t = await tl.loadAsync(file(n)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t; };
   await Promise.all(kinds.map((k) => (jobs[k] ||= (async () => {
-    const buf = await unzip(file(k + '.bin')), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), off = 4 + n, geos = {};
+    const buf = await bytes(file(k + '.bin')), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), off = 4 + n, geos = {};
     const scale = H.hi.map((v, i) => (v - H.lo[i]) / 65535);
     for (const g in H.mesh) {
       const m = H.mesh[g], at = (T, [o, c]) => new T(buf, off + o, c), q = at(Uint16Array, m.p), P = new Float32Array(q.length);

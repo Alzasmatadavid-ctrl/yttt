@@ -1,3 +1,4 @@
+import { libre } from './modo.js';
 import * as THREE from 'three';
 import { FLY, NATURE, WILD, createDrake, hasDragon, loadDragons } from './drake.js';
 import { WATER, clamp, damp, groundY, lerp, seeded, smooth, surfaceY, wrapAngle } from './util.js';
@@ -42,7 +43,7 @@ export function createMinds(ctx) {
 
   /* ---------- Dragón salvaje ---------- */
   function wild(D, dt) {
-    const a = D.ai, h = ctx.hero, b = bondOf(D.id), home = homeOf(D.spec), N = D.N, d = D.pos.distanceTo(h.pos), hidden = env.inside || ctx.save.mode === 'creativo' && h.free, r = b.respect, space = N.space * D.size * lerp(1, 0.22, r), sense = N.space * 2.3 + 18, night = env.night > 0.6;
+    const a = D.ai, h = ctx.hero, b = bondOf(D.id), home = homeOf(D.spec), N = D.N, d = D.pos.distanceTo(h.pos), hidden = env.inside || libre(ctx.save) && h.free, r = b.respect, space = N.space * D.size * lerp(1, 0.22, r), sense = N.space * 2.3 + 18, night = env.night > 0.6;
     a.t += dt; a.cool -= dt; let up = 0; const armed = h.armed(), busy = ['judge', 'first', 'flee', 'eat', 'accept'].includes(a.st);
     if (!hidden && ctx.alive && D.mode === 'ground') {
       if (d < space) up += 0.16 + 0.55 * (1 - d / space); if (d < sense) { if (h.speed > 4.6) up += 0.2 * (1 - d / sense) + 0.06; if (armed) up += 0.14; if (h.crouch) up -= 0.16; if (h.still > 1.5) up -= 0.08; if (h.ride && h.ride !== D) up += 0.2; }

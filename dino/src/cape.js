@@ -27,7 +27,12 @@ export function createCape(H, c, material) {
   /** ground: altura del suelo. ride: sentado en una montura. air: viento de más. */
   C.update = (dt, s = {}) => {
     const sp = bones.spine_03, body = bones.spine_02; sp.updateWorldMatrix(true, false); for (const [a, b] of caps) bones[b].updateWorldMatrix(true, false), void a; const R = H.root.matrixWorld; rootInv.copy(R).invert(); inv.copy(body.matrixWorld).invert();
-    if (!C.ready || Math.hypot(P[0] - R.elements[12], P[1] - R.elements[13], P[2] - R.elements[14]) > 6) { for (let i = 0; i < N; i++) { world(sp, pin(i)); P[i * 3] = Q[i * 3] = t1.x; P[i * 3 + 1] = Q[i * 3 + 1] = t1.y; P[i * 3 + 2] = Q[i * 3 + 2] = t1.z; } C.ready = true; }
+    if (!C.ready || Math.hypot(P[0] - R.elements[12], P[1] - R.elements[13], P[2] - R.elements[14]) > 6) { for (let i = 0; i < N; i++) { world(sp, pin(i)); P[i * 3] = Q[i * 3] = t1.x; P[i * 3 + 1] = Q[i * 3 + 1] = t1.y; P[i * 3 + 2] = Q[i * 3 + 2] = t1.z; } C.ready = true; C.v = null; }
+    { /* Un salto brusco (montar, aparecer) se lleva la tela entera en vez de lanzarla por los aires. */
+      world(sp, pin(NX >> 1)); const q = C.at || (C.at = V().copy(t1)), k = Math.max(dt, 1e-3), x = (t1.x - q.x) / k, y = (t1.y - q.y) / k, z = (t1.z - q.z) / k, v = C.v || (C.v = V().set(x, y, z));
+      if (Math.hypot(x - v.x, y - v.y, z - v.z) > 20) for (let i = 0; i < N; i++) { const a = i * 3; P[a] += (x - v.x) * k; Q[a] += (x - v.x) * k; P[a + 1] += (y - v.y) * k; Q[a + 1] += (y - v.y) * k; P[a + 2] += (z - v.z) * k; Q[a + 2] += (z - v.z) * k; } else v.set(x, y, z);
+      q.copy(t1);
+    }
     dt = Math.min(dt, 0.05); C.t += dt; const steps = Math.max(1, Math.min(3, Math.ceil(dt / 0.017))), h = dt / steps, gust = 0.65 + 0.35 * Math.sin(C.t * 0.7) + 0.25 * Math.sin(C.t * 1.9), wk = (env.inside || s.indoor ? 0.15 : WIND[env.weather] ?? 2.2) * gust, wx = 0.88 * wk, wz = 0.47 * wk, G = 9.8, ground = s.ground ?? -1e9;
     caps.forEach(([a, b], i) => { ends[i][0].setFromMatrixPosition(bones[a].matrixWorld); ends[i][1].setFromMatrixPosition(bones[b].matrixWorld); }); const e = rootInv.elements, rw = c.rw, rd = c.rd, ty = J.sp2, up0 = c.y - ty.y, lo0 = J.hip - ty.y - 0.05;
     for (let k = 0; k < steps; k++) {

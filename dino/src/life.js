@@ -1,3 +1,4 @@
+import { libre } from './modo.js';
 import { GEAR, GOALS, ITEMS, SKILLS, TOOLS, nameOf } from './craft.js';
 import { WATER, biomeAt, clamp, damp, lookAt, smooth, surfaceY } from './util.js';
 import { BIOMES } from './places.js';
@@ -13,11 +14,11 @@ export function cleanSave(s, look) {
   const d = newSave(look, 'Jinete', 'solo'); if (!s || typeof s !== 'object') return null; const n = (v, a, b, q) => (Number.isFinite(v) ? clamp(v, a, b) : q), o = { ...d, ...s, look, name: String(s.name || d.name).slice(0, 18) };
   for (const k of ['food', 'water', 'sleep']) o[k] = n(s[k], 0, 100, 80); o.hp = n(s.hp, 1, 999, 100); o.stam = n(s.stam, 0, 999, 100); o.heat = n(s.heat, -1, 1, 0); o.air = n(s.air, 0, 1, 1); o.time = n(s.time, 0, 1e9, 0); o.day = n(s.day, 1, 1e6, 1); o.hour = n(s.hour, 0, 24, 8); o.lvl = n(s.lvl, 1, 200, 1); o.xp = n(s.xp, 0, 1e6, 0); o.pts = n(s.pts, 0, 200, 0); o.goal = n(s.goal, 0, GOALS.length, 0);
   for (const k of ['ill', 'skills', 'virtues', 'stats']) { o[k] = { ...d[k] }; for (const q in d[k]) o[k][q] = n(s[k]?.[q], 0, 1e6, d[k][q]); } for (const k of ['bag', 'chest']) { o[k] = {}; for (const q in ITEMS) if (Number.isFinite(s[k]?.[q])) o[k][q] = clamp(Math.round(s[k][q]), 0, 9999); } o.coins = n(s.coins, 0, 1e9, 0); for (const k of ['works', 'plots']) o[k] = Array.isArray(s[k]) ? s[k].filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 300) : []; for (const k of ['tools', 'gear', 'bonds', 'seen', 'done', 'eggs', 'nests', 'own', 'towns', 'crown', 'rent', 'known']) o[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? s[k] : {}; for (const k of ['young', 'pets', 'builds', 'bundles', 'wardrobe']) o[k] = Array.isArray(s[k]) ? s[k] : [];
-  for (const k in o.bonds) o.bonds[k] = { respect: 0, hostile: 0, traces: [], fed: -9, tried: -9, stage: 0, known: false, ...o.bonds[k] }; if (o.mate && (!o.mate.spec || !o.mate.id)) o.mate = null; if (!TOOLS[o.weapon] || (o.weapon !== 'none' && !o.tools[o.weapon])) o.weapon = 'none'; if (!Array.isArray(o.pos) || !o.pos.every(Number.isFinite)) o.pos = null; o.mode = ['solo', 'online', 'creativo'].includes(s.mode) ? s.mode : 'solo'; return o;
+  for (const k in o.bonds) o.bonds[k] = { respect: 0, hostile: 0, traces: [], fed: -9, tried: -9, stage: 0, known: false, ...o.bonds[k] }; if (o.mate && (!o.mate.spec || !o.mate.id)) o.mate = null; if (!TOOLS[o.weapon] || (o.weapon !== 'none' && !o.tools[o.weapon])) o.weapon = 'none'; if (!Array.isArray(o.pos) || !o.pos.every(Number.isFinite)) o.pos = null; o.mode = ['solo', 'online', 'creativo'].includes(s.mode) ? s.mode : 'solo'; for (const k of ['host', 'told']) if (s[k]) o[k] = 1; return o;
 }
 
 export function createLife(ctx) {
-  const S = () => ctx.save, creative = () => S().mode === 'creativo', L = { slow: 1, stam: 100, rest: 0, needs: [], hurtT: 0, urge: 0, cover: false };
+  const S = () => ctx.save, creative = () => libre(S()), L = { slow: 1, stam: 100, rest: 0, needs: [], hurtT: 0, urge: 0, cover: false };
   L.maxHp = () => 100 + 12 * S().skills.vida; L.maxSt = () => (100 + 12 * S().skills.aguante) * (S().sleep < 1 ? 0.55 : 1); L.power = () => 1 + 0.12 * S().skills.fuerza;
   L.spend = (n) => { if (creative()) return true; const s = S(); if (s.stam < n * 0.5) return false; s.stam = Math.max(0, s.stam - n); L.rest = 0.7; return true; };
   L.need = () => 60 + 40 * S().lvl;

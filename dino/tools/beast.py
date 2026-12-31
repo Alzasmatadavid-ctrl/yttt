@@ -109,9 +109,13 @@ def make(name):
         lz = ((P - HB) @ Rh.T) / hs; inh = sm(-.12, .16, lz[:, 2]) * (np.linalg.norm(P - hw((0, 0, .4)), axis=1) < hs * 1.3); g = inh[:, None]; hh = np.zeros_like(tot); jw = sm(-.02, -.09, lz[:, 1] - np.interp(lz[:, 2], [.1, 1], [-.1, hd.get('lip', -.12)])) * sm(.1, .3, lz[:, 2]); hh[:, BI['head']] = 1 - jw; hh[:, BI['jaw']] = jw; return tot * (1 - g) + hh * g
     def paint(P, N, part):
         lz = ((P - HB) @ Rh.T) / hs; inh = sm(-.1, .12, lz[:, 2]) * (np.linalg.norm(P - hw((0, 0, .4)), axis=1) < hs * 1.4); up = N[:, 1]; dt = ev(trunk + neck, P); leg = sm(-.03 * k, .13 * k, dt) * sm(.74 * k, .5 * k, P[:, 1]) * (1 - inh); q = dict(P=P / k, N=N, lz=lz, head=inh, leg=leg, up=up, belly=sm(-.25, -.8, up) * (1 - leg) * (1 - inh), back=sm(.35, .95, up) * (1 - leg) * (1 - inh), n1=noise3(P / k, 9, 1), n2=noise3(P / k, 26, 2), sm=sm, rgb=rgb)
-        c = S['paint'](q); foot = sm(S['footy'] * 1.25, S['footy'] * .9, P[:, 1]) if S['footy'] > 0 else np.zeros(len(P), np.float32); c = np.clip(c, 0, 1) ** .93 * 1.06; c = c + .014 * (1 - c) * np.array([1.12, 1., .86], np.float32); c = c * (1 - foot[:, None]) + rgb(S['footc']) * foot[:, None]; nose = np.exp(-(np.linalg.norm(lz - V(*hd['nose'][0]), axis=1) / hd['nose'][1]) ** 4); c = c * (1 - nose[:, None]) + rgb(hd.get('nosec', '#15110f')) * nose[:, None]; ao = 0
+        c = S['paint'](q); foot = sm(S['footy'] * 1.25, S['footy'] * .9, P[:, 1]) if S['footy'] > 0 else np.zeros(len(P), np.float32); nose = np.exp(-(np.linalg.norm(lz - V(*hd['nose'][0]), axis=1) / hd['nose'][1]) ** 4); ao = 0
+        if S.get('raw'): c[:, 0] *= 1 - .6 * nose
+        else: c = np.clip(c, 0, 1) ** .93 * 1.06; c = c + .014 * (1 - c) * np.array([1.12, 1., .86], np.float32); c = c * (1 - foot[:, None]) + rgb(S['footc']) * foot[:, None]; c = c * (1 - nose[:, None]) + rgb(hd.get('nosec', '#15110f')) * nose[:, None]
         for d in (.02, .05, .1): ao = ao + np.clip(f.at(np.c_[np.abs(P[:, 0]), P[:, 1:]] + N * d * k) / (d * k), 0, 1) / 3
-        eye = np.exp(-(np.linalg.norm(np.c_[np.abs(lz[:, 0]), lz[:, 1:]] - V(*hd['eye'][0]), axis=1) / (hd['eye'][1] * 1.7)) ** 2) * .75; return c * (.34 + .66 * ao)[:, None] * (1 - eye)[:, None], np.where(foot > .5, 1, 0)
+        eye = np.exp(-(np.linalg.norm(np.c_[np.abs(lz[:, 0]), lz[:, 1:]] - V(*hd['eye'][0]), axis=1) / (hd['eye'][1] * 1.7)) ** 2) * .75; sh = (.34 + .66 * ao) * (1 - eye)
+        if S.get('raw'): c[:, 0] *= sh; c[foot > .5] = (.2, 0, 0); return c, np.where(foot > .5, 1, 0)
+        return c * sh[:, None], np.where(foot > .5, 1, 0)
     def top4(w): i = np.argsort(-w, 1)[:, :4]; x = np.take_along_axis(w, i, 1); x /= np.maximum(x.sum(1, keepdims=True), 1e-9); q = np.round(x * 255).astype(int); q[:, 0] += 255 - q.sum(1); return i.astype(np.uint8), q.astype(np.uint8)
     MX = np.array([BI[n[:-2] + ('_r' if n.endswith('_l') else '_l')] if n[-2:] in ('_l', '_r') else BI[n] for n in ORDER]); blob, head_ = [], dict(name=name, bones=ORDER, parent=[BI[PAR[n]] if PAR[n] else -1 for n in ORDER], rest=[[round(float(x), 4) for x in R[n]] for n in ORDER], h=k, tip=[round(float(x), 4) for x in tip], toes=[[round(float(x), 4) for x in L['toe']] for L in (F, H)], seat=S['seat'], eye=[round(float(x), 4) for x in hw(hd['eye'][0])], mesh={}); off = 0
     def put(a): nonlocal off; b = a.tobytes(); pad = (-len(b)) % 4; blob.append(b + b'\0' * pad); o = off; off += len(b) + pad; return [o, int(a.size)]
@@ -119,13 +123,15 @@ def make(name):
     for key, n in (('hi', S.get('tris', 3000)), ('lo', S.get('tris', 3000) // 5)):
         v, t = lod(n // 2); N = vnormals(v, t); m = v[:, 0] == 0; N[m, 0] = 0; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); w = weights(v); w[m] = (w[m] + w[m][:, MX]) / 2; C, X = paint(v, N, None); nv = len(v)
         v2 = v * V(-1, 1, 1); mp = np.where(m, np.arange(nv), 0); mp[~m] = nv + np.arange((~m).sum()); VV = np.r_[v, v2[~m]]; NN = np.r_[N, (N * V(-1, 1, 1))[~m]]; WW = np.r_[w, w[:, MX][~m]]; CC = np.r_[C, C[~m]]; XX = np.r_[X, X[~m]]; TT = np.r_[t, mp[t][:, ::-1]]
-        def extra(V2, T2, bone, col, part):
+        def extra(V2, T2, bone, col, part, hair=False):
             nonlocal VV, NN, WW, CC, XX, TT
-            b = len(VV); n2 = vnormals(V2, T2); w2 = np.zeros((len(V2), len(ORDER)), np.float32); w2[:, BI[bone]] = 1; VV = np.r_[VV, V2]; NN = np.r_[NN, n2]; WW = np.r_[WW, w2]; CC = np.r_[CC, col if np.ndim(col) == 2 else np.repeat(np.array(col, np.float32)[None], len(V2), 0)]; XX = np.r_[XX, np.full(len(V2), part)]; TT = np.r_[TT, T2 + b]
+            b = len(VV); n2 = vnormals(V2, T2); w2 = np.zeros((len(V2), len(ORDER)), np.float32); w2[:, BI[bone]] = 1
+            if hair and bone != 'head': w2 = spine(V2) # el pelo largo se dobla con el cuello y la cola
+            VV = np.r_[VV, V2]; NN = np.r_[NN, n2]; WW = np.r_[WW, w2]; CC = np.r_[CC, col if np.ndim(col) == 2 else np.repeat(np.array(col, np.float32)[None], len(V2), 0)]; XX = np.r_[XX, np.full(len(V2), part)]; TT = np.r_[TT, T2 + b]
         if S.get('extra'):
             for kind, a, r, col, bone in S['extra'](hw, hs, R, key == 'lo'):
-                for s in ((1, -1) if a[0][0] != 0 or a[-1][0] != 0 else (1,)): p = np.array(a, np.float32) * V(s, 1, 1); q, t2 = sweep(p, r, 5 if key == 'lo' else 7); t2 = t2 if s > 0 else t2; c2 = rgb(col) * (.55 + .6 * np.repeat(np.linspace(0, 1, len(p)), (len(q) - 1) // len(p))[:, None]); extra(q, t2, bone, np.r_[c2, c2[-1:]], 1)
-        for s in (1, -1): q, t2 = ball(hw(np.array(hd['eye'][0]) * V(s * 1.04, 1.02, 1)), hd['eye'][1] * hs * 1.25, *((6, 4) if key == 'lo' else (9, 6))); extra(q, t2[:, ::-1], 'head', rgb(hd.get('eyec', '#0d0806')), 2)
+                for s in ((1, -1) if a[0][0] != 0 or a[-1][0] != 0 else (1,)): p = np.array(a, np.float32) * V(s, 1, 1); q, t2 = sweep(p, r, 5 if key == 'lo' else 7); t2 = t2 if s > 0 else t2; c2 = rgb(col) * (.55 + .6 * np.repeat(np.linspace(0, 1, len(p)), (len(q) - 1) // len(p))[:, None]); c2 = np.r_[c2, c2[-1:]]; extra(q, t2, bone, np.stack([.34 + .4 * noise3(q / k, 40, 5), np.ones(len(q)), np.zeros(len(q))], 1) if kind == 'm' else c2, 0 if kind == 'm' else 1, kind == 'm')
+        for s in (1, -1): q, t2 = ball(hw(np.array(hd['eye'][0]) * V(s * 1.04, 1.02, 1)), hd['eye'][1] * hs * 1.25, *((6, 4) if key == 'lo' else (9, 6))); extra(q, t2[:, ::-1], 'head', np.array([.02, 0, 0]) if S.get('raw') else rgb(hd.get('eyec', '#0d0806')), 2)
         fn = np.cross(VV[TT[:, 1]] - VV[TT[:, 0]], VV[TT[:, 2]] - VV[TT[:, 0]]); bad = (fn * NN[TT[:, 0]]).sum(1) < 0
         if key == 'hi': LO, HI = VV.min(0) - 1e-3, VV.max(0) + 1e-3
         P16 = np.clip(np.round((VV - LO) / (HI - LO) * 65535), 0, 65535).astype(np.uint16); i4, w4 = top4(WW); head_['mesh'][key] = dict(p=put(P16.ravel()), n=put(np.round(np.clip(NN, -1, 1) * 127).astype(np.int8).ravel()), c=put(np.round(np.clip(CC, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8).ravel()), x=put(XX.astype(np.uint8)), i=put(i4.ravel()), w=put(w4.ravel()), t=put(TT.astype(np.uint16).ravel()))

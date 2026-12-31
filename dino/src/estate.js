@@ -1,3 +1,4 @@
+import { libre } from './modo.js';
 import * as THREE from 'three';
 import { Geo } from './arch.js';
 import * as K from './corona.js';
@@ -26,7 +27,7 @@ export const pieceOf = (k) => { for (const c in CAT) if (CAT[c][1][k]) return { 
 const STYLE = { faro: ['cabana', 'casa'], bosque: ['cabana'], colmillo: ['cabana'], ceniza: ['casa'], siroco: ['adobe'], maloca: ['maloca'], palafito: ['cabana'], ronda: ['ronda'], concha: ['casa'] }, SEATN = { faro: 'el castillo', siroco: 'el alcázar', colmillo: 'el salón de los clanes', ceniza: 'la Gran Fragua', concha: 'el Ayuntamiento de la bahía', arbol: 'el trono del Gran Árbol' };
 
 export function createCrown(ctx) {
-  const C = {}, S = () => ctx.save, U = ctx.ui, W = ctx.towns, esc = (t) => U.esc(t), free = () => S().mode === 'creativo', raf = new Map(); let doorT = 0, last = null, evKey = '', lastRank = -1, evT = 0, placing = null, view = null;
+  const C = {}, S = () => ctx.save, U = ctx.ui, W = ctx.towns, esc = (t) => U.esc(t), free = () => libre(S()), raf = new Map(); let doorT = 0, last = null, evKey = '', lastRank = -1, evT = 0, placing = null, view = null;
   C.day = () => (ctx.net?.on ? Math.floor(Date.now() / 960000) : S()?.day || 1);
   C.coins = (n, why) => { const s = S(); if (free()) return true; if (n < 0 && (s.coins || 0) < -n) return false; s.coins = Math.round(((s.coins || 0) + n) * 2) / 2; if (why) U.toast(`${n > 0 ? '+' : '−'}${mon(Math.abs(n))}${why === true ? '' : '. ' + why}`, n > 0 ? 'good' : ''); if (n > 0) ctx.sound('coin'); return true; };
   C.fame = (rid, n = 0) => { const c = (S().crown[rid] ||= { fame: 0 }); if (n) { c.fame = clamp((c.fame || 0) + n, 0, 100); } return c.fame || 0; };

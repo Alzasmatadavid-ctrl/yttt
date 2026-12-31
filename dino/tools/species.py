@@ -178,3 +178,32 @@ def tortuga():
     def paint(q):
         c = q['rgb']; P = q['P']; sh = (1 - q['leg']) * (1 - q['head']) * q['sm'](.52, .42, np.abs(P[:, 2])) * q['sm'](.26, .32, P[:, 1]); v = np.repeat(c('#6b6350')[None], len(P), 0); g = np.minimum(np.abs(np.sin(P[:, 2] * 9.5)), np.abs(np.sin(P[:, 0] * 8.5 + .6))); v = mixc(v, c('#6a5230') * 1., sh); v = mixc(v, c('#b08a48'), sh * q['sm'](.35, .8, g) * .7); v = mixc(v, c('#241a10'), sh * q['sm'](.22, .05, g)); return v * (.74 + .52 * q['n2'])[:, None]
     s['paint'] = paint; return s
+@species
+def caballo():
+    """Los colores van como máscaras: rojo = luz propia, verde = crin, cola y cañas, azul = manchas blancas. El juego elige el pelaje."""
+    hd = dict(l=.66, pitch=-46, skull=[(-.17, .0, .10, .11, .13), (0, .045, .158, .15, .20), (.18, .04, .165, .14, .235), (.38, .015, .132, .115, .185), (.62, -.015, .100, .090, .115), (.84, -.04, .098, .082, .100), (.97, -.06, .085, .066, .078), (1.03, -.07, .045, .04, .045)], add=[((.075, -.06, .12), (.10, .16, .17))], eye=((.138, .072, .27), .032), ear=((.075, .17, -.05), (.26, 1, -.02), .21, .036, .05), nose=((0, -.05, .99), .11), nosec='#3a3030', lip=-.12)
+    s = hoofed(1.66, bulk=1.0, long=.99, legr=1.0, neck=(.19, .27, .37, .48), nr=1.08, head=hd, tail=.1); s['neck'][2] = .68; s['body'] = sc([(-.655, .83, .02, .02, .02), (-.60, .83, .09, .095, .13), (-.47, .82, .148, .15, .185), (-.29, .80, .155, .155, .215), (-.08, .782, .163, .158, .25), (.12, .776, .162, .172, .262), (.29, .776, .142, .194, .25), (.42, .776, .112, .172, .20), (.53, .78, .07, .115, .12)], 1.66); s['footy'] = .05 * 1.66; s['footc'] = '#2a0000'; s['tris'] = 3600; s['seat'] = (0, 1.60, .02)
+    s['muscle'] = [Blob((.12, 1.28, -.80), (.175, .26, .27), k=.22), Blob((.11, 1.20, .60), (.145, .27, .19), k=.2), Blob((0, 2.0, 1.20), (.085, .17, .17), k=.14)]
+    J = s['j']; nk = [np.array(J[n], float) for n in ('neck', 'neck2', 'head')]
+    def ex(hw, hs, R, lo):
+        """Crin: mechones que nacen en la cresta del cuello y caen a los dos lados. Cola: haz de mechones."""
+        o = []; r = np.random.RandomState(4); a, b, c = nk; crest = lambda t: (a * (1 - t) ** 2 + 2 * b * t * (1 - t) + c * t * t); m = 8 if lo else 19
+        def at(t):
+            p = crest(t); e = crest(min(1.02, t + .02)) - crest(t - .02); e /= np.linalg.norm(e); rr = np.interp(t, [0, .5, 1], [.262, .198, .158]); return p + np.array([0, e[2], -e[1]]) * rr * .93, rr
+        for i in range(m):
+            t = .05 + .93 * i / (m - 1); p, rr = at(t); L = (.25 + .10 * np.sin(t * 3.)) * (.85 + .3 * r.rand()); dz = (r.rand() - .5) * .06; w = .036 * (1.5 if lo else 1); q = lambda x, y, z: tuple(p + np.array([x, y, z]))
+            o.append(('m', [q(.004, .012, 0), q(rr * .52, .02, .01 + dz * .3), q(rr * .95, -L * .38, .03 + dz), q(rr * 1.04, -L * .76, .045 + dz * 1.4), q(rr * .98, -L * 1.06, .055 + dz * 1.8)], np.array([w * .8, w * 1.25, w * 1.2, w * .85, w * .2]), '#c8ff00', 'neck'))
+        for i in range(2 if lo else 3): # flequillo
+            q = [(.012 + .02 * i, .20, -.02), (.03 + .03 * i, .225, .08), (.045 + .03 * i, .17, .2), (.05 + .025 * i, .11, .33)]; o.append(('m', [hw(p) for p in q], np.array([.02, .026, .019, .005]) * (1.4 if lo else 1), '#c8ff00', 'head'))
+        T = R['tail1']; m = 3 if lo else 6
+        for i in range(m):
+            g = i / max(1, m - 1); x = .012 + .055 * np.sin(g * 3.14 * .5 + .2) * (i % 2 + .35); z = -.03 - .06 * (i % 3); L = .86 + .16 * r.rand()
+            o.append(('m', [(0.006, T[1] + .03, T[2] + .02), (x * .7, T[1] + .01, T[2] - .10 + z * .3), (x * 1.5, T[1] - .26, T[2] - .20 + z), (x * 1.7, T[1] - .58 * L, T[2] - .17 + z), (x * 1.1, T[1] - 1.0 * L, T[2] - .10 + z * .8)], np.array([.034, .046, .056, .046, .008]) * (1.45 if lo else 1), '#c8ff00', 'tail1'))
+        return o
+    s['extra'] = ex
+    def paint(q):
+        P, lz = q['P'], q['lz']; sm = q['sm']; o = np.zeros((len(P), 3)); shade = (.80 + .30 * q['n1']) * (1 - .12 * q['belly']) ; o[:, 0] = shade * .62
+        o[:, 1] = np.clip(np.maximum(sm(.40, .24, P[:, 1] + (q['n1'] - .5) * .08) * (1 - q['head']) * .95, q['head'] * sm(.72, .98, lz[:, 2]) * .55), 0, 1)
+        star = np.exp(-((lz[:, 0] / .035) ** 2 + ((lz[:, 2] - .30) / .10) ** 2)) * (lz[:, 1] > 0) + np.exp(-(lz[:, 0] / .024) ** 2) * sm(.2, .3, lz[:, 2]) * sm(.86, .74, lz[:, 2]) * (lz[:, 1] > -.02); sock = sm(.155, .125, P[:, 1] + (q['n1'] - .5) * .03) * (P[:, 2] < 0)
+        o[:, 2] = np.clip(np.maximum(star * q['head'], sock), 0, 1); return o
+    s['paint'] = paint; s['raw'] = True; return s

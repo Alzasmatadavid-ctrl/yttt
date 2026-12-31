@@ -1,3 +1,4 @@
+import { libre } from './modo.js';
 import * as THREE from 'three';
 import { SURF } from './holds.js';
 import { WATER, clamp, damp, lerp, smooth, surfaceY, wrapAngle } from './util.js';
@@ -31,7 +32,7 @@ export function createLimbs(H) {
 
 export function createClimb(ctx, h) {
   const H = ctx.holds, p = h.pos, cam = h.cam, limbs = createLimbs(H), C = { mode: null, grip: 100, lock: 0, cool: 0, hint: null, n: V(0, 0, 1), u: V(0, 1), r: V(1), vx: 0, vy: 0, m: 0, E: V(), limbs, rope: null, zip: null, free: 0, tired: 0, move: null, low: 0, braced: false };
-  const S = () => ctx.save, creative = () => S().mode === 'creativo', say = (t, c) => ctx.toast(t, c), sound = (n, o) => ctx.sound(n, o);
+  const S = () => ctx.save, creative = () => libre(S()), say = (t, c) => ctx.toast(t, c), sound = (n, o) => ctx.sound(n, o);
   const basis = () => { const n = C.n; C.u.copy(UP).addScaledVector(n, -n.y); if (C.u.lengthSq() < 0.02) C.u.set(0, 1, 0); C.u.normalize(); const l = Math.hypot(n.x, n.z) || 1; C.r.set(n.z / l, 0, -n.x / l); }, face = () => Math.atan2(-C.n.x, -C.n.z);
   const spend = (k) => { if (creative()) { C.grip = 100; return true; } const s = S(), wet = env.roof || env.inside ? 0 : env.rain, f = (1 - 0.07 * Math.min(6, s.skills.aguante || 0)) * (1 + 0.45 * wet) * (s.gear.grips ? 0.7 : 1) * (s.ill.bleed ? 1.3 : 1) * (s.heat < -0.7 ? 1.25 : 1); C.grip = Math.max(0, C.grip - k * f); C.idle = 0; if (C.grip < 25 && !C.warned) { C.warned = true; say('Te quedan pocas fuerzas. Busca una repisa', 'bad'); } return C.grip > 0; };
   const off = (vx = 0, vy = 0, vz = 0) => { const n = C.mode; C.mode = null; C.move = null; C.rope = null; C.zip = null; C.cool = 0.35; limbs.reset(); h.vel.set(vx, vy, vz); h.ground = false; h.fall = 0; if (n) h.yaw = face(); }, land = (y) => { p.y = y; C.mode = null; C.move = null; limbs.reset(); h.vel.set(0, 0, 0); h.ground = true; h.fall = 0; h.yaw = face(); };
