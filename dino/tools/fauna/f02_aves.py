@@ -47,7 +47,7 @@ def ave(name, b=.5, L=None, tilt=30, body=(.17, .18), leg=.55, lr=.022, foot='ga
     for c_ in crest: A.parts.append(lambda A, lo, c_=c_: c_(A, lo, H))
     for c_ in kw.get('extra', ()): A.parts.append(lambda A, lo, c_=c_: c_(A, lo, w, b, R))
     A.sp = [('tail1', w((0, 0, -.62))), ('hips', w((0, 0, -.2))), ('spine', w((0, 0, .04))), ('chest', w((0, 0, .28)))] + [(n, at((i + .35) / nn)) for i, n in enumerate(names)] + [('head', H.w((0, 0, .1)))]
-    A.look = dict(s='feather', **(look or {})); A.seat = w((0, U * 1.05, .05))
+    A.look = {'s': 'feather', **(look or {})}; A.seat = w((0, U * 1.05, .05))
     def paint(q):
         P = q['P'] * k; Q = (P - bc) @ R.T / b; q['bx'], q['by'], q['bz'] = np.abs(Q[:, 0]), Q[:, 1], Q[:, 2]; q['nk'] = sm(.42, .56, Q[:, 2] * np.cos(a) + Q[:, 1] * np.sin(a) * 1.0 + 0) * (1 - q['head']) * (1 - q['leg']); u = A.spw(P); q['neck'] = sum(u[:, A.BI[n]] for n in names) * (1 - q['head']) * (1 - q['leg']); q['breast'] = sm(.0, .25, Q[:, 2]) * sm(.25, -.2, Q[:, 1] / U) * (1 - q['head']) * (1 - q['leg']) * (1 - q['neck'] * .5); q['bel'] = sm(-.05, -.6, Q[:, 1] / U) * (1 - q['head']) * (1 - q['leg']); q['bak'] = sm(.0, .6, Q[:, 1] / U) * (1 - q['head']) * (1 - q['leg']) * (1 - q['neck']); q['nz'] = np.clip((P[:, 1] - nk[0][1]) / max(1e-3, nk[-1][1] - nk[0][1]), 0, 1); return p(q)
     A.paint = paint; return A
@@ -88,7 +88,7 @@ def ala_abierta(A, lo, w, R, b, J, tipx, chord, kind, C, kw):
     for i in range(np_):
         q = i / (np_ - 1); x = X0 + (Hn[0] - X0) * q; tx = X0 + .05 + (tipx - X0 - .05) * (sm(0, 1, q) * .35 + .65 * q ** (.8 if kind in ('ancha', 'redonda', 'corta') else 1.15)) * (1 if kind in ('puntiaguda', 'estrecha', 'colibri') else 1 - .06 * sm(.8, 1, q)); tz = -chord * ((1 - q ** 1.4) * (.98 if kind != 'puntiaguda' else 1.02) + q ** 1.4 * pt[1] * .5) + .02; L.append(('p', x, tx, tz, (tipx - X0) / np_ * (.62 if kind in ('ancha',) else .8), i, np_))
     for kn, x0, x1, dz, wd, i, n in L:
-        r = rt(min(x0, Hn[0])); a0 = w((x0, r[0] + .004 - i * .0008, r[1] - .03)); zend = r[1] + dz if kn != 'p' else rt(Hn[0])[1] + dz; a1 = w((x1, r[0] - .012 - (.02 if kn == 'p' else 0), zend)); wd = max(wd, np.linalg.norm(a1 - a0) / b * .05) * (2.2 if lo else 1.15); v, t, u, s = plume(a0, a1, wd * b * .62, up, 3 if lo else 5, 0., C.get('tw', .35)); A.put(v, t, {'t': 'wa_l', 's': 'wb_l', 'p': 'wc_l'}[kn], plumas_ala(C, i, n, kn, u), 3, .7, mir=True, two=True)
+        r = rt(min(x0, Hn[0])); a0 = w((x0, r[0] + .004 - i * .0008, r[1] - .03)); zend = r[1] + dz if kn != 'p' else rt(Hn[0])[1] + dz; a1 = w((x1, r[0] - .012 - (.02 if kn == 'p' else 0), zend)); wd = max(wd, np.linalg.norm(a1 - a0) / b * .05) * (2.2 if lo else 1.15); v, t, u, s = plume(a0, a1, wd * b * .62, up, 3 if lo else 5, 0., C.get('tw', .35)); A.put(v, t, {'t': 'wa_l', 's': 'wb_l', 'p': 'wc_l'}[kn], A.col(plumas_ala(C, i, n, kn, u), v) * (.72 + .34 * np.sin(np.pi * s))[:, None], 3, .7, mir=True, two=True)
 def ala_plegada(A, lo, w, R, b, W, U, chord, kind, C, kw, prof):
     cv = C.get('c', '#6b5642'); cv2 = C.get('c2', dark(cv, .75)); fl = C.get('fl', {'puntiaguda': 1.02, 'estrecha': 1.05, 'colibri': .9, 'redonda': .74, 'corta': .6}.get(kind, .84)); P = np.array(sorted(prof)); r = lambda z, i: np.interp(z, P[:, 0], P[:, i]); n, m = (5, 4) if lo else (13, 8); z0 = .34; G = []; U_, V_ = [], []
     for i in range(n):

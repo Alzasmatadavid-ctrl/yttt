@@ -169,7 +169,7 @@ def cefalo(name, L, p, arms=8, al=1.3, ar=.075, mantle=None, eye=.085, crawl=Tru
     def ojos(A, lo): v, t = ball((.185 * L, y0 + .10 * L, .045 * L), eye * L * .55, 7 if lo else 10, 5 if lo else 7); A.put(v, t, 'root', '#c8a040', 2, np.clip((v - v.mean(0)) @ unit((1, .1, .2)) / (eye * L * .55), 0, 1), mir=True)
     A.parts.append(ojos)
     if fin: A.pair('fin', 'mantle', (.06 * L, y0 + fin[0] * L, fin[1] * L)); A.parts.append(lambda A, lo: aleta([(.05 * L, y0 + fin[0] * L, z * L) for z in fin[2]], [(x * L, y0 + fin[0] * L, z * L) for x, z in fin[3]], 'fin_l', c[0], c[1], 9, 4, x=3, mk=1, mir=True)(A, lo))
-    A.rig = dict(plan='ceph', arms=armsd, crawl=crawl); A.look = dict(s='smooth', wet=1, r=.3, **(look or {})); A.paint = p; return A
+    A.rig = dict(plan='ceph', arms=armsd, crawl=crawl); A.look = {**dict(s='smooth', wet=1, r=.3), **(look or {})}; A.paint = p; return A
 especie(G, 'pulpo_comun', lambda n: cefalo(n, .5, piel('#8a4a32', ('#5a2c1e', 'back*.6'), ('#d8b094', 'belly*.8')), c=('#8a4a32', '#e0c0a4'), look=dict(p='blotch', a='#5a2a1c', b='#b07a58', sc=7., q=.55), web=1))
 especie(G, 'pulpo_gigante', lambda n: cefalo(n, 1.25, piel('#a03a24', ('#6a2014', 'back*.6'), ('#d89a80', 'belly*.8')), c=('#a03a24', '#e6b8a0'), al=1.7, ar=.085, look=dict(p='net', a='#6a1e14', sc=8., q=.5), web=1))
 CAL = [(-1.25, 0, .01, .01, .01), (-1.15, 0, .06, .06, .06), (-.9, 0, .13, .13, .13), (-.5, 0, .16, .16, .16), (-.22, 0, .155, .155, .155), (-.14, 0, .12, .12, .12), (-.06, 0, .11, .11, .11), (.04, 0, .12, .12, .12), (.12, 0, .08, .08, .08)]
