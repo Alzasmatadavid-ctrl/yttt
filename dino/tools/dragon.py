@@ -7,6 +7,7 @@ from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw, ImageFilter
 from sculpt import *
 from lineages import LINEAGES, noise
+import lineages2; LINEAGES.update(lineages2.LINEAGES)
 
 T0 = time.time(); log = lambda *a: print(f'{time.time() - T0:6.1f}s', *a, flush=True)
 name, OUT = sys.argv[1], sys.argv[2]; Q = int(sys.argv[3]) if len(sys.argv) > 3 else 1
@@ -18,22 +19,24 @@ TRI = [L['tris'] // 2, L['tris'], L['tris']][Q]; TEX = [512, 1024, L.get('tex', 
 G = L['g']; J = {}; PARENT = {}; ORDER = []
 def bone(n, parent, p): J[n] = V(*p); PARENT[n] = parent; ORDER.append(n)
 bone('root', None, (0, 0, 0)); bone('hips', 'root', G['hips']); bone('spine1', 'hips', G['spine1']); bone('chest', 'spine1', G['chest'])
-for i, p in enumerate(G['neck']): bone(f'neck{i + 1}', 'chest' if i == 0 else f'neck{i}', p)
-NN = len(G['neck']); HB = V(*G['head']); bone('head', f'neck{NN}', HB)
-HP = np.radians(L['head'].get('pitch', -10)); HR = np.array([[1, 0, 0], [0, np.cos(HP), -np.sin(HP)], [0, np.sin(HP), np.cos(HP)]], np.float32)  # filas = ejes locales
-HS = L['head'].get('size', 1.); hw = lambda p: V(*p) * HS @ HR + HB; HF = (HB, HR / HS)
-bone('jaw', 'head', hw(L['head']['hinge']))
-for i, p in enumerate(G['tail']): bone(f'tail{i + 1}', 'hips' if i == 0 else f'tail{i}', p)
-NT = len(G['tail'])
+TW = '_l' if L.get('twin') else ''  # dos cabezas: cada una con su cuello, a un lado del cuerpo
 mir = lambda p: V(-p[0], p[1], p[2])
 def pair(n, parent, p, body=False):
     bone(n + '_l', parent if body else parent + '_l', p); J[n + '_r'] = mir(V(*p)); PARENT[n + '_r'] = parent if body else parent + '_r'
+NN = len(G['neck']); HB = V(*G['head'])
+for i, p in enumerate(G['neck']): pair(f'neck{i + 1}', 'chest' if i == 0 else f'neck{i}', p, i == 0) if TW else bone(f'neck{i + 1}', 'chest' if i == 0 else f'neck{i}', p)
+pair('head', f'neck{NN}', HB) if TW else bone('head', f'neck{NN}', HB)
+HP, HY = np.radians(L['head'].get('pitch', -10)), np.radians(L['head'].get('yaw', 0)); HR = (np.array([[1, 0, 0], [0, np.cos(HP), -np.sin(HP)], [0, np.sin(HP), np.cos(HP)]]) @ np.array([[np.cos(HY), 0, -np.sin(HY)], [0, 1, 0], [np.sin(HY), 0, np.cos(HY)]])).astype(np.float32)  # filas = ejes locales
+HS = L['head'].get('size', 1.); hw = lambda p: V(*p) * HS @ HR + HB; HF = (HB, HR / HS)
+pair('jaw', 'head', hw(L['head']['hinge'])) if TW else bone('jaw', 'head', hw(L['head']['hinge']))
+for i, p in enumerate(G['tail']): bone(f'tail{i + 1}', 'hips' if i == 0 else f'tail{i}', p)
+NT = len(G['tail'])
 F, B, W = G['front'], G['hind'], G['wing']
 if F:
     pair('arm', 'chest', F['S'], True); pair('fore', 'arm', F['E']); pair('hand', 'fore', F['W']); pair('fingers', 'hand', F['K'])
-pair('thigh', 'hips', B['H'], True); pair('shin', 'thigh', B['N']); pair('foot', 'shin', B['A']); pair('toes', 'foot', B['B'])
-pair('wing', 'chest', W['S'], True); pair('wfore', 'wing', W['E']); pair('whand', 'wfore', W['W'])
-for i, (m, t) in enumerate(W['F']): pair(f'f{i + 1}a', 'whand', W['W']); pair(f'f{i + 1}b', f'f{i + 1}a', m)
+if B: pair('thigh', 'hips', B['H'], True); pair('shin', 'thigh', B['N']); pair('foot', 'shin', B['A']); pair('toes', 'foot', B['B'])
+if W: pair('wing', 'chest', W['S'], True); pair('wfore', 'wing', W['E']); pair('whand', 'wfore', W['W'])
+for i, (m, t) in enumerate(W['F'] if W else []): pair(f'f{i + 1}a', 'whand', W['W']); pair(f'f{i + 1}b', f'f{i + 1}a', m)
 ORDER += [n[:-2] + '_r' for n in ORDER if n.endswith('_l')]; BI = {n: i for i, n in enumerate(ORDER)}
 
 # ---------------------------------------------------------------- volúmenes
@@ -55,11 +58,13 @@ def limb(P, rs, names, sx=.86, k=.1):
 if F:
     limb([F['S'], F['E'], F['W'], F['K']], F['r'], ['arm', 'fore', 'hand']); legs += F.get('m', [])
     claws += [(t, d, r, 'fingers', F['claw']) for t, d, r in digits(legs, F['K'], F['toes'], F['tr'], F['tl'], 'fingers')]
-limb([B['H'], B['N'], B['A'], B['B']], B['r'], ['thigh', 'shin', 'foot']); legs += B.get('m', [])
-claws += [(t, d, r, 'toes', B['claw']) for t, d, r in digits(legs, B['B'], B['toes'], B['tr'], B['tl'], 'toes')]
-wing += [Cone(W['S'], W['E'], *W['r'][0], .16, 'wing', .9), Cone(W['E'], W['W'], *W['r'][1], .1, 'wfore', .9), Blob(W['W'], (W['r'][1][1] * 1.35,) * 3, k=.08, bone='whand')] + W.get('m', [])
-th = W['thumb']; wing.append(Cone(W['W'], V(*W['W']) + V(*th['d']) * .5 * th['l'], th['r'], th['r'] * .62, .06, 'whand'))
-claws.append((V(*W['W']) + V(*th['d']) * .46 * th['l'], unit(th['d']), th['r'] * .8, 'whand', th['claw']))
+if B:
+    limb([B['H'], B['N'], B['A'], B['B']], B['r'], ['thigh', 'shin', 'foot']); legs += B.get('m', [])
+    claws += [(t, d, r, 'toes', B['claw']) for t, d, r in digits(legs, B['B'], B['toes'], B['tr'], B['tl'], 'toes')]
+if W: wing += [Cone(W['S'], W['E'], *W['r'][0], .16, 'wing', .9), Cone(W['E'], W['W'], *W['r'][1], .1, 'wfore', .9), Blob(W['W'], (W['r'][1][1] * 1.35,) * 3, k=.08, bone='whand')] + W.get('m', [])
+for th in ([W['thumb']] + W.get('thumbs', [])) if W else []:
+    wing.append(Cone(W['W'], V(*W['W']) + V(*th['d']) * .5 * th['l'], th['r'], th['r'] * .62, .06, 'whand'))
+    claws.append((V(*W['W']) + V(*th['d']) * .46 * th['l'], unit(th['d']), th['r'] * .8, 'whand', th['claw']))
 hd = L['head']
 def loc(ps):  # del espacio de la cabeza al del mundo
     out = []
@@ -68,11 +73,26 @@ def loc(ps):  # del espacio de la cabeza al del mundo
         elif isinstance(q, Blob): out.append(Blob(hw(q.c), q.r * HS, q.ax @ HR, q.k * HS, 'head'))
         else: q.f = (HB, HR); q.p = q.p * HS; out.append(q)
     return out
+if TW:  # la cabeza va entera a un lado: sus rasgos se repiten a los dos lados de su propio eje
+    from copy import deepcopy
+    def both(ps):
+        o = []
+        for q in ps:
+            o.append(q); c = q.a if isinstance(q, Cone) else q.c
+            if abs(c[0]) > 1e-4:
+                r = deepcopy(q)
+                if isinstance(q, Cone): r.a, r.b = mir(q.a), mir(q.b)
+                else: r.c = mir(q.c)
+                o.append(r)
+        return o
+    BC = [i for i, q in enumerate(hd['cut'])]; hd['add'], hd['jadd'] = both(hd['add']), both(hd['jadd']); hd['cut'] = hd['cut'] + [q for q in both(hd['cut']) if not any(q is r for r in hd['cut'])]
+    m_ = lambda p: (-p[0], *p[1:]); hd['horns'] = hd['horns'] + [{**h, 'p': m_(h['p']), 'd': m_(h['d']), 'b': m_(h.get('b', (0, 0, 0)))} for h in hd['horns'] if abs(h['p'][0]) > 1e-4]
+    for k_ in ('teeth', 'jteeth'): hd[k_] = hd[k_] + [(m_(a), m_(b), n, l, r, -t, u) for a, b, n, l, r, t, u in hd[k_]]
 head += loc([Tube(hd['skull'], 26, .03)] + hd['add']); cuts = loc(hd['cut']); jaw += loc([Tube(hd['jaw'], 22, .03)] + hd['jadd']); jcuts = loc(hd['jcut'])
 
 z0, z1 = min(p[0] for p in L['body']) - .15, hw((0, 0, hd['len']))[2] + .12; zh = HB[2] - .25; yt = hw((0, .5, 0))[1] + .5
-xw = W['W'][0] + .45; y0 = -.02
-f = Field(axis([(-.06, .75, .017 * H), (.75, 1.75, .026 * H), (1.75, xw, .036 * H)]), axis([(y0, .55, .02 * H), (.55, min(HB[1] - .7, yt - 1), .03 * H), (min(HB[1] - .7, yt - 1), yt, .017 * H)]), axis([(z0, zh, .03 * H), (zh, z1, .0135 * H)]))
+xw = W['W'][0] + .45 if W else max([1.3] + [B[k_][0] + .6 for k_ in 'HNAB'] if B else [1.3]); xw = max(xw, 1.8); y0 = min(-.02, min(p[1] - p[4] for p in L['body']) - .06)
+f = Field(axis([(-.06, HB[0] + .62 * HS, .017 * H), (HB[0] + .62 * HS, max(xw, HB[0] + 1), .036 * H)] if TW else [(-.06, .75, .017 * H), (.75, 1.75, .026 * H), (1.75, xw, .036 * H)]), axis([(y0, .55, .02 * H), (.55, min(HB[1] - .7, yt - 1), .03 * H), (min(HB[1] - .7, yt - 1), yt, .017 * H)]), axis([(z0, zh, .03 * H), (zh, z1, .0135 * H)]))
 log('rejilla', f.D.shape, f.D.size // 10 ** 6, 'M')
 f.add(*trunk); f.add(*legs); f.add(*wing); f.add(*head); f.cut(*cuts, k=.03 * HS)
 log('volúmenes')
@@ -82,7 +102,7 @@ if os.environ.get('DBG'):
         for q in (p.parts() if isinstance(p, Tube) else [p]):
             v = q(np.float32(.2), np.float32(.5), np.float32(.8))
             if v < .2: print(type(q).__name__, getattr(q, 'bone', None), float(v), q.box())
-jf = Field(axis([(-.06, .55 * HS, .0135 * H)]), axis([(hw((0, -.75, 0))[1] - .35, hw((0, .1, 0))[1] + .1, .0135 * H)]), axis([(HB[2] - .2, z1, .0135 * H)]))
+jf = Field(axis([(HB[0] - .55 * HS, HB[0] + .62 * HS, .0135 * H) if TW else (-.06, max(.55, max(q[2] for q in hd['jaw']) + .14) * HS, .0135 * H)]), axis([(hw((0, -.75, 0))[1] - .35, hw((0, .1, 0))[1] + .1, .0135 * H)]), axis([(HB[2] - .2, z1, .0135 * H)]))
 jf.add(*jaw); jf.cut(*jcuts, k=.025 * HS)
 
 # ---------------------------------------------------------------- malla ligera y despliegue (Blender)
@@ -140,11 +160,10 @@ def chain(P, names, pts, soft):
     return out / np.maximum(out.sum(1, keepdims=True), 1e-9)
 ev = lambda ps, P: np.min([q(P[:, 0], P[:, 1], P[:, 2]) for p in ps for q in (p.parts() if isinstance(p, Tube) else [p])], 0)
 tail_end = V(0, L['body'][0][1], min(p[0] for p in L['body']))
-SPINE = [f'tail{i}' for i in range(NT, 0, -1)] + ['hips', 'spine1', 'chest'] + [f'neck{i + 1}' for i in range(NN)]
 def spine_w(P):
     """El lomo se mezcla por su posición a lo largo del cuerpo."""
-    pts = [tail_end] + [J[f'tail{i}'] for i in range(NT, 0, -1)] + [J['hips'], J['spine1'], J['chest']] + [J[f'neck{i + 1}'] for i in range(NN)] + [HB]
-    names = [f'tail{i}' for i in range(NT, 0, -1)] + ['hips', 'hips', 'spine1', 'chest'] + [f'neck{i + 1}' for i in range(NN)]
+    pts = [tail_end] + [J[f'tail{i}'] for i in range(NT, 0, -1)] + [J['hips'], J['spine1'], J['chest']] + [J[f'neck{i + 1}{TW}'] for i in range(NN)] + [HB]
+    names = [f'tail{i}' for i in range(NT, 0, -1)] + ['hips', 'hips', 'spine1', 'chest'] + [f'neck{i + 1}{TW}' for i in range(NN)]
     mid = []  # centro de influencia de cada hueso
     for i in range(len(names)): mid.append((pts[i] + pts[i + 1]) / 2)
     seg = np.array([[p[1], p[2]] for p in mid]); c = np.r_[0, np.cumsum(np.linalg.norm(np.diff(seg, axis=0), axis=1))]
@@ -153,15 +172,17 @@ def spine_w(P):
         ba = seg[i + 1] - seg[i]; t = np.clip((q - seg[i]) @ ba / (ba @ ba), 0, 1); d = np.linalg.norm(q - seg[i] - ba * t[:, None], axis=1); m = d < best; best[m] = d[m]; u[m] = (c[i] + t * np.linalg.norm(ba))[m]
     out = np.zeros((len(P), len(ORDER)), np.float32); k = np.clip(np.searchsorted(c, u) - 1, 0, len(c) - 2); t = (u - c[k]) / (c[k + 1] - c[k]); t = t * t * (3 - 2 * t)
     ids = np.array([BI[n] for n in names]); np.add.at(out, (np.arange(len(P)), ids[k]), 1 - t); np.add.at(out, (np.arange(len(P)), ids[k + 1]), t); return out
+NEAR = lambda P: (np.linalg.norm(P - HB - V(0, 0, .6) * HS, axis=1) < 1.9 * HS).astype(np.float32)[:, None]  # solo lo que está junto a esta cabeza
 def weights(P, isjaw):
-    dt = ev(trunk, P); W0 = spine_w(P); tot = W0
+    dt = ev(trunk, P); W0 = spine_w(P); tot = W0; fin = lambda ps: ev(ps, P) if ps else np.full(len(P), 99., np.float32)
+    D_ = dict(f=fin([q for q in legs if q.bone in ('arm', 'fore', 'hand', 'fingers')] if F else []), b=fin([q for q in legs if q.bone in ('thigh', 'shin', 'foot', 'toes')] if B else []), w=fin(wing if W else []))  # cada miembro compite con el tronco y con los otros miembros
     def mix(tot, ps, names, pts, soft, m):
-        d = ev(ps, P); g = np.clip((dt - d) / m * .5 + .5, 0, 1); g = g * g * (3 - 2 * g); return tot * (1 - g[:, None]) + chain(P, names, pts, soft) * g[:, None]
+        me = 'w' if names[0].startswith('wing') else 'f' if names[0].startswith('arm') else 'b'; d = D_[me]; o = np.minimum(dt, np.minimum(*[D_[k] for k in 'fbw' if k != me])); g = np.clip((o - d) / m * .5 + .5, 0, 1); g = g * g * (3 - 2 * g); return tot * (1 - g[:, None]) + chain(P, names, pts, soft) * g[:, None]
     if F: tot = mix(tot, [q for q in legs if q.bone in ('arm', 'fore', 'hand', 'fingers')], ['arm_l', 'fore_l', 'hand_l', 'fingers_l'], [F['S'], F['E'], F['W'], F['K'], V(*F['K']) + V(0, -.05, .7)], .2, .34)
-    tot = mix(tot, [q for q in legs if q.bone in ('thigh', 'shin', 'foot', 'toes')], ['thigh_l', 'shin_l', 'foot_l', 'toes_l'], [B['H'], B['N'], B['A'], B['B'], V(*B['B']) + V(0, -.05, .7)], .22, .4)
-    tot = mix(tot, wing, ['wing_l', 'wfore_l', 'whand_l'], [W['S'], W['E'], W['W'], V(*W['W']) + V(*th['d'])], .2, .34)
-    lz = ((P - HB) @ HR.T)[:, 2] / HS; g = np.clip((lz + .16) / .3, 0, 1); g = (g * g * (3 - 2 * g))[:, None]; hh = np.zeros_like(tot); hh[:, BI['head']] = 1; tot = tot * (1 - g) + hh * g
-    jj = np.zeros_like(tot); jj[:, BI['jaw']] = 1; q = isjaw > .5; tot[q] = jj[q]; return tot
+    if B: tot = mix(tot, [q for q in legs if q.bone in ('thigh', 'shin', 'foot', 'toes')], ['thigh_l', 'shin_l', 'foot_l', 'toes_l'], [B['H'], B['N'], B['A'], B['B'], V(*B['B']) + V(0, -.05, .7)], .22, .4)
+    if W: tot = mix(tot, wing, ['wing_l', 'wfore_l', 'whand_l'], [W['S'], W['E'], W['W'], V(*W['W']) + V(*W['thumb']['d'])], .2, .34)
+    lz = ((P - HB) @ HR.T)[:, 2] / HS; g = np.clip((lz + .16) / .3, 0, 1); g = (g * g * (3 - 2 * g))[:, None] * (NEAR(P) if TW else 1); hh = np.zeros_like(tot); hh[:, BI['head' + TW]] = 1; tot = tot * (1 - g) + hh * g
+    jj = np.zeros_like(tot); jj[:, BI['jaw' + TW]] = 1; q = isjaw > .5; tot[q] = jj[q]; return tot
 def relax(w, tri, n, it, lock):
     e = np.r_[tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]; e = np.r_[e, e[:, ::-1]]; deg = np.bincount(e[:, 0], minlength=n)[:, None] + 1e-6
     for _ in range(it): s = np.zeros_like(w); np.add.at(s, e[:, 0], w[e[:, 1]]); w = np.where(lock[:, None], w, .5 * w + .5 * s / deg)
@@ -187,11 +208,12 @@ def vnormals(v, t):
     for i in range(3): np.add.at(n, t[:, i], fn)
     n[v[:, 0] == 0, 0] = 0; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
 SK = L['skin']; sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
+CZ = np.array([[0, -99.]] + [[p[0], p[2]] for p in ([J['chest']] + [J[f'neck{i + 1}{TW}'] for i in range(NN)] + [HB])]) if TW else None; cx = lambda z: np.interp(z, CZ[:, 1], CZ[:, 0]) if TW else 0 * np.asarray(z)  # eje del cuello
 bz = np.array(sorted(L['body'])); top_y = lambda z: np.interp(z, bz[:, 0], bz[:, 1])
 def region(P, N):
     """Qué hay en cada punto: vientre, lomo, cabeza, extremidad."""
-    lz = ((P - HB) @ HR.T); hz = sm(-.25, .15, lz[:, 2] / HS); mid = 1 - sm(.25, .8, np.abs(P[:, 0]) / np.maximum(np.interp(P[:, 2], bz[:, 0], bz[:, 2]), .05))
-    trunkish = sm(.22, -.02, ev(trunk[:1], P)); under = sm(.05, -.45, N[:, 1]) * trunkish * sm(.5, .78, 1 - np.abs(P[:, 0]) / np.maximum(np.interp(P[:, 2], bz[:, 0], bz[:, 2]) * 1.5, .05) + .35) * (1 - hz)
+    lz = ((P - HB) @ HR.T); hz = sm(-.25, .15, lz[:, 2] / HS) * (NEAR(P)[:, 0] if TW else 1); ax_ = np.abs(P[:, 0] - cx(P[:, 2])); mid = 1 - sm(.25, .8, ax_ / np.maximum(np.interp(P[:, 2], bz[:, 0], bz[:, 2]), .05))
+    trunkish = sm(.22, -.02, ev(trunk[:1] + L.get('necks', []), P)); under = sm(.05, -.45, N[:, 1]) * trunkish * sm(.5, .78, 1 - ax_ / np.maximum(np.interp(P[:, 2], bz[:, 0], bz[:, 2]) * 1.5, .05) + .35) * (1 - hz)
     back = sm(.25, .8, N[:, 1]) * trunkish * mid * (1 - hz); return under, back, hz
 def bake(v, t, uv, jt, S):
     n = vnormals(v, t); buf, hit = raster(t, uv, [v[t], n[t], np.repeat(jt[t].max(1)[:, None, None], 3, 1)], S); y, x = np.nonzero(hit); q = buf[y, x]; P, N, jw = q[:, :3], q[:, 3:6], q[:, 6] > .5; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); P[:, 0] = np.maximum(P[:, 0], 0); log('píxeles', len(P))
@@ -213,6 +235,8 @@ def bake(v, t, uv, jt, S):
     ST = SK['stretch']
     def height(P):
         d, i = tree.query(P, k=4, workers=-1); s = size[i]; g = P[:, None] - C[i]; g = g * V(1, 1, ST); e = np.linalg.norm(g, axis=2) / s; o = np.argsort(e, 1)[:, :2]; F1, F2 = np.take_along_axis(e, o[:, :1], 1)[:, 0], np.take_along_axis(e, o[:, 1:2], 1)[:, 0]; j = np.take_along_axis(i, o[:, :1], 1)[:, 0]
+        if SK.get('fur'):  # pelo corto peinado hacia la cola
+            a_ = P * V(26, 20, 5.2); w_ = noise(P, 2.1, 5) * 3.; h_ = noise(a_ + w_[:, None], 1.) * .6 + noise(a_ * 2.1 + w_[:, None] * 1.4, 1., 3) * .4; h_ = np.clip(h_ * 1.4 - .2, 0, 1); return .42 + .58 * h_, h_ * 0, j
         gap = F2 - F1; q = np.clip(gap / .95, 0, 1); dome = (.3 + .7 * q * (2 - q)) * sm(0, .13, gap); keel = np.exp(-(np.take_along_axis(g[:, :, 0], o[:, :1], 1)[:, 0] / size[j] * 4) ** 2) * dome; return dome, keel, j
     def disp(P):
         u, bk, hz = region_fast(P); dome, keel, j = height(P); a = size[j] * SK['bump'] * (1 + .5 * bk) * (1 - .35 * hz); h = a * dome * (.8 + .4 * tone[j]) + a * .55 * keel * bk
@@ -263,13 +287,14 @@ def build_hard(lv):
     def put(g, b, part, w=None): hard.add(g[0], g[1], g[2], g[3], one(len(g[0]), b) if w is None else w(g[0]), part)
     for p, d, r, bn, (cl, cr) in claws if lv < 2 else []: put(horn(p - d * cl * .12, d + V(0, .12, 0), r * cr, cl, (0, -.5, 0), 5, 6, .8), bn + '_l', 1)
     HO = V(0, 0, 0) @ HR
-    for h in hd['horns'][:99 if lv < 1 else 4 if lv < 2 else 2]: put(horn(hw(h['p']), V(*h['d']) @ HR, h['r'] * HS, h['l'] * HS, V(*h.get('b', (0, 0, 0))) @ HR, h.get('seg', 7), h.get('s', 8), h.get('flat', 1)), h.get('bone', 'head'), 2)
-    for bn, lst in () if lv else (('head', hd['teeth']), ('jaw', hd['jteeth'])):
+    for h in hd['horns'][:99 if lv < 1 else 4 if lv < 2 else 2]: put(horn(hw(h['p']), V(*h['d']) @ HR, h['r'] * HS, h['l'] * HS, V(*h.get('b', (0, 0, 0))) @ HR, h.get('seg', 7), h.get('s', 8), h.get('flat', 1)), h.get('bone', 'head') + TW, h.get('part', 2))
+    for bn, lst in () if lv else (('head' + TW, hd['teeth']), ('jaw' + TW, hd['jteeth'])):
         for (x0, y0_, z0_), (x1, y1, z1_), n, ln, r, tilt, up_ in lst:
             for i in range(n):
                 t = i / max(1, n - 1); q = (1 - t) * V(x0, y0_, z0_) + t * V(x1, y1, z1_); q[0] += hd.get('lip', .012) * np.sin(3.14 * t); s = ln * (.62 + .55 * abs(np.sin(i * 2.1 + .8)) + (.35 if i in (n - 2, n - 3) else 0)); put(horn(hw(q), V(tilt, up_, -.1) @ HR, r * HS, s * HS, V(0, 0, -.22) @ HR, 3, 5), bn, 3)
     EC, r = V(*hd['eye'][0]), hd['eye'][1]; uu, vv = np.meshgrid(np.linspace(0, 6.28318, 15), np.linspace(0, 3.14159, 10)); sp = np.stack([np.sin(vv) * np.cos(uu), np.cos(vv), np.sin(vv) * np.sin(uu)], 2).reshape(-1, 3); ei = np.array([(i * 15 + k, i * 15 + k + 1, i * 15 + k + 15) for i in range(9) for k in range(14)] + [(i * 15 + k + 1, i * 15 + k + 16, i * 15 + k + 15) for i in range(9) for k in range(14)])
-    ed = unit(hd['eye'][2]); ez = np.cross(ed, V(0, 1, 0)); ez = unit(ez); ey = np.cross(ez, ed); put((np.array([hw(EC + q * r) for q in sp]), sp @ HR, np.stack([sp @ ez, sp @ ey], 1) * .5 + .5 + np.where((sp @ ed < 0)[:, None], 4., 0), ei), 'head', 4)
+    for k_ in (1, -1) if TW else (1,):  # ojos
+        ed = unit(hd['eye'][2]) * V(k_, 1, 1); ez = np.cross(ed, V(0, 1, 0)); ez = unit(ez); ey = np.cross(ez, ed); put((np.array([hw(EC * V(k_, 1, 1) + q * r) for q in sp]), sp @ HR, np.stack([sp @ ez, sp @ ey], 1) * .5 + .5 + np.where((sp @ ed < 0)[:, None], 4., 0), ei), 'head' + TW, 4)
     for a_, b_, rx, ry in [] if lv else hd.get('tongue', []):
         a_, b_ = V(*a_), V(*b_); n, m = 7, 8; P, N, U, I = [], [], [], []
         for i in range(n):
@@ -277,16 +302,16 @@ def build_hard(lv):
             for k in range(m): an = 6.28318 * k / m; P.append(hw(q + V(np.cos(an) * rx * g, np.sin(an) * ry * g + (.0 if t < .8 else .01), 0))); N.append(V(np.cos(an), np.sin(an), 0) @ HR); U.append((k / m, t))
         for i in range(n - 1):
             for k in range(m): x_, y_ = i * m + k, i * m + (k + 1) % m; I += [(x_, y_, x_ + m), (y_, y_ + m, x_ + m)]
-        put((np.array(P), np.array(N), np.array(U), np.array(I)), 'jaw', 5)
+        put((np.array(P), np.array(N), np.array(U), np.array(I)), 'jaw' + TW, 5)
     mid = Bag()  # piezas centrales: no se duplican al reflejar
     for z, h_, w_, l_, lean, kind in L['ridge'][::1 if lv < 2 else 2]:
-        zz = np.interp(z, bz[:, 0], bz[:, 1]) + np.interp(z, bz[:, 0], bz[:, 3]); p = V(0, zz - .06, z)
+        nk = bool(TW) and z > J['neck1_l'][2] - .1; zz = np.interp(z, CZ[1:, 1], [J[q][1] for q in ['chest'] + [f'neck{i + 1}_l' for i in range(NN)]] + [HB[1]]) + .5 if nk else np.interp(z, bz[:, 0], bz[:, 1]) + np.interp(z, bz[:, 0], bz[:, 3]); p = V(float(cx(z)) if nk else 0, zz - .06, z)
         g = 1.
         for _ in range(12):
             dd = f.at(p[None])[0]
             if abs(dd) < .004: break
             p[1] -= dd
-        sl = (np.interp(z + .1, bz[:, 0], bz[:, 1] + bz[:, 3]) - np.interp(z - .1, bz[:, 0], bz[:, 1] + bz[:, 3])) / .2; d = unit(V(0, 1, -lean - sl * .6)); q = horn(p - d * h_ * .22, d, w_, h_ * 1.22, (0, 0, -.28), 4, 6, .42, (0, 0, 1)); g = q[0].copy(); base = np.repeat(np.linspace(1, 0, len(g) // SD()), SD()); g[:, 2] += (g[:, 2] - p[2]) * (l_ / w_ - 1) * base; mid.add(g, q[1], q[2], q[3], spine_w(g), 6 if kind == 'plate' else 2)
+        sl = (np.interp(z + .1, bz[:, 0], bz[:, 1] + bz[:, 3]) - np.interp(z - .1, bz[:, 0], bz[:, 1] + bz[:, 3])) / .2; d = unit(V(0, 1, -lean - sl * .6)); q = horn(p - d * h_ * .22, d, w_, h_ * 1.22, (0, 0, -.28), 4, 6, .42, (0, 0, 1)); g = q[0].copy(); base = np.repeat(np.linspace(1, 0, len(g) // SD()), SD()); g[:, 2] += (g[:, 2] - p[2]) * (l_ / w_ - 1) * base; (hard if nk else mid).add(g, q[1], q[2], q[3], spine_w(g), {'plate': 6, 'crystal': 10, 'tint': 11}.get(kind, 2))
     for z, x_, h_, r_, out_ in L.get('side', []):  # púas a los lados
         p = V(x_, np.interp(z, bz[:, 0], bz[:, 1]), z)
         for _ in range(14): p[0] -= f.at(p[None])[0]
@@ -298,16 +323,15 @@ def build_hard(lv):
 def curve(P, n):
     from scipy.interpolate import CubicSpline
     P = np.array(P, np.float64); u = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; u /= u[-1]; return CubicSpline(u, P, bc_type='natural')(np.linspace(0, 1, n)).astype(np.float32), u
-WW = V(*W['W']); fing = Bag()
 def wmix(n, parts):
     w = np.zeros((n, len(ORDER)), np.float32)
     for b, x in parts: w[:, BI[b + '_l']] += x
     return w
 def two(t, um, soft=.12): s = sm(um - soft, um + soft, t); return 1 - s, s
-FC = [(V(*m), V(*t_), curve([WW, m, t_], 3)[1][1]) for m, t_ in W['F']]
+WW = V(*W['W']) if W else None; FC = [(V(*m), V(*t_), curve([WW, m, t_], 3)[1][1]) for m, t_ in W['F']] if W else []
 def fingers(lv):
     NK = 10 if not lv else 4
-    for i, (m, tip) in enumerate(W['F']):
+    for i, (m, tip) in enumerate(W['F'] if W else []):
         m, tip = V(*m), V(*tip); c, u = curve([WW, m, tip], NK + 1); P, N, U, I = [], [], [], []; S_ = 7 if not lv else 4; r0, r1 = W['fr']
         for k in range(NK + 1):
             t = k / NK; q = c[k]; d = unit(c[min(k + 1, NK)] - c[max(k - 1, 0)]); sd = unit(np.cross(V(0, 1, 0), d)); upv = np.cross(d, sd); rr = (r0 + (r1 - r0) * t ** .7) * (1 + .5 * np.exp(-((t - u[1]) / .05) ** 2) + .16 * np.sin(k * 2.2)) * (1 - .25 * i / 4)
@@ -317,42 +341,47 @@ def fingers(lv):
         tt = np.array(U)[:, 1]; wa, wb = two(tt, u[1]); e = sm(.1, 0, tt); hard.add(P, N, U, np.array(I)[:, ::-1], wmix(len(P), [(f'f{i + 1}a', wa * (1 - e)), (f'f{i + 1}b', wb), ('whand', wa * e)]), 7)
         d = unit(tip - m); q = horn(tip - d * .1, d + V(0, .1, 0), r1 * 1.25, W['tipclaw'], (0, -.45, 0), 4, 5); hard.add(q[0], q[1], q[2], q[3], wmix(len(q[0]), [(f'f{i + 1}b', 1.)]), 1)
 HARD = [build_hard(l) for l in range(3)]; hard, mid = HARD[0]
-skin = Bag(); GS, GT = W.get('grid', (9, 11))
+skin = Bag(); GS, GT = W.get('grid', (9, 11)) if W else (9, 11); MEM = bool(W) and not W.get('plumas')
 def sheet(Pf, wf, ns, nt, flip, uvbox, bag=skin):
     s, t = np.meshgrid(np.linspace(0, 1, ns + 1), np.linspace(0, 1, nt + 1)); s, t = s.ravel(), t.ravel(); P = Pf(s, t); e = 1e-3; ds = Pf(np.clip(s + e, 0, 1), t) - Pf(np.clip(s - e, 0, 1), t); dt = Pf(s, np.clip(t + e, 0, 1)) - Pf(s, np.clip(t - e, 0, 1)); n = np.cross(ds, dt); ln = np.linalg.norm(n, axis=1, keepdims=True); n = np.where(ln < 1e-7, V(0, 1, 0), n / np.maximum(ln, 1e-12)); n *= np.where(n[:, 1:2] < 0, -1, 1)
     I = [(k * (ns + 1) + i, k * (ns + 1) + i + 1, (k + 1) * (ns + 1) + i) for k in range(nt) for i in range(ns)] + [(k * (ns + 1) + i + 1, (k + 1) * (ns + 1) + i + 1, (k + 1) * (ns + 1) + i) for k in range(nt) for i in range(ns)]; I = np.array(I)
     fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])[:, 1].sum(); I = I if fn > 0 else I[:, ::-1]; x0, y0, x1, y1 = uvbox; bag.add(P, n, np.stack([x0 + (x1 - x0) * s, y0 + (y1 - y0) * t], 1), I, wf(s, t), 0)
 FCU = [curve([WW, m, tip], 41)[0] for m, tip, _ in FC]; samp = lambda C, t: np.stack([np.interp(t * 40, np.arange(41), C[:, k]) for k in range(3)], 1)
-SC, BL = W['scallop'], W['billow']
-for i in range(len(FC) - 1):
+SC, BL = (W['scallop'], W['billow']) if W else (0, 0)
+for i in range(len(FC) - 1 if MEM else 0):
     ma, mb = FC[i][2], FC[i + 1][2]
     def Pf(s, t, i=i):
         k = SC[i] * np.sin(np.pi * s) ** .85; tt = t * (1 - k); p = samp(FCU[i], tt) * (1 - s)[:, None] + samp(FCU[i + 1], tt) * s[:, None]; p[:, 1] += -BL * np.sin(np.pi * s) * np.sin(np.pi * np.clip(t * .9 + .05, 0, 1)) - .03; return p
     def wf(s, t, i=i):
         sa = 1 - s; k = SC[i] * np.sin(np.pi * s) ** .85; tt = t * (1 - k); a0, a1 = two(tt, ma); b0, b1 = two(tt, mb); return wmix(len(s), [(f'f{i + 1}a', sa * a0), (f'f{i + 1}b', sa * a1), (f'f{i + 2}a', s * b0), (f'f{i + 2}b', s * b1)])
     sheet(Pf, wf, GS, GT, False, (.003, .003, .497, .997))
-WS, WE = V(*W['S']), V(*W['E']); NF = len(FC); root0, root1 = V(*W['root'][0]), V(*W['root'][1]); arm = curve([WW, WE + V(0, -.02, -.12), root0], 41)[0]
-def Pi(s, t):
-    A_, B_, T_ = samp(FCU[-1], t), root0 + (root1 - root0) * t[:, None], samp(arm, s); tip = FCU[-1][-1]; k = SC[-1] * np.sin(np.pi * s) ** .9
-    bot = tip * (1 - s)[:, None] + root1 * s[:, None]; cor = ((1 - s) * (1 - t))[:, None] * WW + (s * (1 - t))[:, None] * root0 + ((1 - s) * t)[:, None] * tip + (s * t)[:, None] * root1; p = T_ * (1 - t)[:, None] + bot * t[:, None] + A_ * (1 - s)[:, None] + B_ * s[:, None] - cor
-    p = p + (T_ - p) * (k * t)[:, None]; p[:, 1] -= BL * 1.3 * np.sin(np.pi * s) * np.sin(np.pi * np.clip(t, 0, 1)); return p
-def wi(s, t):
-    m = FC[-1][2]; f0, f1 = two(t, m); top = sm(.34, 0, t); wA = 1 - sm(0, .95, s); h = sm(.42, .62, s); w = wmix(len(s), [(f'f{NF}a', wA * f0 * (1 - top * .4)), (f'f{NF}b', wA * f1), ('whand', wA * top * .4), ('wfore', (1 - wA) * (1 - h) * top), ('wing', (1 - wA) * h * (1 - sm(.8, 1, s)) * top)])
-    b = np.maximum(1 - w.sum(1), 0); sp = spine_w(np.stack([s * 0, s * 0 + 2.7, root0[2] + (root1[2] - root0[2]) * t], 1)); w += sp * b[:, None]; return w / np.maximum(w.sum(1, keepdims=True), 1e-6)
-sheet(Pi, wi, GS + 6, GT, False, (.503, .003, .997, .997))
-fr = V(*W['front']); arm2 = curve([WS + V(-.1, .05, .1), WE + V(0, .02, .1), WW], 41)[0]
-def Pp(s, t): a_ = samp(arm2, s); b_ = arm2[0] * (1 - s)[:, None] + arm2[-1] * s[:, None] + fr * (np.sin(np.pi * s ** 1.5) ** 1.2)[:, None]; return a_ + (b_ - a_) * t[:, None]
-def wp(s, t): h = sm(.3, .62, s); e = sm(.82, 1, s) * .8; c_ = sm(.2, 0, s) * .7; return wmix(len(s), [('wing', (1 - h) * (1 - c_)), ('wfore', h * (1 - e)), ('whand', e)]) + (lambda q: (q.__setitem__((slice(None), BI['chest']), (1 - h) * c_), q)[1])(np.zeros((len(s), len(ORDER)), np.float32))
-sheet(Pp, wp, 9, 3, False, (.6, .02, .9, .3))
-for fn in L.get('extra', []): fn(dict(V=V, sheet=sheet, wmix=wmix, spine_w=spine_w, one=one, BI=BI, J=J, f=f, bz=bz, hw=hw, hard=hard, mid=mid, horn=horn, curve=curve, sm=sm, skin=skin, unit=unit, ORDER=ORDER, HR=HR, HS=HS, samp=samp))
-log('alas y piezas duras', skin.c, hard.c)
+NF = len(FC)
+if W: WS, WE = V(*W['S']), V(*W['E'])
+if MEM:
+    root0, root1 = V(*W['root'][0]), V(*W['root'][1]); arm = curve([WW, WE + V(0, -.02, -.12), root0], 41)[0]
+    def Pi(s, t):
+        A_, B_, T_ = samp(FCU[-1], t), root0 + (root1 - root0) * t[:, None], samp(arm, s); tip = FCU[-1][-1]; k = SC[-1] * np.sin(np.pi * s) ** .9
+        bot = tip * (1 - s)[:, None] + root1 * s[:, None]; cor = ((1 - s) * (1 - t))[:, None] * WW + (s * (1 - t))[:, None] * root0 + ((1 - s) * t)[:, None] * tip + (s * t)[:, None] * root1; p = T_ * (1 - t)[:, None] + bot * t[:, None] + A_ * (1 - s)[:, None] + B_ * s[:, None] - cor
+        p = p + (T_ - p) * (k * t)[:, None]; p[:, 1] -= BL * 1.3 * np.sin(np.pi * s) * np.sin(np.pi * np.clip(t, 0, 1)); return p
+    def wi(s, t):
+        m = FC[-1][2]; f0, f1 = two(t, m); top = sm(.34, 0, t); wA = 1 - sm(0, .95, s); h = sm(.42, .62, s); w = wmix(len(s), [(f'f{NF}a', wA * f0 * (1 - top * .4)), (f'f{NF}b', wA * f1), ('whand', wA * top * .4), ('wfore', (1 - wA) * (1 - h) * top), ('wing', (1 - wA) * h * (1 - sm(.8, 1, s)) * top)])
+        b = np.maximum(1 - w.sum(1), 0); sp = spine_w(np.stack([s * 0, s * 0 + 2.7, root0[2] + (root1[2] - root0[2]) * t], 1)); w += sp * b[:, None]; return w / np.maximum(w.sum(1, keepdims=True), 1e-6)
+    sheet(Pi, wi, GS + 6, GT, False, (.503, .003, .997, .997))
+    fr = V(*W['front']); arm2 = curve([WS + V(-.1, .05, .1), WE + V(0, .02, .1), WW], 41)[0]
+    def Pp(s, t): a_ = samp(arm2, s); b_ = arm2[0] * (1 - s)[:, None] + arm2[-1] * s[:, None] + fr * (np.sin(np.pi * s ** 1.5) ** 1.2)[:, None]; return a_ + (b_ - a_) * t[:, None]
+    def wp(s, t): h = sm(.3, .62, s); e = sm(.82, 1, s) * .8; c_ = sm(.2, 0, s) * .7; return wmix(len(s), [('wing', (1 - h) * (1 - c_)), ('wfore', h * (1 - e)), ('whand', e)]) + (lambda q: (q.__setitem__((slice(None), BI['chest']), (1 - h) * c_), q)[1])(np.zeros((len(s), len(ORDER)), np.float32))
+    sheet(Pp, wp, 9, 3, False, (.6, .02, .9, .3))
+for lv_ in range(3):
+  hard, mid = HARD[lv_]; LV = lv_
+  for fn in L.get('extra', []) if lv_ < 1 else [q for q in L.get('extra', []) if getattr(q, 'lods', 0) >= lv_]: fn(dict(lv=lv_, V=V, sheet=sheet if lv_ < 1 else (lambda *a, **k: None), wmix=wmix, spine_w=spine_w, one=one, BI=BI, J=J, f=f, bz=bz, hw=hw, hard=hard, mid=mid, horn=horn, curve=curve, sm=sm, skin=skin, unit=unit, ORDER=ORDER, HR=HR, HS=HS, samp=samp, L=L, W=W, FC=FC, FCU=FCU, TW=TW, HB=HB, cx=cx, HARD=HARD, rng=rng, pair=pair, EC=EC, weights=weights, one_=one))
+hard, mid = HARD[0]; LV = 0; log('alas y piezas duras', skin.c, hard.c)
 
 # ---------------------------------------------------------------- reflejo y guardado
 RI = np.array([BI[n[:-2] + '_r'] if n.endswith('_l') else BI[n[:-2] + '_l'] if n.endswith('_r') else BI[n] for n in ORDER])
 def cat(b): return np.concatenate(b.v), np.concatenate(b.n), np.concatenate(b.uv), np.concatenate(b.t), np.concatenate(b.w), np.concatenate(b.p)
 def twin(v, n, uv, t, w, p):
     m = v.copy(); m[:, 0] *= -1; q = n.copy(); q[:, 0] *= -1; w2 = np.zeros_like(w); w2[:, RI] = w; return np.r_[v, m], np.r_[n, q], np.r_[uv, uv], np.r_[t, t[:, ::-1] + len(v)], np.r_[w, w2], np.r_[p, p]
-ex = np.concatenate([np.concatenate(b.v) for b in (hard, mid, skin)]); lo, hi = np.minimum(real.min(0), ex.min(0)), np.maximum(real.max(0), ex.max(0)); lo[0] = -hi[0]; blob, meta = [], {}; size_ = 0
+ex = np.concatenate([np.concatenate(b.v) for b in (hard, mid, skin) if b.v]); lo, hi = np.minimum(real.min(0), ex.min(0)), np.maximum(real.max(0), ex.max(0)); lo[0] = -hi[0]; blob, meta = [], {}; size_ = 0
 def store(k, a):
     global size_; b = a.tobytes(); pad = -len(b) % 4; blob.append(b + b'\0' * pad); r = [size_, a.size]; size_ += len(b) + pad; return r
 def pack(k, v, n, uv, t, w, p, big=False):
@@ -363,7 +392,7 @@ for li, (v, t, uv, jj) in enumerate(LODS):
     key = np.c_[t.ravel(), np.round(uv.reshape(-1, 2) * 8192).astype(int)]; _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = t.ravel()[fi]; g = (v[vi], n[vi], uv.reshape(-1, 2)[fi], inv.reshape(-1, 3), w[vi], np.where(jj[vi] > .5, 8, 0).astype(np.uint8)); g = twin(*g); pack(f'body{li}', *g)
     print('  lod', li, 'triángulos', len(g[3]), 'vértices', len(g[0]))
 for li, (hb, mb) in enumerate(HARD):
-    hv = twin(*cat(hb)); mv = cat(mb); al = tuple(np.concatenate([hv[i], mv[i] + (len(hv[0]) if i == 3 else 0)]) for i in range(6)); pack(f'hard{li}', *al, big=True); print('  duro', li, len(al[3]))
-sv = twin(*cat(skin)); pack('skin', *sv); print('  membrana', len(sv[3]))
-info = dict(name=name, bones=ORDER, parent=[-1 if PARENT[n] is None else BI[PARENT[n]] for n in ORDER], joints=[[round(float(x), 4) for x in J[n]] for n in ORDER], lo=[float(x) for x in lo], hi=[float(x) for x in hi], mesh=meta, necks=NN, tails=NT, wings=NF, front=bool(F), seat=L['seat'], eye=[float(x) for x in hw(EC)], mouth=[float(x) for x in hw((0, -.1, hd['len'] - .1))], tips=[[float(x) for x in t] for _, t in W['F']], ground=dict(front=[float(x) for x in F['K']] if F else None, hind=[float(x) for x in B['B']]))
+    hv = twin(*cat(hb)); mv = cat(mb) if mb.v else tuple(a[:0] for a in hv); al = tuple(np.concatenate([hv[i], mv[i] + (len(hv[0]) if i == 3 else 0)]) for i in range(6)); pack(f'hard{li}', *al, big=True); print('  duro', li, len(al[3]))
+if skin.v: sv = twin(*cat(skin)); pack('skin', *sv); print('  membrana', len(sv[3]))
+info = dict(name=name, bones=ORDER, parent=[-1 if PARENT[n] is None else BI[PARENT[n]] for n in ORDER], joints=[[round(float(x), 4) for x in J[n]] for n in ORDER], lo=[float(x) for x in lo], hi=[float(x) for x in hi], mesh=meta, necks=NN, tails=NT, wings=NF, front=bool(F), seat=L['seat'], eye=[float(x) for x in hw(EC)], mouth=[float(x) for x in hw((0, -.1, hd['len'] - .1))], tips=[[float(x) for x in t] for _, t in W['F']] if W else None, twin=bool(TW), hindlegs=bool(B), plumas=bool(L.get('plumas') or (W and W.get('plumas'))), **({'thumb': [float(x) for x in W['thumb']['d']]} if W else {}), **L.get('info', {}), ground=dict(front=[float(x) for x in F['K']] if F else None, hind=[float(x) for x in B['B']] if B else None))
 hj = json.dumps(info, separators=(',', ':')).encode(); hj += b' ' * (-len(hj) % 4); raw = len(hj).to_bytes(4, 'little') + hj + b''.join(blob); open(f'{OUT}/{name}.bin', 'wb').write(gzip.compress(raw, 9)); log('guardado', os.path.getsize(f'{OUT}/{name}.bin') // 1024, 'KB', [os.path.getsize(f'{OUT}/{name}_{k}.webp') // 1024 for k in 'nm'])

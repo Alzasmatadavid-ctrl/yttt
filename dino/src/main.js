@@ -33,6 +33,7 @@ import { cleanLook, createHuman, defaultLook, loadBody } from './human.js';
 import { createHumanAnim } from './humanAnim.js';
 import { createHero, VIEWS } from './hero.js';
 import { FLY, NATURE, hasDragon, loadDragons } from './drake.js';
+import { TEX } from './dragon.js';
 import { createMinds } from './minds.js';
 import { createLife, cleanSave, newSave } from './life.js';
 import { createDeeds } from './deeds.js';
@@ -80,7 +81,7 @@ function bench() {
 }
 let auto = { cut: 0, over: 0, under: 0, base: 1.4 }; const CUTS = ['rays', 'water', 'bloom', 'shadows', 'grass', 'dense'];
 ctx.apply = (reset) => {
-  const p = Q[set.quality === 'auto' ? guess() : set.quality], q = (ctx.q = { ...p }); if (reset) auto.cut = 0; const off = new Set(set.quality === 'auto' ? CUTS.slice(0, auto.cut) : []), on = (k) => set[k] && p[k] !== false && !off.has(k); auto.base = Math.min(p.ratio, (devicePixelRatio || 1) * 1); if (reset || !ready) ratio = auto.base; ctx.lodBias = q.lod;
+  const gama = set.quality === 'auto' ? guess() : set.quality, p = Q[gama], q = (ctx.q = { ...p }); TEX.max = { low: 768, medium: 1024, high: 1536, ultra: 2048 }[gama] || 1024; if (reset) auto.cut = 0; const off = new Set(set.quality === 'auto' ? CUTS.slice(0, auto.cut) : []), on = (k) => set[k] && p[k] !== false && !off.has(k); auto.base = Math.min(p.ratio, (devicePixelRatio || 1) * 1); if (reset || !ready) ratio = auto.base; ctx.lodBias = q.lod;
   if (ready) { post.fx.bloom = on('bloom'); post.fx.rays = on('rays'); post.fx.sunset = set.sunset; ctx.water.planar = on('water'); ctx.sky.shadows = !!(on('shadows') && p.shadows); ctx.world.setGrass(on('grass')); ctx.world.setDense(on('dense')); resize(); }
   document.documentElement.style.setProperty('--b', set.btn); $('#hud').classList.toggle('left', set.left); input.zurdo = set.left; audio.volume(set.vol); write();
 };

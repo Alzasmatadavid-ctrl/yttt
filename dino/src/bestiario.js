@@ -1,7 +1,7 @@
 import { COLS, LAMINAS } from './retratos.js';
 import { BIOMES } from './places.js';
 import { DIETA, FAM, HORA, SEASONS, TRATO, season } from './fauna.js';
-import { FLY, GIFTS, NATURE } from './drake.js';
+import { BREATHS, FLY, GIFTS, NATURE } from './drake.js';
 import { ITEMS } from './craft.js';
 import { WEATHER, clock, env, setSky } from './env.js';
 import { ALTAS } from './places.js';
@@ -28,7 +28,7 @@ export function createBook(ctx, U, { on, esc, sld, opt }) {
   const cell = (f, k, open) => { const s = seen(f, k), v = open || s; return `<button class="cell sp ${v ? '' : 'unk'}" data-sp="${k}" aria-label="${v ? esc(name(f, k)) : 'Especie sin descubrir'}">${portrait(f, k)}<b>${v ? esc(name(f, k)) : 'Sin descubrir'}</b>${!open && s > 1 ? icon('paw') : ''}</button>`; };
 
   function facts(f, k) {
-    if (f === 'dra') { const F = FLY[k], N = NATURE[k], W = ctx.minds.wild.filter((w) => w.kind === k); return [['Cómo es', F.about], ['Qué respeta', N?.signs], ['En libertad', W.length === 1 ? 'Hay uno en el mapa' : `Hay ${W.length} en el mapa`], ['Vínculo', 'No se captura: te observa, te juzga y puede decir que no']]; }
+    if (f === 'dra') { const F = FLY[k], N = NATURE[k], W = ctx.minds.wild.filter((w) => w.kind === k); return [['Cómo es', F.about], ['Qué respeta', N?.signs], ['Aliento', `${BREATHS[F.breath].n}. ${BREATHS[F.breath].t}`], ['En libertad', W.length === 1 ? 'Hay uno en el mapa' : `Hay ${W.length} en el mapa`], ['Vínculo', 'No se captura: te observa, te juzga y puede decir que no']]; }
     const K = T()[k], fl = K.fl || '', z = zones(k), food = [...new Set((K.eat || []).map((q) => ITEMS[q]?.n.toLowerCase()).filter(Boolean))], H = K.herd || [1, 1], now = season();
     const year = fl.includes('M') ? 'En invierno emigra y casi no se ve' : fl.includes('H') ? 'En invierno hiberna y casi no se ve' : K.small ? 'En invierno apenas hay' : '';
     return [['Vive en', z.length ? list(z.map(zn)) : ''], ['Come', DIETA[K.diet]], ['Activo', HORA[K.act]], ['Carácter', TRATO[K.t] + (fl.includes('V') ? '. Tiene veneno' : '')], ['Tamaño', K.len ? `${size(K.len)} de largo y ${size(K.tall)} de alto${K.small ? '. En el juego está ampliado para que se distinga' : ''}` : ''], ['Grupo', H[1] < 2 ? 'Va solo' : `De ${H[0]} a ${H[1]}`], ['Época', year && `${year}${now === 3 ? '. Ahora es invierno' : ''}`], ['Confianza', K.need ? `Agáchate y ofrécele ${list(food)}. Se fía en ${K.need} comidas` : 'No se deja domesticar'], ['Montar', K.ride && K.need ? (fl.includes('F') ? 'Sí, y vuela contigo' : K.sea ? 'Sí, y nada contigo' : 'Sí') : 'No']].filter((q) => q[1]);

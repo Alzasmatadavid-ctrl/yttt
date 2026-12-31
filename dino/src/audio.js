@@ -1,3 +1,4 @@
+import { VOICE2 } from './linajes.js';
 import { clamp } from './math.js';
 import { env } from './env.js';
 import { speak } from './vox.js';
@@ -19,7 +20,7 @@ export function createAudio() {
   function hiss(p, f0, f1, dur, { type = 'bandpass', q = 1, a = 0.01, w = 0.2, at = 0 } = {}) { const t = N() + at, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + a + dur); env2(g, t, a, p, dur); s.connect(fl); fl.connect(g); out(g, w); s.start(t, Math.random() * 1.4, a + dur + 0.1); }
   function tone(p, f0, f1, dur, { type = 'sine', a = 0.01, w = 0.3, at = 0, vib = 0, lp = 0 } = {}) { const t = N() + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(10, f1), t + a + dur); if (vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = vib; lg.gain.value = f0 * 0.05; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + a + dur + 0.1); } env2(g, t, a, p, dur); if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); f.connect(g); } else o.connect(g); out(g, w); o.start(t); o.stop(t + a + dur + 0.1); }
   /* Voz de cada linaje: tono, caída, aspereza y duración. */
-  const VOICE = { cantilero: [62, 0.55, 1, 1.9], velo: [330, 1.5, 0.25, 0.9], fraguon: [48, 0.5, 1.3, 2.1], nival: [96, 0.7, 0.6, 1.8], marejo: [140, 1.25, 0.5, 1.4], tronal: [210, 0.4, 0.9, 1.2], oso: [92, 0.6, 1.1, 0.9], jaguar: [118, 0.55, 1.3, 0.55], fiera: [84, 0.75, 1.2, 0.8], grande: [58, 0.7, 0.8, 1.2], rex: [46, 0.6, 0.95, 2] };
+  const VOICE = { cantilero: [62, 0.55, 1, 1.9], velo: [330, 1.5, 0.25, 0.9], fraguon: [48, 0.5, 1.3, 2.1], nival: [96, 0.7, 0.6, 1.8], marejo: [140, 1.25, 0.5, 1.4], tronal: [210, 0.4, 0.9, 1.2], oso: [92, 0.6, 1.1, 0.9], jaguar: [118, 0.55, 1.3, 0.55], fiera: [84, 0.75, 1.2, 0.8], grande: [58, 0.7, 0.8, 1.2], rex: [46, 0.6, 0.95, 2], ...VOICE2 };
   let crv; const curve = () => { if (crv) return crv; crv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; crv[i] = Math.tanh(x * 5); } return crv; };
   function roar(kind, size = 1, near = 1, k = 1) {
     if (!ac || near < 0.02) return; const [f, fall, rough, len] = VOICE[kind] || VOICE.cantilero, t = N(), base = f / Math.max(0.3, size) ** 0.7, dur = len * (0.7 + 0.3 * size) * k, sum = ac.createGain(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), fm = ac.createBiquadFilter(), g = ac.createGain(); sh.curve = curve(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500 + f * 3, t); lp.frequency.linearRampToValueAtTime(1900 + f * 4, t + dur * 0.3); lp.frequency.exponentialRampToValueAtTime(260 + f, t + dur); fm.type = 'peaking'; fm.frequency.value = 460 + f; fm.gain.value = 9; fm.Q.value = 1.4;
@@ -34,6 +35,12 @@ export function createAudio() {
   };
   const S = {
     growl: () => roar('fiera', 0.7, 0.55, 0.8),
+    esquirla: (o) => { for (let i = 0; i < 7; i++) tone(0.16 * o.k, 1700 + Math.random() * 2600, 1500 + Math.random() * 2200, 0.35, { at: i * 0.05, w: 0.9 }); hiss(0.16 * o.k, 5200, 1800, 0.4, { a: 0.02, q: 1.2 }); },
+    temblor: (o) => { tone(0.6 * o.k, 58, 24, 1, { w: 0.3 }); hiss(0.5 * o.k, 300, 60, 1.1, { type: 'lowpass', a: 0.05, w: 0.2 }); for (let i = 0; i < 5; i++) hiss(0.16 * o.k, 900, 200, 0.12, { type: 'lowpass', at: 0.12 + i * 0.13 }); },
+    soplo: (o) => { hiss(0.34 * o.k, 700, 260, 1.2, { type: 'lowpass', a: 0.2, w: 0.5 }); tone(0.05 * o.k, 520, 300, 1.1, { a: 0.25, vib: 5, w: 1 }); },
+    grito: (o) => { for (let i = 0; i < 5; i++) tone(0.2 * o.k, 5200 - i * 300, 1900, 0.09, { at: i * 0.11, w: 1.2 }); hiss(0.2 * o.k, 6000, 2600, 0.5, { q: 1.4, w: 0.8 }); },
+    chorro: (o) => { hiss(0.42 * o.k, 1500, 420, 1.1, { a: 0.06, w: 0.2 }); hiss(0.2 * o.k, 380, 120, 0.9, { type: 'lowpass', a: 0.08 }); },
+    coro: (o) => { for (const [f, q] of [[196, 0], [294, 0.05], [392, 0.1], [587, 0.16]]) tone(0.12 * o.k, f, f * 1.01, 1.3, { at: q, a: 0.2, vib: 4, w: 1.4 }); hiss(0.3 * o.k, 900, 300, 1.2, { type: 'lowpass', a: 0.15, w: 0.4 }); },
     tap: () => tone(0.07, 520, 390, 0.05, { w: 0 }), open: () => { hiss(0.08, 900, 300, 0.12, { w: 0 }); tone(0.05, 300, 420, 0.08, { w: 0 }); }, no: () => tone(0.1, 190, 140, 0.14, { type: 'triangle', w: 0 }),
     door: (o) => { tone(0.07, 210, 96, 0.34, { type: 'sawtooth', w: 0.12 }); hiss(0.05, 900, 300, 0.25, { type: 'bandpass', w: 0.1 }); }, shut: () => { hiss(0.16, 320, 90, 0.12, { type: 'lowpass' }); tone(0.16, 92, 52, 0.12); },
     step: (o) => hiss(0.05 * o.k, o.soft ? 420 : 900, 160, 0.07, { type: 'lowpass', w: 0.03 }), wade: (o) => hiss(0.09 * o.k, 1400, 300, 0.16, { w: 0.1 }), stomp: (o) => { tone(0.4 * o.k, 74, 32, 0.22, { w: 0.2 }); hiss(0.2 * o.k, 420, 90, 0.18, { type: 'lowpass' }); },

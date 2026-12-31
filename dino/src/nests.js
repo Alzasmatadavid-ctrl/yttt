@@ -10,7 +10,7 @@ import { env } from './env.js';
 
 /* Crianza. Un huevo no se compra ni se caza: te lo confía una pareja que te respeta,
    o lo rescatas de un nido abandonado. Robarlo se puede, y ese linaje no lo olvida. */
-const TAU = Math.PI * 2, GROW = 1500, HATCH = 210, BREED = ['velo', 'marejo', 'nival'], SIZE = 0.56, mixHex = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
+const TAU = Math.PI * 2, GROW = 1500, HATCH = 210, BREED = ['velo', 'marejo', 'nival', 'frondal', 'broquel', 'dunar', 'penacho', 'ventisco', 'coralino', 'cienal'], SIZE = 0.56, mixHex = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
 export function createNests(ctx) {
   const { scene, fx } = ctx, S = () => ctx.save, N = { list: [] }, eggs = new Map(), marks = new Map(), shed = new Map(); let slow = 0, last = 0, moan = 0;
   const flat = (x, z, y) => { let m = 0; for (const [a, b] of [[2.3, 0], [-2.3, 0], [0, 2.3], [0, -2.3]]) m = Math.max(m, Math.abs(surfaceY(x + a, z + b, 1e4) - y)); return m; };
