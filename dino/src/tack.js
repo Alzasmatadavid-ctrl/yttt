@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { tex } from './materials.js';
 import { lerp, smooth } from './math.js';
-import { FURLEN } from './beastModel.js';
 
 /* Monturas: manta, silla de cuero, cinchas, petral, estribos y riendas cortadas a la medida de cada cuerpo.
    El patrón se apoya en el contorno real de la piel y hereda sus huesos, así que se mueve con el animal. */
@@ -47,7 +46,7 @@ function pattern(G) {
 }
 
 export function createTack(d, { size = 1, dragon = false, fine = false, cloth = 0 }) {
-  const body = d.meshes.hi || d.meshes.body0, G = body.geometry, pat = pattern(G), k = 1 / size, lift = dragon ? 0 : (FURLEN[d.kind] || 0) * d.H.h * 0.66, parts = [], SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, seat = d.H.seat, zs = seat[2], R = d.rest, wool = new THREE.Color(CLOTHS[((cloth % 8) + 8) % 8]), W = [wool.r * 1.35, wool.g * 1.35, wool.b * 1.35], half = pat.half(zs);
+  const body = d.meshes.hi || d.meshes.body0, G = body.geometry, pat = pattern(G), k = 1 / size, lift = dragon ? 0 : (d.H.look?.len || 0) * d.H.h * 0.66, parts = [], SI = G.attributes.skinIndex, SW = G.attributes.skinWeight, seat = d.H.seat, zs = seat[2], R = d.rest, wool = new THREE.Color(CLOTHS[((cloth % 8) + 8) % 8]), W = [wool.r * 1.35, wool.g * 1.35, wool.b * 1.35], half = pat.half(zs);
   const finish = (g, own) => { const n = g.attributes.position.count, i4 = new SI.array.constructor(n * 4), w4 = new SW.array.constructor(n * 4); for (let i = 0; i < n; i++) { const v = own[i] ?? own[0]; for (let c = 0; c < 4; c++) { i4[i * 4 + c] = SI.array[v * 4 + c]; w4[i * 4 + c] = SW.array[v * 4 + c]; } } g.setAttribute('skinIndex', new THREE.BufferAttribute(i4, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(w4, 4, SW.normalized)); if (!g.attributes.uv1) { const p = g.attributes.position, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = (p.getX(i) + p.getY(i)) * 2.2; u[i * 2 + 1] = p.getZ(i) * 2.2; } g.setAttribute('uv1', new THREE.BufferAttribute(u, 2)); } parts.push(g.index ? g.toNonIndexed() : g); };
   /** Malla de nu × nv puntos: `f(u, v)` devuelve [z, s, separación, color, uv]. */
   function sheet(nu, nv, f) {
