@@ -116,7 +116,7 @@ export const NATURE2 = {
 /** Dónde vive cada uno. */
 export const WILD2 = [
   { id: 'sima', kind: 'hondal', at: [2610, 894], R: 140, size: 1.06, alias: 'Sima' }, { id: 'raiz', kind: 'frondal', at: [-653, -770], R: 130, size: 1, alias: 'Vieja Raíz' }, { id: 'pavesa', kind: 'cenizal', at: [1622, 790], R: 160, size: 1, alias: 'Pavesa' },
-  { id: 'cuarzo', kind: 'prismal', at: [842, 2376], R: 130, size: 1.02, alias: 'Cuarzo' }, { id: 'juncos', kind: 'ponzal', at: [1648, -1836], R: 130, size: 0.98, alias: 'La de los Juncos' }, { id: 'mediodia', kind: 'solano', at: [-1030, -2226], R: 160, size: 1.06, alias: 'Mediodía' },
+  { id: 'cuarzo', kind: 'prismal', at: [-393, 2558], R: 130, size: 1.02, alias: 'Cuarzo' }, { id: 'juncos', kind: 'ponzal', at: [1648, -1836], R: 130, size: 0.98, alias: 'La de los Juncos' }, { id: 'mediodia', kind: 'solano', at: [-1030, -2226], R: 160, size: 1.06, alias: 'Mediodía' },
   { id: 'plenilunio', kind: 'lunero', at: [-1524, 2298], R: 150, size: 1, alias: 'Plenilunio' }, { id: 'tronco', kind: 'cienal', at: [1180, -978], R: 110, size: 1.04, alias: 'El Tronco' }, { id: 'yunque', kind: 'broquel', at: [-1082, 1128], R: 110, size: 1.02, alias: 'Yunque' },
   { id: 'dimedirete', kind: 'gemelar', at: [-926, 1648], R: 140, size: 1.06, alias: 'Dime y Direte' }, { id: 'escoria', kind: 'caldero', at: [1648, 2012], R: 130, size: 1.08, alias: 'Escoria' }, { id: 'ausente', kind: 'fatuo', at: [1908, 413], R: 140, size: 1, alias: 'El Ausente' },
   { id: 'chispa', kind: 'chispero', at: [2064, -822], R: 170, size: 0.96, alias: 'Chispa' }, { id: 'medano', kind: 'dunar', at: [-1836, -2070], R: 130, size: 1.04, alias: 'Médano' }, { id: 'nevada', kind: 'ventisco', at: [-822, 2480], R: 140, size: 1, alias: 'Nevada' },
