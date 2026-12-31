@@ -27,6 +27,28 @@ const K = {
   point: [[0, [0.25, -0.8, 0.2], [0, 0, 1], 0, 0], [0.25, [0.1, 0.08, 0.98], [0, 0, 1], 0.15, 0], [0.75, [0.1, 0.08, 0.98], [0, 0, 1], 0.15, 0], [1, [0.25, -0.8, 0.2], [0, 0, 1], 0, 0]],
   hit: [[0, [0.25, -0.75, 0.2], [0, 1, 0], 0, 0], [0.25, [0.5, -0.35, 0.35], [0, 1, 0], -0.35, -0.28], [1, [0.25, -0.75, 0.2], [0, 1, 0], 0, 0]],
 };
+/* Gestos sociales. s: segundos desde que empieza; u: avance de 0 a 1. Escriben en Z la mano que manda (r), la otra (l),
+   la cabeza (hx asiente, hy niega, hz ladea), el tronco y cuánto pesa cada brazo (a, b). Las manos, en brazos desde el hombro. */
+const Z = { r: V(), rd: V(), l: V(), ld: V(), hx: 0, hy: 0, hz: 0, tw: 0, bend: 0, up: 0, sx: 0, a: 0, b: 0, open: 1 }, S = Math.sin, both = () => { Z.l.copy(Z.r); Z.ld.copy(Z.rd); Z.a = Z.b = 1; };
+const GEST = {
+  wave: (s) => { Z.r.set(0.26 + 0.17 * S(s * 9.5), 0.56, 0.3); Z.rd.set(-1, 0.05 + 0.3 * S(s * 9.5), 0.05); Z.a = 1; Z.hz = 0.08; Z.hx = -0.05; },
+  nod: (s) => { Z.hx = 0.1 + 0.2 * S(s * 8.5); }, shake: (s) => { Z.hy = 0.36 * S(s * 8); Z.hx = 0.06; },
+  laugh: (s) => { const j = Math.abs(S(s * 11)); Z.r.set(-0.34, -0.42, 0.36); Z.rd.set(0, 1, 0.2); Z.a = 1; Z.hx = -0.2 + 0.07 * j; Z.hz = 0.05 * S(s * 5); Z.bend = -0.05 + 0.06 * j; Z.up = 0.012 * j; },
+  bow: (s, u) => { const k = S(Math.min(1, u * 1.15) * Math.PI) ** 0.6; Z.r.set(-0.3, -0.18, 0.32); Z.rd.set(-0.2, 1, 0); Z.a = 1; Z.bend = 0.46 * k; Z.hx = 0.36 * k; },
+  shrug: (s, u) => { const k = S(u * Math.PI) ** 0.5; Z.r.set(0.34, -0.5 + 0.16 * k, 0.42); Z.rd.set(0.75, 0.2, -0.7); both(); Z.hz = 0.17 * k; Z.hx = -0.03; Z.up = 0.008 * k; },
+  clap: (s) => { const j = Math.max(0, S(s * 13)); Z.r.set(-0.3 + 0.2 * j, -0.2, 0.58); Z.rd.set(0, 1, -0.35); both(); Z.hx = -0.04; Z.up = 0.006 * j; },
+  cheer: (s) => { const j = Math.abs(S(s * 6.5)); Z.r.set(0.16, 0.66 + 0.18 * j, 0.14); Z.rd.set(-0.1, 0.2, 1); both(); Z.l.x += 0.08; Z.hx = -0.22; Z.up = 0.05 * j; Z.bend = -0.06; },
+  cower: (s) => { Z.r.set(-0.12 + 0.012 * S(s * 31), 0.18, 0.46); Z.rd.set(-1, 0.25, 0.1); both(); Z.l.y -= 0.09; Z.bend = 0.36; Z.hx = 0.34; Z.hy = 0.12 * S(s * 2.2); Z.up = -0.05; },
+  think: (s) => { Z.r.set(-0.3, 0.13, 0.36); Z.rd.set(-0.3, 1, 0.1); Z.l.set(-0.4, -0.42, 0.34); Z.ld.set(0, 0.6, 0.8); Z.a = Z.b = 1; Z.hz = 0.1; Z.hx = 0.1; Z.hy = 0.16 * S(s * 1.1); Z.open = 0.5; },
+  sad: (s) => { Z.hx = 0.42; Z.hy = 0.05 * S(s * 1.7); Z.bend = 0.16; Z.up = -0.012; },
+  talk: (s) => { const p = S(s * 3.1), q = S(s * 2.3 + 1.2); Z.r.set(0.02 + 0.1 * p, -0.36 + 0.13 * q, 0.56 + 0.06 * p); Z.rd.set(0.75, 0.55 + 0.3 * q, -0.2); Z.l.set(0.04 + 0.08 * q, -0.46 + 0.09 * p, 0.5); Z.ld.set(0.75, 0.6, -0.2); Z.a = 1; Z.b = 0.45 + 0.4 * S(s * 0.9); Z.hx = 0.05 * S(s * 4.3); Z.hy = 0.07 * q; Z.hz = 0.04 * p; Z.open = 0.8; },
+  take: (s, u) => { const k = smooth(0.35, 0.75, u); Z.r.set(lerp(-0.12, -0.24, k), lerp(-0.26, -0.3, k), lerp(0.84, 0.42, k)); Z.rd.set(0.8, 0.4, -0.2); both(); Z.hx = 0.2 * k; Z.bend = 0.1 * (1 - k); },
+  salute: () => { Z.r.set(0.02, 0.36, 0.3); Z.rd.set(-0.4, 0.3, 0.9); Z.a = 1; Z.hx = -0.03; Z.bend = -0.03; },
+  dance: (s) => { const p = S(s * 5.6), q = S(s * 2.8); Z.r.set(0.3 + 0.12 * p, 0.12 + 0.5 * q, 0.42); Z.rd.set(-0.4, 0.8, 0.4); Z.l.set(0.3 - 0.12 * p, 0.12 - 0.5 * q, 0.42); Z.ld.set(-0.4, 0.8, 0.4); Z.a = Z.b = 1; Z.hz = 0.12 * p; Z.tw = 0.34 * q; Z.up = 0.035 * Math.abs(p); Z.sx = 0.055 * q; },
+};
+const DUR = { wave: 1.8, nod: 1.1, shake: 1.3, laugh: 2.1, bow: 1.9, shrug: 1.5, clap: 2.4, cheer: 2.2, cower: 3, think: 2.8, sad: 2.6, talk: 2.7, take: 1.5, salute: 1.7, dance: 7, offer: 1.5, point: 1.6 };
+/** Gestos que puede hacer quien juega: [id, nombre, cara]. */
+export const GESTOS = [['wave', 'Saludar', 'feliz'], ['nod', 'Decir que sí', 'feliz'], ['shake', 'Decir que no', 'normal'], ['laugh', 'Reír', 'feliz'], ['point', 'Señalar', 'normal'], ['clap', 'Aplaudir', 'feliz'], ['cheer', 'Celebrar', 'feliz'], ['bow', 'Reverencia', 'normal'], ['shrug', 'Ni idea', 'receloso'], ['think', 'Pensar', 'receloso'], ['sad', 'Pena', 'triste'], ['dance', 'Bailar', 'feliz']];
 /** Interpola una serie de momentos clave. */
 function key(list, t, hand, blade) {
   let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++; const A = list[i], B = list[i + 1], f = ease(clamp((t - A[0]) / (B[0] - A[0]), 0, 1)); hand.set(...A[1]).lerp(t4.set(...B[1]), f); blade.set(...A[2]).lerp(t4.set(...B[2]), f).normalize(); return [lerp(A[3], B[3], f), lerp(A[4], B[4], f)];
@@ -56,12 +78,12 @@ export function createHumanAnim(h) {
     const air = near('air', mode === 'air' ? 1 : 0, mode === 'air' ? 9 : 14), swim = near('swim', mode === 'swim' ? 1 : 0, 4), ride = mode === 'ride' ? (A.ride = 1) : near('ride', 0, 12), sit = near('sit', mode === 'sit' ? 1 : 0, 4), lie = near('lie', mode === 'lie' ? 1 : 0, 3), cr = near('crouch', s.crouch ? 1 : 0, 8), aim = near('aim', s.aim || 0, 10), cl = near('climb', mode === 'climb' ? 1 : 0, mode === 'climb' ? 15 : 11), sk = near('skid', s.skid ? 1 : 0, 12), bal = near('spread', s.beam ? 1 : 0, 6), cm = (A.cm = s.climb || A.cm), free = (1 - swim) * (1 - ride) * (1 - sit) * (1 - lie) * (1 - cl) * (1 - sk), foot = free * (1 - air);
     const run = near('run', smooth(2.3, 4.2, sp), 9), move = clamp(sp / 0.7, 0, 1) * foot, H = A.leg / 0.86, len = lerp(1.05 + Math.min(sp, 2.4) * 0.3, 1.55 + sp * 0.29, run) * H, duty = lerp(0.62, 0.35, run), back = (s.back || 0) > 0.5 ? -1 : 1;
     A.ph = (A.ph + (dt * sp * back) / len + 1) % 1; const c = A.ph * TAU, br = Math.sin(t * 1.35), idle = (1 - move) * foot;
-    let tw = 0, bend = 0, KA = null; if (A.act && K[A.act]) { KA = key(K[A.act], A.actT, ch, cb); tw = KA[0]; bend = KA[1]; }
-    const kact = A.act ? smooth(0, 0.12, A.actT) * smooth(1, 0.86, A.actT) : 0; tw = A.tw = damp(A.tw, tw * kact - aim * 0.95, 20, dt); bend *= kact;
+    let tw = 0, bend = 0, KA = null, kg = 0; Z.hx = Z.hy = Z.hz = Z.tw = Z.bend = Z.up = Z.sx = Z.a = Z.b = 0; Z.open = 1; if (A.act && GEST[A.act]) { const sec = A.actT * A.actL; GEST[A.act](sec, A.actT); kg = smooth(0, 0.28, sec) * smooth(A.actL, A.actL - 0.32, sec) * (1 - swim) * (1 - cl) * (1 - sk) * (1 - air * 0.6); } A.kg = kg; if (A.act && K[A.act]) { KA = key(K[A.act], A.actT, ch, cb); tw = KA[0]; bend = KA[1]; }
+    const kact = A.act ? smooth(0, 0.12, A.actT) * smooth(1, 0.86, A.actT) : 0; tw = A.tw = damp(A.tw, tw * kact + Z.tw * kg - aim * 0.95, 20, dt); bend = bend * kact + Z.bend * kg * (1 - ride * 0.6);
 
     /* Pelvis y columna. */
     const bob = lerp(-0.018 + 0.018 * Math.cos(c * 2), 0.035 * Math.cos(c * 2 + 0.6) - 0.045, run) * move, gather = A.act === 'gather' ? Math.sin(Math.min(1, A.actT * 1.3) * Math.PI) ** 0.7 : 0;
-    const py = P.pelvis.copy(R.pelvis); py.y += (bob + br * 0.002 - cr * 0.2 - gather * 0.34 - Math.abs(bend) * 0.05 * free) * H; py.x += Math.sin(c) * 0.022 * move * (1 - run) + Math.sin(t * 0.45) * 0.012 * idle;
+    const py = P.pelvis.copy(R.pelvis); py.y += (bob + br * 0.002 - cr * 0.2 - gather * 0.34 - Math.abs(bend) * 0.05 * free) * H; py.x += Math.sin(c) * 0.022 * move * (1 - run) + Math.sin(t * 0.45) * 0.012 * idle + Z.sx * kg * foot; py.y += Z.up * kg * foot * H;
     if (sit > 0.01) { py.y = lerp(py.y, 0.17 * H, sit); py.z -= 0.05 * sit; } if (lie > 0.01) py.y = lerp(py.y, 0.14, lie); if (ride > 0.01) py.y = lerp(py.y, 0.1, ride); if (swim > 0.01) py.y = lerp(py.y, R.pelvis.y * 0.86, swim); if (cl > 0.01) { py.y = lerp(py.y, R.pelvis.y * 0.965 - cm.dy * H, cl); py.x = lerp(py.x, cm.sx, cl); py.z -= 0.02 * cl; } if (sk > 0.01) { py.y = lerp(py.y, 0.24 * H, sk); py.z -= 0.12 * sk; } if (bal > 0.01) py.x += Math.sin(t * 2.3) * 0.02 * bal;
     const lean = near('lean', (sp > 0.4 ? lerp(0.03, 0.17, run) : 0) * foot * back + cr * 0.34 + gather * 0.62 + (s.lean || 0), 7), sw = Math.sin(c) * lerp(0.13, 0.2, run) * move, turn = near('turn', clamp(s.turn || 0, -1, 1), 6), rp = near('rideP', ride * clamp(s.pitch || 0, -1, 1), 5), rb = near('rideB', ride * clamp(s.bank || 0, -1, 1), 5);
     const sp0 = swim * (1.12 - clamp(s.vy || 0, -1, 1) * 0.3) * (sp > 0.3 ? 1 : 0.25) - lie * 1.5 + ride * (0.1 + 0.32 * (s.gallop || 0) - rp * 0.5) + (cl > 0.01 ? cl * (cm.lean * 0.55 - 0.05) : 0) - sk * 0.62;
@@ -72,7 +94,7 @@ export function createHumanAnim(h) {
     /* Cabeza: mira a donde se le pide y compensa el tronco. */
     let lx = 0, ly = 0; if (s.look) { t1.copy(s.look); h.root.worldToLocal(t1).sub(R.head); ly = Math.atan2(t1.x, t1.z); lx = -Math.atan2(t1.y, Math.hypot(t1.x, t1.z)); if (Math.abs(ly) > 2) ly = lx = 0; } else if (!s.first) ly = Math.sin(t * 0.31) * 0.16 * idle; if (cl > 0.3 && !s.first) lx = -cm.look * 0.7;
     A.look.y = damp(A.look.y, clamp(ly, -1.2, 1.2), 5, dt); A.look.x = damp(A.look.x, clamp(lx + (s.headX || 0), -0.75, 0.75), 5, dt); const sum = lean * 0.98 + bend * 0.86 + sp0 * 0.92 - swim * 0.25 + cL * 3 + sk * 0.36;
-    for (const [n, k] of [['neck_01', 0.4], ['head', 0.6]]) { P[n].copy(R[n]).sub(R[pn]).applyQuaternion(pq).add(pp); G[n].copy(pq).multiply(rot(q1, -sum * k * (1 - lie) + A.look.x * k + 0.02, A.look.y * k - (tw * 0.98) * k * 0.9, -rb * 0.12 * k)); local(B[n], pq, G[n]); pq = G[n]; pp = P[n]; pn = n; }
+    for (const [n, k] of [['neck_01', 0.4], ['head', 0.6]]) { P[n].copy(R[n]).sub(R[pn]).applyQuaternion(pq).add(pp); G[n].copy(pq).multiply(rot(q1, -sum * k * (1 - lie) + A.look.x * k + 0.02 + (Z.hx + Z.bend * 0.5) * kg * k, A.look.y * k - (tw * 0.98) * k * 0.9 + Z.hy * kg * k, -rb * 0.12 * k + Z.hz * kg * k)); local(B[n], pq, G[n]); pq = G[n]; pp = P[n]; pn = n; }
     B.pelvis.position.copy(P.pelvis); B.pelvis.quaternion.copy(G.pelvis); local(B.spine_01, G.pelvis, G.spine_01); local(B.spine_02, G.spine_01, G.spine_02); local(B.spine_03, G.spine_02, G.spine_03);
 
     /* Piernas. */
@@ -118,12 +140,13 @@ export function createHumanAnim(h) {
       if (cl > 0.01) { T.lerp(t1.set(0.1, lerp(0.3, 0.62, 1 - Math.min(1, cm.lean)), 0.45), cl); D.lerp(t1.set(-0.85, 0.35, 0.12), cl); g = lerp(g, cm.grip, cl); }
       if (sk > 0.01) T.lerp(right ? t1.set(0.35, -0.72, -0.35) : t1.set(0.3, -0.1, 0.55), sk); if (bal > 0.01) T.lerp(t1.set(0.86, 0.02 + Math.sin(t * 2.3) * 0.12 * k, 0.12), bal * 0.9);
       if (KA && kact > 0.001) { const two2 = A.act === 'heavy' || A.act === 'chop' || A.act === 'gather' || (A.act === 'thrust' && armed === 'spear'); if (right) { T.lerp(ch, kact); D.lerp(cb, kact); } else if (two2) { t1.copy(ch); if (A.act === 'thrust') t1.set(-0.1 - ch.x, ch.y + 0.02, ch.z + 0.38); else if (A.act !== 'gather') { t1.x = -ch.x - 0.12; t1.addScaledVector(t3.set(-cb.x, cb.y, cb.z), -0.2); } T.lerp(t1, kact); D.lerp(t3.set(-cb.x, cb.y, cb.z), kact); } else T.lerp(t1.set(0.3, -0.5, 0.36), kact * 0.8); if (A.act === 'gather') g = lerp(g, A.actT > 0.5 ? 0.9 : 0, kact); if (A.act === 'offer' || A.act === 'point') g = lerp(g, A.act === 'point' ? 0.8 : 0, kact); }
+      const mk = kg > 0.001 ? kg * ((armed && armed !== 'bow' ? !right : right) ? Z.a : armed ? 0 : Z.b) : 0; if (mk > 0.001) { const m = (armed && armed !== 'bow' ? !right : right); T.lerp(m ? Z.r : Z.l, mk); D.lerp(m ? Z.rd : Z.ld, mk); g = lerp(g, 0.36 * (1 - Z.open), mk); }
       if (s.hands) { const q = s.hands[right ? 'r' : 'l']; if (q) { t1.copy(q); h.root.worldToLocal(t1); a.world = t1.clone(); } else a.world = null; } else a.world = null;
       // clavícula y hombro
       const cq = q2.copy(G.spine_03).multiply(rot(q1, 0, k * (-swg * 0.1 - Math.max(0, T.z - 0.6) * 0.25), k * clamp((T.y + 0.1) * 0.35, 0, 0.42))); local(a.cl, G.spine_03, cq); G['clavicle_' + a.s].copy(cq);
       const S = t2.copy(a.off).applyQuaternion(cq).add(t3.copy(a.clOff).applyQuaternion(G.spine_03).add(P.spine_03)), base = t3.copy(A.sh).applyQuaternion(G.spine_03).add(P.spine_03), goal = t1.set((T.x * Lz + R.upperarm_l.x) * k, T.y * Lz, T.z * Lz).applyQuaternion(G.spine_03).add(base); if (a.world) goal.lerp(a.world, cl > 0.01 && mode !== 'ride' ? cl : 1);
       if (cl > 0.4) pol.set(k * 0.95, -0.55, -0.3); else pol.set(k * (0.35 + 0.5 * Math.max(0, T.y)), -0.35 - 0.5 * Math.max(0, T.z), -1 + Math.max(0, T.z) * 0.6); pol.applyQuaternion(G.spine_03).normalize(); two(a, S, goal, pol); local(a.b[0], cq, gU); local(a.b[1], gU, gL);
-      D.x *= k; D.applyQuaternion(G.spine_03).normalize(); const w = armed || aim > 0.05 || ride > 0.4 || cl > 0.3 || KA ? 1 : 0; a.wh = damp(a.wh || 0, w, 9, dt); gH.copy(gL); if (a.wh > 0.01) { frame(q1, a.blade, a.f, D, lo); gH.slerp(q1, a.wh * 0.92); } local(a.b[2], gL, gH);
+      D.x *= k; D.applyQuaternion(G.spine_03).normalize(); const w = armed || aim > 0.05 || ride > 0.4 || cl > 0.3 || KA || mk > 0.15 ? 1 : 0; a.wh = damp(a.wh || 0, w, 9, dt); gH.copy(gL); if (a.wh > 0.01) { frame(q1, a.blade, a.f, D, lo); gH.slerp(q1, a.wh * 0.92); } local(a.b[2], gL, gH);
       a.grip = damp(a.grip, g, 14, dt); a.fin.quaternion.setFromAxisAngle(a.curl, a.grip * 1.5); a.th.quaternion.setFromAxisAngle(a.curl, a.grip * 0.55); a.pos.copy(goal);
     }
   }
@@ -137,6 +160,6 @@ export function createHumanAnim(h) {
   function equip(side, obj) {
     const a = arms[side === 'l' ? 0 : 1]; if (hold[side]) hold[side].removeFromParent(); hold[side] = obj || null; if (!obj) return; const y = a.blade, z = a.f, x = t1.crossVectors(y, z).normalize(); m1.makeBasis(x, y, z); obj.quaternion.setFromRotationMatrix(m1); obj.position.copy(a.f).multiplyScalar(0.085).addScaledVector(a.palm, 0.028); a.b[2].add(obj); obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.layers.enable(1); o.frustumCulled = false; } });
   }
-  A.update = update; A.equip = equip; A.arms = arms; A.legs = legs; A.G = G; A.P = P; A.R = R; A.play = (n, secs = 0.7) => { A.act = n; A.actT = 0; A.actL = secs; }; A.playing = () => A.act; h.rest = () => { const old = { ...hold }; measure(); for (const k in old) if (old[k]) equip(k, old[k]); };
+  A.update = update; A.equip = equip; A.arms = arms; A.legs = legs; A.G = G; A.P = P; A.R = R; A.play = (n, secs) => { if (!K[n] && !GEST[n]) return; A.act = n; A.actT = 0; A.actL = secs || DUR[n] || 0.7; }; A.playing = () => A.act; h.rest = () => { const old = { ...hold }; measure(); for (const k in old) if (old[k]) equip(k, old[k]); };
   measure(); return A;
 }

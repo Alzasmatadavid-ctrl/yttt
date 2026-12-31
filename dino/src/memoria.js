@@ -8,7 +8,7 @@ export const VERSION = 1, MAX = 90;
 /** imp: importancia. vida: días que pesa la mitad. w: cuánto mueve la confianza. cerca: solo quien estaba delante. */
 export const FACTS = {
   encargo: { n: 'Cumpliste un encargo', imp: 0.45, vida: 14, w: 15 }, pueblo: { n: 'Resolviste un problema del pueblo', imp: 0.85, vida: 40, w: 26 }, defensa: { n: 'Defendiste el pueblo', imp: 0.95, vida: 45, w: 32 }, fieras: { n: 'Abatiste fieras', imp: 0.5, vida: 10, w: 9 },
-  regalo: { n: 'Hiciste un regalo', imp: 0.3, vida: 12, w: 10 }, promesa: { n: 'Cumpliste una promesa', imp: 0.38, vida: 22, w: 17 }, falta: { n: 'Faltaste a una promesa', imp: 0.36, vida: 14, w: -18 }, disculpa: { n: 'Pediste perdón', imp: 0.1, vida: 8, w: 7, cerca: 1 },
+  regalo: { n: 'Hiciste un regalo', imp: 0.3, vida: 12, w: 10 }, promesa: { n: 'Cumpliste una promesa', imp: 0.38, vida: 22, w: 13 }, falta: { n: 'Faltaste a una promesa', imp: 0.36, vida: 14, w: -18 }, disculpa: { n: 'Pediste perdón', imp: 0.1, vida: 8, w: 7, cerca: 1 },
   compra: { n: 'Le compraste género', imp: 0.06, vida: 6, w: 2.5, cerca: 1 }, venta: { n: 'Le vendiste género', imp: 0.06, vida: 6, w: 2, cerca: 1 }, insulto: { n: 'Insultaste a alguien', imp: 0.28, vida: 6, w: -12 }, amenaza: { n: 'Amenazaste a alguien', imp: 0.5, vida: 9, w: -21 }, golpe: { n: 'Golpeaste a alguien', imp: 0.75, vida: 20, w: -40 },
   dragon: { n: 'Te eligió un dragón', imp: 0.92, vida: 60, w: 5 }, casa: { n: 'Compraste una propiedad', imp: 0.35, vida: 40, w: 5 }, poblacion: { n: 'Compraste una población', imp: 1, vida: 80, w: 7 }, corona: { n: 'Ocupaste un trono', imp: 1, vida: 120, w: 9 }, cueva: { n: 'Llegaste al fondo de una cueva', imp: 0.55, vida: 20, w: 5 }, circuito: { n: 'Acabaste el circuito de Faro', imp: 0.34, vida: 12, w: 4 },
   caida: { n: 'Te vieron caer', imp: 0.26, vida: 3, w: 1 }, ataque: { n: 'Atacaron el pueblo', imp: 0.9, vida: 12, w: 0, mundo: 1 },
@@ -18,7 +18,7 @@ const PESO = {
   encargo: (t) => 0.8 + t.disciplina * 0.4, fieras: (t) => 0.4 + t.valentia * 0.9, regalo: (t) => 1.3 - t.ambicion * 0.6, compra: (t) => 0.5 + t.ambicion, venta: (t) => 0.5 + t.ambicion * 0.8, promesa: (t) => 0.6 + t.disciplina * 0.7, falta: (t) => 0.5 + t.disciplina * 0.5 + t.desconfianza * 0.4, disculpa: (t) => 0.5 + t.paciencia * 0.8,
   insulto: (t) => 1.5 - t.paciencia * 0.7 - t.humor * 0.5, amenaza: (t) => 1.3 - t.valentia * 0.5, dragon: (t) => (t.curiosidad - 0.5) * 4 + (t.valentia - 0.5) * 3, casa: (t) => 0.6 + t.sociabilidad * 0.7, circuito: (t) => 0.5 + t.valentia, cueva: (t) => 0.4 + t.curiosidad,
 };
-export const NIVELES = { hostil: 'Hostil', rival: 'Rival', desconfiado: 'Desconfía', desconocido: 'Sin conocerte', conocido: 'Te conoce', cordial: 'Cordial', amistoso: 'Amistad', aliado: 'Alianza' };
+export const NIVELES = { hostil: 'Enemig{o|a}', rival: 'Rival', desconfiado: 'Desconfía de ti', desconocido: 'Desconocid{o|a}', conocido: 'Conocid{o|a}', cordial: 'Amistos{o|a}', amistoso: 'Amig{o|a}', aliado: 'Aliad{o|a}' };
 export const RANGO = { hostil: -3, rival: -2, desconfiado: -1, desconocido: 0, conocido: 1, cordial: 2, amistoso: 3, aliado: 4 };
 
 /* ---------- Libro de hechos ---------- */
@@ -69,7 +69,7 @@ export function known(S, M, W, now, others = []) {
 /** Confianza de −100 a 100, con las razones por escrito para poder explicarla. */
 export function relation(S, M, W, now, K = known(S, M, W, now)) {
   const R = M.npc[S.id], P = [], add = (n, v) => { if (Math.abs(v) >= 0.5) P.push([n, Math.round(v * 10) / 10]); return v; }; let v = add(S.t.desconfianza > 0.5 ? 'Es de desconfiar' : 'Es de confiar', (S.t.sociabilidad - 0.5) * 9 - (S.t.desconfianza - 0.5) * 14); v += add('Tu fama en el reino', (W.fame?.(S.reino) || 0) * 0.16);
-  for (const k of K) { if (k.f.by || FACTS[k.f.t].mundo) continue; const F = FACTS[k.f.t], own = k.how === 'mio' ? 1.7 : k.how === 'familia' ? 1.25 : 1; v += add(`${F.n}${k.f.q > 1 && k.f.t === 'fieras' ? ` (${k.f.q})` : ''} · ${SOURCE[k.how]}`, F.w * (PESO[k.f.t]?.(S.t) ?? 1) * k.conf * k.live * own * (k.f.t === 'fieras' ? Math.min(2, 0.7 + k.f.q * 0.3) : ['compra', 'venta'].includes(k.f.t) ? Math.min(3, k.f.q ** 0.5) : 1)); }
+  for (const k of K) { if (k.f.by || FACTS[k.f.t].mundo) continue; const F = FACTS[k.f.t], own = k.how === 'mio' ? 1.35 : k.how === 'familia' ? 1.15 : 1; v += add(`${F.n}${k.f.q > 1 && k.f.t === 'fieras' ? ` (${k.f.q})` : ''} · ${SOURCE[k.how]}`, F.w * (PESO[k.f.t]?.(S.t) ?? 1) * k.conf * k.live * own * (k.f.t === 'fieras' ? Math.min(2, 0.7 + k.f.q * 0.3) : ['compra', 'venta'].includes(k.f.t) ? Math.min(3, k.f.q ** 0.5) : 1)); }
   if (R) { v += add(`Habéis hablado ${R.n} ${R.n === 1 ? 'vez' : 'veces'}`, Math.min(13, R.n * 1.3 * (0.6 + S.t.sociabilidad))); v += add('Cómo le hablas', R.c); } v = clamp(v, -100, 100); const met = R?.n > 0, about = K.some((k) => !k.f.by && !FACTS[k.f.t].mundo);
   const level = v <= -55 ? 'hostil' : v <= -25 ? 'rival' : v <= -9 ? 'desconfiado' : !met && !about ? 'desconocido' : v < 12 ? 'conocido' : v < 32 ? 'cordial' : v < 58 ? 'amistoso' : 'aliado'; return { v, level, rank: RANGO[level], parts: P.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])), met, about };
 }

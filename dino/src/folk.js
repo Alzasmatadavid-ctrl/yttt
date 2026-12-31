@@ -2,8 +2,8 @@ import { libre } from './modo.js';
 import * as THREE from 'three';
 import { canPay, costText, pay } from './craft.js';
 import { createHumanAnim } from './humanAnim.js';
-import { createHuman, randomLook } from './human.js';
-import { TRADES, attire } from './oficios.js';
+import { createHuman } from './human.js';
+import { persona, regionOf } from './vecinos.js';
 import { makeGear } from './gear.js';
 import { FLY } from './drake.js';
 import { eventAt, realmAt } from './corona.js';
@@ -14,7 +14,6 @@ import { biomeAt, clamp, damp, seeded, surfaceY, wrapAngle } from './util.js';
 
 /* La gente de Faro Mayor, las aldeas y el reino: viven allí, conversan, comercian y piden ayuda.
    Solo existen de cuerpo entero quienes están cerca; el resto se recuerda por su nombre. */
-const ELLAS = ['Ilda', 'Maren', 'Bruna', 'Naira', 'Olaya', 'Sira', 'Greta', 'Jimena', 'Noa', 'Vera', 'Alba', 'Tirsa', 'Leire', 'Dana', 'Irune', 'Candela'], ELLOS = ['Tello', 'Bastián', 'Ruy', 'Anselmo', 'Ciro', 'Lope', 'Duarte', 'Elio', 'Gael', 'Martín', 'Nuño', 'Oriol', 'Saúl', 'Telmo', 'Unai', 'Pascual'];
 /** Encargos: `need` se entrega; `go` se cumple yendo; `kill` y `cave`, haciéndolo. */
 const JOBS = {
   lena: { t: 'Leña para el fuego común', say: 'Las noches aprietan y la leñera está vacía. ¿Nos traes madera?', need: { wood: 24 }, give: { coins: 30, stew: 1 }, xp: 40 }, hierbas: { t: 'Hierbas para curar', say: 'Hay gente con fiebre. Necesito hierbas: salen en los arbustos y en las setas.', need: { herb: 8 }, give: { coins: 35, antidote: 1 }, xp: 40 },
@@ -28,20 +27,18 @@ const CHAT = {
   selva: ['En la selva, agáchate y espera: el jaguar odia que lo miren.', 'Las lianas marcan dónde hay agua.'], sabana: ['El viento del llano trae el olor de las manadas.', 'A los mamuts no se les grita. Se les convence con bayas.'], desierto: ['De día, sombra. De noche, fuego. Es todo lo que hay que saber.', 'Esos huesos ya estaban cuando llegó mi pueblo.'], pantano: ['Pisa donde pisa el carpincho.', 'El agua quieta de aquí engaña: mejor hiérvela.'],
   nieve: ['Sin capa no llegas al siguiente fuego.', 'Los Nival crían en el hielo. Los dos cuidan del huevo.'], volcan: ['La ceniza se mete en todo, hasta en la sopa.', 'El Fraguón de la montaña ruge antes de cada temblor.'], bosque: ['Los ciervos se van justo antes de la tormenta.', 'Si un lobo te rodea, busca un fuego.'], laderas: ['Desde Faro se ve cuándo cambia el tiempo.', 'La Peña Vieja no siempre está vacía.'], costa: ['La marea trae cosas que nadie reconoce.', 'Los Marejo salen al atardecer. Si te siguen el paso, es buena señal.'],
 };
-const TONE = { faro: ['#eec1a2', '#dba382', '#dba382', '#c98d66', '#a96d48'], arbol: ['#c98d66', '#a96d48', '#83502f', '#5d3621', '#dba382'], siroco: ['#c98d66', '#a96d48', '#a96d48', '#83502f', '#5d3621'], colmillo: ['#eec1a2', '#eec1a2', '#dba382', '#c98d66'], ceniza: ['#dba382', '#c98d66', '#a96d48', '#83502f'], concha: ['#dba382', '#c98d66', '#c98d66', '#a96d48', '#5d3621'] };
 const HINT = { crononauta: 'un traje de metal que marca una hora que no existe', astronauta: 'alguien vestido de blanco, con una bola de cristal en la cabeza', explorador: 'una tienda de lona y una bandera que nadie conoce', cientifica: 'una mujer que mide el fuego con una caja que pita', pirata: 'un pirata que jura haber perdido el mar', legionario: 'un soldado de capa roja que pregunta por Roma', ochentas: 'una música que sale de una caja', creador: 'a alguien dibujando este mundo en una luz cuadrada', entrenador: 'un hombre enorme que levanta discos de hierro y te corrige la postura' };
 const TRAIT = { paciencia: 'la paciencia: no corras, no grites, espera', valor: 'el valor: no bajes la mirada cuando ruja', cuidado: 'el cuidado: déjale comida y no toques su casa', curiosidad: 'la curiosidad: busca sus rastros y entiéndelos', firmeza: 'la firmeza: no retrocedas, pero no ataques' };
 
 export function createFolk(ctx) {
   const F = { live: new Map(), talk: null }, S = () => ctx.save, head = new THREE.Vector3(), sites = PLACES.filter((p) => ['faro', 'aldea', 'reino'].includes(p.kind)); let clock = 0, far = 0;
-  const regionOf = (p) => (p.kind === 'faro' ? 'faro' : BIOMES[biomeAt(p.x, p.z)]?.id || 'laderas'), today = (id) => { let h = S().day * 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+  const today = (id) => { let h = S().day * 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
   /** Ficha de una persona: nombre, oficio y aspecto. Siempre sale igual para el mismo número. */
-  function make(p, s, role, r, x, y, z, yaw, id, sx) {
-    const T = TRADES[role] || TRADES.aldeano, sex = sx ?? (r() < 0.5 ? 0 : 1), hex = REALMS[p.realm]?.hex, L = attire(randomLook(r, sex), role, r, { cold: regionOf(p) === 'nieve', color: hex }), S0 = TONE[p.realm] || TONE.faro; L.skin = S0[(r() * S0.length) | 0]; if (!['#9aa0a6', '#c9c9c4', '#f1f1ee'].includes(L.hairc)) L.hairc = ['#17110e', '#3a2417', '#3a2417', '#6b4426', '#6b4426', '#a8733c', '#8c4a26'][(r() * 7) | 0];
-    const names = sex ? ELLOS : ELLAS, name = names[(r() * names.length) | 0], home = new THREE.Vector3(x, y, z); return { id, site: s, role, sex, name, title: T.n ? `${name}, ${T.n.toLowerCase()}` : name, look: L, home, yaw0: yaw, pos: home.clone(), yaw, wander: role === 'aldeano' || role === 'guia', to: null, wait: 2 + r() * 6, tool: T.tool, H: null, A: null, sp: 0, d: 1e9, seed: (r() * 1e6) | 0, greet: 0 };
+  function make(p, s, role, r, x, y, z, yaw, id, sx, key) {
+    const home = new THREE.Vector3(x, y, z); return { ...persona(p, role, r, id, key, sx), site: s, home, yaw0: yaw, pos: home.clone(), yaw, wander: role === 'aldeano' || role === 'guia', to: null, wait: 2 + r() * 6, H: null, A: null, sp: 0, d: 1e9, seed: (r() * 1e6) | 0, greet: 0 };
   }
   /** Vecino de una población viva: su sitio y su horario los lleva crowd.js. */
-  ctx.person = (c) => { const p = c.T.p, n = make(p, c.T.site, c.role, seeded(c.i * 97 + 3, (p.x * 3 + p.z * 7) | 0), c.pos.x, c.pos.y, c.pos.z, 0, `${p.id}:${c.i}`); n.c = c; n.wander = false; return n; };
+  ctx.person = (c) => { const p = c.T.p, n = make(p, c.T.site, c.role, seeded(c.i * 97 + 3, (p.x * 3 + p.z * 7) | 0), c.pos.x, c.pos.y, c.pos.z, 0, `${p.id}:${c.i}`, undefined, c.fk); n.c = c; n.lot = c.lot; n.wander = false; return n; };
   /** Prepara a los vecinos de un sitio la primera vez que se levanta. */
   function roster(s) {
     if (s.town) return ctx.crowd.people(s.town); if (s.folk) return s.folk; const p = s.p || {}; return (s.folk = s.k.people.map(([x, y, z, yaw, role], i) => { const [wx, wz] = s.k.world(x, z); return make(p, s, role, seeded((s.x * 3 + i * 97) | 0, (s.z * 7 + i * 31) | 0), wx, s.k.o[1] + y, wz, s.k.o[3] + yaw, `${p.id}:${i}`); }));
