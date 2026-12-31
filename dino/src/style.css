@@ -102,3 +102,8 @@ input[type=text] { font: 500 18px var(--ui); color: var(--ink); background: rgba
 /* ---------- Escalada ---------- */
 #b-jump span, #b-dodge span { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); font: 600 12px/1 var(--sans, system-ui); color: #fff; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; } .left #b-jump span, .left #b-dodge span { transform: translateX(-50%) scaleX(-1); }
 #grip { position: absolute; left: calc(50% + 74px); top: calc(50% - 26px); width: 44px; height: 44px; opacity: 0; transition: opacity .35s; pointer-events: none; transform: rotate(-90deg); } #grip.on { opacity: 1; } #grip circle { fill: none; stroke: rgba(10,12,16,.45); stroke-width: 5; } #grip .v { stroke: #e9c46a; stroke-dasharray: 100; stroke-linecap: round; transition: stroke-dashoffset .12s linear, stroke .2s; } #grip.low .v { stroke: #e5533d; animation: beat .5s infinite alternate; } @keyframes beat { to { stroke-width: 7; } }
+
+/* Pantalla completa */
+.home .full { position: absolute; right: calc(18px + var(--r)); top: calc(16px + var(--t)); display: flex; align-items: center; gap: 9px; border-color: var(--gold); color: var(--ink); } .home .full svg { width: 20px; height: 20px; color: var(--gold); }
+#turn .btn { margin: 20px auto 0; }
+.url { user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; color: var(--ink) !important; }

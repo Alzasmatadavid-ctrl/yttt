@@ -1,3 +1,4 @@
+import './nube.js';
 import { allWear, libre } from './modo.js';
 import * as THREE from 'three';
 import { mountIcons } from './icons.js';

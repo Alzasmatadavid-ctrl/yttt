@@ -6,6 +6,13 @@
 <meta name="claude:search" content="Videojuego 3D de supervivencia y dragones para móvil, en horizontal. Mundo abierto con montañas, mar de bruma, aldeas, cuevas e islas sobre las nubes. Se crea un personaje, se recolecta, se construye y se gana la confianza de un dragón para volar con él, a solas o en línea.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0c0f14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Empíreo">
+<link rel="apple-touch-icon" href="./icono-180.png">
+<link rel="icon" type="image/png" href="./icono-192.png">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -14,7 +21,7 @@
   <div id="pad"></div>
   <div id="stick"><i id="knob"></i></div>
   <div id="tl"><div id="bars"><b class="bar hp"><i></i></b><b class="bar st"><i></i></b></div><div id="ride" hidden><b class="bar"><i></i></b><span class="spd"></span><span class="alt"></span></div><div id="needs"></div><button id="goal"></button></div>
-  <div id="tr"><canvas id="mini" width="168" height="168"></canvas><div id="trb"><button data-do="menu" aria-label="Menú"><svg><use href="#i-menu"/></svg></button><button data-do="view" aria-label="Cambiar vista"><svg><use href="#i-eye"/></svg></button><button data-do="whistle" aria-label="Silbar"><svg><use href="#i-whistle"/></svg></button></div><div id="fps"></div></div>
+  <div id="tr"><canvas id="mini" width="168" height="168"></canvas><div id="trb"><button data-do="full" aria-label="Pantalla completa" hidden><svg><use href="#i-full"/></svg></button><button data-do="menu" aria-label="Menú"><svg><use href="#i-menu"/></svg></button><button data-do="view" aria-label="Cambiar vista"><svg><use href="#i-eye"/></svg></button><button data-do="whistle" aria-label="Silbar"><svg><use href="#i-whistle"/></svg></button></div><div id="fps"></div></div>
   <div id="place"></div><div id="msgs"></div><div id="signal"></div>
   <div id="trial" hidden><span></span><b><i></i></b></div>
   <div id="bal" hidden><span>Compensa con el mando</span><b><i></i></b></div>
@@ -37,7 +44,7 @@
 <div id="screen"></div>
 <div id="film" hidden><i class="bar"></i><i class="bar low"></i><div class="t1"></div><div class="t2"></div><i class="ink"></i><button data-skip>Saltar</button></div>
 <div id="fade"></div>
-<div id="turn"><svg><use href="#i-phone"/></svg><p>Gira el móvil</p><small>El juego se juega en horizontal</small></div>
+<div id="turn"><svg><use href="#i-phone"/></svg><p>Gira el móvil</p><small>El juego se juega en horizontal</small><button class="btn main" data-full hidden>Pantalla completa</button></div>
 <svg width="0" height="0" style="position:absolute"><defs id="icons"></defs></svg>
 <script type="module" src="./src/main.js"></script>
 </body>
