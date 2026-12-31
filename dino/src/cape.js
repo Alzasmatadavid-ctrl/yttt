@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, smooth } from './math.js';
+import { clamp, lerp, smooth } from './math.js';
 import { env } from './env.js';
 
 /* Capa de tela: una malla de puntos con peso, viento y choque contra el cuerpo. Se calcula con pocos puntos y se dibuja con más. */
@@ -14,7 +14,7 @@ export function createCape(H, c, material) {
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = (i / NX) * 2 - 1, t = j / NY, w = c.w * (1 + 0.72 * smooth(0, 0.9, t)), k = id(i, j) * 3; rest[k] = u * w; rest[k + 1] = c.y - 0.05 * u * u - c.len * t * (1 - 0.03 * u * u); rest[k + 2] = c.back - 0.066 - 0.075 * Math.sin(Math.min(1, t * 1.5) * 1.57) + u * u * (0.1 * (1 - t) ** 2 + 0.04 * t); }
   const link = (a, b, s = 1) => { L.push([a * 3, b * 3, Math.hypot(rest[a * 3] - rest[b * 3], rest[a * 3 + 1] - rest[b * 3 + 1], rest[a * 3 + 2] - rest[b * 3 + 2]), s]); };
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { if (j) link(id(i, j - 1), id(i, j)); if (i && j) link(id(i - 1, j), id(i, j), 0.9); if (i && j) { link(id(i - 1, j - 1), id(i, j), 0.3); link(id(i, j - 1), id(i - 1, j), 0.3); } if (j > 1) link(id(i, j - 2), id(i, j), 0.12); }
-  const LEN = new Float32Array(N); for (let i = NX + 1; i < N; i++) { const q = i * 3, a = q - (NX + 1) * 3; LEN[i] = Math.hypot(rest[q] - rest[a], rest[q + 1] - rest[a + 1], rest[q + 2] - rest[a + 2]); }
+  const LEN = new Float32Array(N); for (let i = NX + 1; i < N; i++) { const q = i * 3, a = q - (NX + 1) * 3; LEN[i] = Math.hypot(rest[q] - rest[a], rest[q + 1] - rest[a + 1], rest[q + 2] - rest[a + 2]); } const CUM = new Float32Array(N); for (let i = NX + 1; i < N; i++) CUM[i] = CUM[i - NX - 1] + LEN[i];
   /* Dibujo */
   const n = (RX + 1) * (RY + 1), g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), aM = new Float32Array(n * 3), aO = new Float32Array(n * 3), idx = [], tmp = new Float64Array((NX + 1) * 3);
   for (let j = 0; j <= RY; j++) for (let i = 0; i <= RX; i++) { const k = j * (RX + 1) + i, edge = j >= RY - 1 || i === 0 || i === RX, q = edge ? c.trim : c.c1; col.set([q.r, q.g, q.b], k * 3); aM.set(c.M, k * 3); aO.set([(i / RX - 0.5) * c.w * 3, c.y - (c.len * j) / RY, 0.2], k * 3); if (i < RX && j < RY) idx.push(k, k + 1, k + RX + 1, k + 1, k + RX + 2, k + RX + 1); }
@@ -36,10 +36,11 @@ export function createCape(H, c, material) {
     }
     dt = Math.min(dt, 0.05); C.t += dt; const steps = Math.max(1, Math.min(3, Math.ceil(dt / 0.017))), h = dt / steps, gust = 0.65 + 0.35 * Math.sin(C.t * 0.7) + 0.25 * Math.sin(C.t * 1.9), wk = (env.inside || s.indoor ? 0.15 : WIND[env.weather] ?? 2.2) * gust, wx = 0.88 * wk, wz = 0.47 * wk, G = 9.8, ground = s.ground ?? -1e9;
     caps.forEach(([a, b], i) => { ends[i][0].setFromMatrixPosition(bones[a].matrixWorld); ends[i][1].setFromMatrixPosition(bones[b].matrixWorld); }); const e = rootInv.elements, rw = c.rw, rd = c.rd, ty = J.sp2, up0 = c.y - ty.y, lo0 = J.hip - ty.y - 0.05;
+    const hang = lerp(0.24, -0.5, smooth(-3.5, -9, C.v?.y || 0)); // pesa: solo se levanta por encima de los hombros al caer
     for (let k = 0; k < steps; k++) {
       const f = (k + 1) / steps; for (let i = 0; i <= NX; i++) { world(sp, pin(i)); const q = i * 3; if (!k) { C['a' + i] = [P[q], P[q + 1], P[q + 2]]; } const o = C['a' + i]; P[q] = o[0] + (t1.x - o[0]) * f; P[q + 1] = o[1] + (t1.y - o[1]) * f; P[q + 2] = o[2] + (t1.z - o[2]) * f; Q[q] = P[q]; Q[q + 1] = P[q + 1]; Q[q + 2] = P[q + 2]; }
       for (let i = NX + 1; i < N; i++) { const q = i * 3, vx = (P[q] - Q[q]) / h, vy = (P[q + 1] - Q[q + 1]) / h, vz = (P[q + 2] - Q[q + 2]) / h, r = i % (NX + 1), a = C.t * 5.3 + i * 0.35 + r * 1.3, rx = wx - vx, ry = -vy, rz = wz - vz, sp1 = Math.hypot(rx, ry, rz), fl = sp1 * 0.42 * ((i / N) * 0.8 + 0.2), D = 1.5 + sp1 * 0.03; Q[q] = P[q]; Q[q + 1] = P[q + 1]; Q[q + 2] = P[q + 2];
-        P[q] += clamp(vx + (D * rx + fl * Math.sin(a)) * h, -60, 60) * h; P[q + 1] += clamp(vy + (D * ry * 0.75 + fl * 0.7 * Math.sin(a * 1.31 + 1)) * h - G * h, -60, 60) * h; P[q + 2] += clamp(vz + (D * rz + fl * Math.cos(a * 0.87)) * h, -60, 60) * h; }
+        P[q] += clamp(vx + (D * rx + fl * Math.sin(a)) * h, -60, 60) * h; P[q + 1] += clamp(vy + (D * ry * 0.75 + fl * 0.7 * Math.sin(a * 1.31 + 1)) * h - G * h, -60, 60) * h; P[q + 2] += clamp(vz + (D * rz + fl * Math.cos(a * 0.87)) * h, -60, 60) * h; const mx = P[r * 3 + 1] - CUM[i] * hang; if (P[q + 1] > mx) { P[q + 1] = mx; if (Q[q + 1] < mx) Q[q + 1] = mx; } }
       for (let it = 0; it < 5; it++) {
         if (it === 4) { for (let i = NX + 1; i < N; i++) { /* la tela nunca da de sí más de un cuarto */ const q = i * 3, a = q - (NX + 1) * 3, l = LEN[i] * 1.25, dx = P[q] - P[a], dy = P[q + 1] - P[a + 1], dz = P[q + 2] - P[a + 2], d = Math.hypot(dx, dy, dz); if (d > l) { const m = l / d; P[q] = P[a] + dx * m; P[q + 1] = P[a + 1] + dy * m; P[q + 2] = P[a + 2] + dz * m; Q[q] += (dx * m - dx) * 0.6; Q[q + 1] += (dy * m - dy) * 0.6; Q[q + 2] += (dz * m - dz) * 0.6; } } break; }
         for (const [a, b, l, s1] of L) { const dx = P[b] - P[a], dy = P[b + 1] - P[a + 1], dz = P[b + 2] - P[a + 2], d = Math.hypot(dx, dy, dz) || 1e-6; if (s1 < 0.2 && d > l * 0.86) continue; const m = ((d - l) / d) * s1, top = a < (NX + 1) * 3, ka = top ? 0 : 0.5, kb = top ? 1 : 0.5; P[a] += dx * m * ka; P[a + 1] += dy * m * ka; P[a + 2] += dz * m * ka; P[b] -= dx * m * kb; P[b + 1] -= dy * m * kb; P[b + 2] -= dz * m * kb; }

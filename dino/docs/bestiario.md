@@ -24,22 +24,22 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | Ficha | Especie | Familia | Modelo | Esqueleto | Animación | IA | Mapa | Prueba | Notas |
 |---|---|---|---|---|---|---|---|---|---|
 | 001 | Lobo gris | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.272 a 706 triángulos. Se doma y se monta |
-| 002 | Zorro rojo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.696 a 724 triángulos. Se doma |
-| 003 | Zorro ártico | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.698 a 726 triángulos. Se doma |
-| 004 | Lince ibérico | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.764 a 804 triángulos. Se doma |
-| 005 | Lince boreal | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.764 a 804 triángulos. Se doma |
-| 006 | Leopardo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.696 a 724 triángulos. Se doma |
+| 002 | Zorro rojo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.698 a 726 triángulos. Se doma |
+| 003 | Zorro ártico | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.698 a 724 triángulos. Se doma |
+| 004 | Lince ibérico | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.760 a 802 triángulos. Se doma |
+| 005 | Lince boreal | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.760 a 802 triángulos. Se doma |
+| 006 | Leopardo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.694 a 726 triángulos. Se doma |
 | 007 | León | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.760 a 754 triángulos. Se doma y se monta |
-| 008 | Tigre | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.694 a 724 triángulos. Se doma y se monta |
+| 008 | Tigre | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.692 a 722 triángulos. Se doma y se monta |
 | 009 | Jaguar | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.270 a 706 triángulos. Se doma y se monta |
-| 010 | Puma | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.700 a 726 triángulos. Se doma |
+| 010 | Puma | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.698 a 724 triángulos. Se doma |
 | 011 | Oso pardo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.250 a 702 triángulos. Se doma y se monta |
-| 012 | Oso polar | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.576 a 720 triángulos. Se doma y se monta |
-| 013 | Oso negro | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.674 a 718 triángulos. Se doma |
-| 014 | Hiena manchada | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.688 a 722 triángulos. Se doma |
-| 015 | Licaón | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.700 a 726 triángulos. Se doma |
+| 012 | Oso polar | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.576 a 718 triángulos. Se doma y se monta |
+| 013 | Oso negro | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.672 a 718 triángulos. Se doma |
+| 014 | Hiena manchada | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.686 a 724 triángulos. Se doma |
+| 015 | Licaón | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.696 a 726 triángulos. Se doma |
 | 016 | Tejón europeo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.676 a 722 triángulos. Se doma |
-| 017 | Glotón | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.676 a 722 triángulos. Se doma |
+| 017 | Glotón | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.674 a 720 triángulos. Se doma |
 | 018 | Nutria europea | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.688 a 722 triángulos. Se doma |
 | 019 | Castor | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.898 a 864 triángulos. Se doma |
 | 020 | Jabalí | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.360 a 772 triángulos. Se doma y se monta |
@@ -65,12 +65,12 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 040 | Hipopótamo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.574 a 720 triángulos. Se doma y se monta |
 | 041 | Gorila | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.640 a 718 triángulos. Se doma |
 | 042 | Chimpancé | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.650 a 720 triángulos. Se doma |
-| 043 | Babuino | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.698 a 724 triángulos. Se doma |
+| 043 | Babuino | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.700 a 726 triángulos. Se doma |
 | 044 | Capibara | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 2.444 a 540 triángulos. Se doma y se monta |
 | 045 | Liebre europea | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.676 a 722 triángulos. Se doma |
 | 046 | Conejo europeo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.674 a 720 triángulos. Se doma |
 | 047 | Erizo europeo | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 10.848 a 3.254 triángulos. Se doma |
-| 048 | Ardilla roja | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.692 a 724 triángulos. Se doma |
+| 048 | Ardilla roja | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 3.690 a 724 triángulos. Se doma |
 | 049 | Murciélago grande de herradura | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 4.440 a 1.414 triángulos. Se doma |
 | 050 | Pangolín | Mamíferos terrestres | sí | sí | sí | sí | sí | automática | De 4.780 a 1.278 triángulos. Se doma |
 | 051 | Águila real | Aves | sí | sí | sí | sí | sí | automática | De 5.628 a 1.472 triángulos. Se doma |
@@ -79,8 +79,8 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 054 | Quebrantahuesos | Aves | sí | sí | sí | sí | sí | automática | De 5.724 a 1.520 triángulos. Se doma |
 | 055 | Halcón peregrino | Aves | sí | sí | sí | sí | sí | automática | De 5.628 a 1.472 triángulos. Se doma |
 | 056 | Halcón sacre | Aves | sí | sí | sí | sí | sí | automática | De 5.628 a 1.472 triángulos. Se doma |
-| 057 | Búho real | Aves | sí | sí | sí | sí | sí | automática | De 5.598 a 1.488 triángulos. Se doma |
-| 058 | Lechuza común | Aves | sí | sí | sí | sí | sí | automática | De 5.536 a 1.454 triángulos. Se doma |
+| 057 | Búho real | Aves | sí | sí | sí | sí | sí | automática | De 8.528 a 2.192 triángulos. Se doma |
+| 058 | Lechuza común | Aves | sí | sí | sí | sí | sí | automática | De 8.080 a 2.032 triángulos. Se doma |
 | 059 | Cuervo grande | Aves | sí | sí | sí | sí | sí | automática | De 5.646 a 1.504 triángulos. Se doma |
 | 060 | Corneja negra | Aves | sí | sí | sí | sí | sí | automática | De 5.550 a 1.456 triángulos. Se doma |
 | 061 | Urraca común | Aves | sí | sí | sí | sí | sí | automática | De 5.550 a 1.456 triángulos. Se doma |
@@ -271,7 +271,7 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 246 | Quetzalcoatlus | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 4.062 a 1.362 triángulos. Se doma y se monta |
 | 247 | Dimetrodon | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 6.032 a 1.428 triángulos. Se doma y se monta |
 | 248 | Megalodon | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 4.606 a 1.414 triángulos. No se doma |
-| 249 | Smilodon | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 3.844 a 842 triángulos. Se doma y se monta |
+| 249 | Smilodon | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 3.844 a 840 triángulos. Se doma y se monta |
 | 250 | Mamut lanudo | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 4.018 a 934 triángulos. Se doma y se monta |
 | 251 | Rinoceronte lanudo | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 4.218 a 838 triángulos. Se doma y se monta |
 | 252 | Megatherium | Dinosaurios y fauna prehistórica | sí | sí | sí | sí | sí | automática | De 4.486 a 1.142 triángulos. Se doma y se monta |
@@ -288,16 +288,16 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 263 | Fénix | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 7.270 a 2.096 triángulos. Se doma |
 | 264 | Unicornio | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.788 a 1.558 triángulos. Se doma y se monta |
 | 265 | Pegaso | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 10.796 a 2.480 triángulos. Se doma y se monta |
-| 266 | Quimera | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 5.910 a 1.594 triángulos. No se doma |
-| 267 | Mantícora | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 17.890 a 3.936 triángulos. No se doma |
+| 266 | Quimera | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 5.908 a 1.592 triángulos. No se doma |
+| 267 | Mantícora | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 17.888 a 3.934 triángulos. No se doma |
 | 268 | Basilisco | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.540 a 1.852 triángulos. No se doma |
 | 269 | Hidra | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 10.232 a 4.424 triángulos. No se doma |
-| 270 | Cerbero | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 8.154 a 2.504 triángulos. Se doma y se monta |
+| 270 | Cerbero | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 8.152 a 2.504 triángulos. Se doma y se monta |
 | 271 | Minotauro | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.760 a 1.902 triángulos. No se doma |
 | 272 | Sátiro | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 14.214 a 3.178 triángulos. No se doma |
 | 273 | Fauno | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 11.478 a 2.446 triángulos. No se doma |
 | 274 | Centauro | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 14.610 a 2.928 triángulos. No se doma |
-| 275 | Esfinge | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 13.488 a 2.988 triángulos. No se doma |
+| 275 | Esfinge | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 13.488 a 2.986 triángulos. No se doma |
 | 276 | Harpía | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 16.780 a 4.152 triángulos. No se doma |
 | 277 | Sirena | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 13.762 a 2.680 triángulos. No se doma |
 | 278 | Tritón | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 14.684 a 3.088 triángulos. No se doma |
@@ -310,7 +310,7 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 285 | Gólem de hierro | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 7.316 a 2.034 triángulos. No se doma |
 | 286 | Hombre lobo | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 9.516 a 2.672 triángulos. No se doma |
 | 287 | Vampiro bestial | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 11.646 a 3.306 triángulos. No se doma |
-| 288 | Kitsune | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.184 a 1.462 triángulos. Se doma |
+| 288 | Kitsune | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.184 a 1.460 triángulos. Se doma |
 | 289 | Naga | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 6.534 a 1.114 triángulos. No se doma |
 | 290 | Roc | Criaturas mitológicas | sí | sí | sí | sí | sí | automática | De 9.354 a 2.786 triángulos. Se doma y se monta |
 | 291 | Dragón ígneo escarlata | Dragones | sí | sí | sí | sí | sí | manual | Linaje «fraguon». Se vincula, no se doma |
@@ -341,35 +341,35 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 316 | Dragón de coral | Dragones | sí | sí | sí | sí | sí | manual | Linaje «coralino». Se vincula, no se doma |
 | 317 | Dragón de niebla | Dragones | sí | sí | sí | sí | sí | manual | Linaje «brumal». Se vincula, no se doma |
 | 318 | Dragón ancestral | Dragones | sí | sí | sí | sí | sí | manual | Linaje «arcano». Se vincula, no se doma |
-| 319 | Dragón pequeño de compañía | Dragones | sí | sí | sí | sí | sí | no | Se doma |
+| 319 | Dragón pequeño de compañía | Dragones | sí | sí | sí | sí | sí | automática | De 6.074 a 1.580 triángulos. Se doma |
 | 320 | Dragón colosal | Dragones | sí | sí | sí | sí | sí | manual | Linaje «cordal». Se vincula, no se doma |
-| 321 | Ciervo de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 322 | Lobo de bruma | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 323 | Oso musgoso | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 324 | Felino de espinas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 325 | Jabalí acorazado | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 326 | Cabra de risco luminosa | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 327 | Ave cuchilla | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 328 | Búho de ojos ámbar | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 329 | Cuervo de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 330 | Serpiente de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 331 | Rana luminiscente | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 332 | Sapo de pantano tóxico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 333 | Tortuga fortaleza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 334 | Lagarto de obsidiana | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 335 | Anguila relámpago | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 336 | Pez farol abisal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 337 | Tiburón de arrecife negro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 338 | Ballena de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 339 | Medusa de luz azul | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 340 | Cangrejo volcánico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 341 | Escarabajo de hierro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
-| 342 | Mariposa espectral | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 343 | Avispa de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 344 | Araña de seda negra | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 345 | Escorpión de dunas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 346 | Raptor de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 347 | Coloso cornudo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 348 | Bestia de seis patas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
-| 349 | Acechador subterráneo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
-| 350 | Devorador de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 321 | Ciervo de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.092 a 1.124 triángulos. Se doma y se monta |
+| 322 | Lobo de bruma | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 8.740 a 1.514 triángulos. Se doma y se monta |
+| 323 | Oso musgoso | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 14.304 a 3.210 triángulos. Se doma y se monta |
+| 324 | Felino de espinas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 10.014 a 2.914 triángulos. Se doma |
+| 325 | Jabalí acorazado | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.072 a 1.947 triángulos. Se doma y se monta |
+| 326 | Cabra de risco luminosa | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 9.312 a 1.914 triángulos. Se doma |
+| 327 | Ave cuchilla | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.786 a 2.210 triángulos. No se doma |
+| 328 | Búho de ojos ámbar | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 11.486 a 3.200 triángulos. Se doma |
+| 329 | Cuervo de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.814 a 1.762 triángulos. Se doma |
+| 330 | Serpiente de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.452 a 1.420 triángulos. No se doma |
+| 331 | Rana luminiscente | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.560 a 1.610 triángulos. Se doma |
+| 332 | Sapo de pantano tóxico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 10.386 a 3.646 triángulos. No se doma |
+| 333 | Tortuga fortaleza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.698 a 2.000 triángulos. Se doma y se monta |
+| 334 | Lagarto de obsidiana | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.667 a 1.656 triángulos. Se doma |
+| 335 | Anguila relámpago | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.094 a 1.574 triángulos. No se doma |
+| 336 | Pez farol abisal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.520 a 1.694 triángulos. No se doma |
+| 337 | Tiburón de arrecife negro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 10.640 a 2.132 triángulos. No se doma |
+| 338 | Ballena de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 7.326 a 1.664 triángulos. Se doma y se monta |
+| 339 | Medusa de luz azul | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.728 a 2.240 triángulos. No se doma |
+| 340 | Cangrejo volcánico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 4.132 a 1.314 triángulos. Se doma |
+| 341 | Escarabajo de hierro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 4.456 a 1.334 triángulos. Se doma |
+| 342 | Mariposa espectral | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 3.840 a 902 triángulos. No se doma |
+| 343 | Avispa de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 4.393 a 1.000 triángulos. No se doma |
+| 344 | Araña de seda negra | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.004 a 1.612 triángulos. No se doma |
+| 345 | Escorpión de dunas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 4.114 a 1.502 triángulos. No se doma |
+| 346 | Raptor de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 9.656 a 3.002 triángulos. Se doma y se monta |
+| 347 | Coloso cornudo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 9.250 a 1.896 triángulos. Se doma y se monta |
+| 348 | Bestia de seis patas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 5.292 a 1.384 triángulos. Se doma y se monta |
+| 349 | Acechador subterráneo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 6.278 a 2.294 triángulos. No se doma |
+| 350 | Devorador de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | automática | De 8.622 a 2.118 triángulos. Se doma y se monta |

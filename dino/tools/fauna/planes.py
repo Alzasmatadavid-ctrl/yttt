@@ -32,6 +32,8 @@ def cuad(name, S, piel_=None, look=None, tris=3000, crawl=False, parts=(), eyes=
     if T: A.core += [Cone(R['tail1'], R['tail2'], *T[0], .05 * k), Cone(R['tail2'], R['tail3'], *T[1], .02 * k), Cone(R['tail3'], tip, *T[2], .02 * k)]
     H = A.head(S['head'], J['head'])
     for a, par, L in (('f', 'chest', S['front']), ('h', 'hips', S['hind'])):
+        if S.get('foot') == 'paw': # las zarpas anchas no se tocan en el centro
+            dx = max(0., 1.5 * L['fr'] + .016 * k - L['toe'][0]); L['toe'] = (L['toe'][0] + dx, *L['toe'][1:]); L['p'] = [(p[0] + dx * u, *p[1:]) for p, u in zip(L['p'], (0, .45, 1, 1))]
         K, t, fr, r = V(*L['p'][3]), V(*L['toe']), L['fr'], L['r']; ex = list(L.get('m', []))
         if S['foot'] == 'hoof': ex += [Cone(K, t + V(0, fr * .5, 0), r[2][1], fr * .8, .03 * k), Cone(t + V(0, fr * .55, -fr * .3), t + V(0, fr * .3, fr * .5), fr * .72, fr * .66, .02 * k)]
         elif S['foot'] == 'pad': ex += [Cone(K, t + V(0, fr * .35, -fr * .2), r[2][1], fr * .95, .05 * k)]

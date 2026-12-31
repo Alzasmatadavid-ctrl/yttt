@@ -288,15 +288,18 @@ especie(F, 'tiburon_negro', lambda n: tiburon(n, 4.4, TIB(.098, .100, 1.45), pie
 # ---------- 338 · Ballena de cristal ----------
 def ballena_cristal(n):
     L = 15.; a, b = '#4f93ba', '#d8f2ff'
+    zs = .045 # hueco entre los cristales para quien monta
     def cresta_c(A, lo):
         K, W = [], []
-        for i in range(7 if lo else 19):
-            z = .30 - .70 * i / (6 if lo else 18); k = np.exp(-((z - .02) / .26) ** 2); o = A.w(0, A.prof(z, 1) + A.prof(z, 3) * .86, z)
-            for s_, m in ((0, 1.), (1, .62)) if not lo else ((0, 1.),): K.append(prisma(o + V(s_ * .25, 0, 0), o + V(s_ * .9, (.55 + 1.75 * k) * m, -.55 - .5 * k), (.17 + .16 * k) * m ** .5, 4 if lo else 6, .74, i)); W.append(A.spw(o[None])[0])
+        for i in range(8 if lo else 25):
+            z = .31 - .72 * i / (7 if lo else 24); g = 1 - np.exp(-((z - zs) / .075) ** 2)
+            if g < .55: continue
+            j, e = (i * .618) % 1, (i * .377 + .2) % 1; k = np.exp(-((z - .02) / .27) ** 2) * (.62 + .62 * j) * g; o = A.w(0, A.prof(z, 1) + A.prof(z, 3) * .84, z)
+            for s_, m in ((0, 1.), (1, .42 + .45 * e)) if not lo else ((0, 1.),): K.append(prisma(o + V(s_ * .27 + (e - .5) * .1, 0, (j - .5) * .12 * s_), o + V(s_ * (.7 + .5 * j) + (e - .5) * .35, (.5 + 1.95 * k) * m, -.35 - .75 * e - .35 * k), (.13 + .20 * k) * m ** .5 * (.8 + .4 * e), 4 if lo else 6, .60 + .2 * j, i * 1.7)); W.append(A.spw(o[None])[0])
         junta(A, K, np.array(W), (a, b), 6)
     def alas_c(A, lo): K = [prisma(A.w(x0, y0, z0), A.w(x1, y1, z1), r * L, 4 if lo else 6, .70, i) for i, (x0, y0, z0, x1, y1, z1, r) in enumerate(((.05, -.035, .20, .205, -.085, .115, .016), (.10, -.05, .165, .275, -.105, .015, .013), (.08, -.045, .165, .215, -.095, .025, .012), (.07, -.04, .155, .160, -.075, .045, .011)))]; junta(A, K, 'pec_l', (a, b), 6)
     def cola_c(A, lo): K = [prisma(A.w(x0, 0, z0), A.w(x1, .004, z1), r * L, 4 if lo else 6, .70, i) for i, (x0, z0, x1, z1, r) in enumerate(((.02, -.475, .185, -.565, .015), (.02, -.480, .130, -.610, .012), (.01, -.485, .065, -.600, .010)))]; junta(A, K, 's4', (a, b), 6)
-    pf = BAL(.074, .064, .068); A = cetaceo(n, L, pf, piel('#5f93b2', ('#2f6286', 'top*.75'), ('#cfe6f0', 'bot*.95'), m='s(.0,-.35,v)*s(-.05,.1,z)'), dict(p='line', a='#3a6e90', sc=26., q=.5, r=.14, ir=.30), dor=cresta_c, flip=alas_c, fluke=.145, c='#4a84a6', fk='#4a84a6', mouth=(.02, 1.0, -.10, -.01, .018), eye=((.98, -.18, .06), .016), eyec='#d8f4ff', smile=.05, hl=.28, rig=dict(hz=.19, amp=.14), parts=[cola_c, cristales(34, .95, .17, a, b, lambda P, N: (P[:, 2] > .26 * L) & (N[:, 1] > .15), (0, .8, -.6), 5), luces(26, .050, '#1c8ac8', lambda P, N: (np.abs(N[:, 1] + .2) < .35) & (P[:, 2] > -.30 * L), 9)]); return A
+    pf = BAL(.074, .064, .068); A = cetaceo(n, L, pf, piel('#5f93b2', ('#2f6286', 'top*.75'), ('#cfe6f0', 'bot*.95'), m='s(.0,-.35,v)*s(-.05,.1,z)'), dict(p='line', a='#3a6e90', sc=26., q=.5, r=.14, ir=.30), dor=cresta_c, flip=alas_c, fluke=.145, c='#4a84a6', fk='#4a84a6', mouth=(.02, 1.0, -.10, -.01, .018), eye=((.98, -.18, .06), .016), eyec='#d8f4ff', smile=.05, hl=.28, rig=dict(hz=.19, amp=.14), parts=[cola_c, cristales(30, .85, .16, a, b, lambda P, N: (P[:, 2] > .27 * L) & (N[:, 1] > .15), (0, .8, -.6), 5, jag=.72), luces(26, .050, '#1c8ac8', lambda P, N: (np.abs(N[:, 1] + .2) < .35) & (P[:, 2] > -.30 * L), 9)]); q = A.w(0, A.prof(zs, 1) + A.prof(zs, 3) * .97, zs); A.seat = (0, float(q[1]), float(q[2])); return A
 especie(F, 'ballena_cristal', ballena_cristal)
 # ---------- 339 · Medusa de luz azul ----------
 def medusa_azul(n):

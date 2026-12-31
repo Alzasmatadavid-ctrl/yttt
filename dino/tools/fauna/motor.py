@@ -95,7 +95,7 @@ class Animal:
         """Pata, brazo o aleta: huesos en cadena y volumen. pts = articulaciones; tip = punta."""
         q = [V(*p) for p in pts]; names = [id + keys[i] for i in range(len(q))]
         for i, n in enumerate(names): s.pair(n, names[i - 1] if i else par, q[i])
-        end = q + [V(*tip)] if tip is not None else q; pr = [Cone(end[i], end[i + 1], r[i][0], r[i][1], blend[min(i, len(blend) - 1)] * k, names[i], sx[min(i, len(sx) - 1)]) for i in range(len(r))] + list(extra); L = dict(id=id, names=names, pts=end, prims=pr, soft=soft * k, k=k); s.limbs.append(L); return L
+        end = q + [V(*tip)] if tip is not None else q; pr = [Cone(end[i], end[i + 1], r[i][0], r[i][1], blend[min(i, len(blend) - 1)] * k, names[i], sx[min(i, len(sx) - 1)]) for i in range(len(r))] + list(extra); L = dict(id=id, names=names, pts=end, prims=pr, soft=soft * k, k=k, r0=float(r[0][0])); s.limbs.append(L); return L
     def head(s, hd, at, bone='head', jaw='jaw', par='neck2', yaw=0., side=False, pitch=None):
         """Cráneo, orejas, boca y mandíbula. side = cabeza lateral que se repite al otro lado."""
         H = Cabeza(hd, at, bone, jaw, yaw, pitch); mk = s.pair if side else s.bone; mk(bone, par, H.o); mk(jaw, bone, H.w(hd.get('hinge', (0, -.08, .12)))); q = Tube(hd['skull'], 22, .05 * H.s, (H.o, H.R)); q.p = q.p * H.s; pr = [q]
@@ -122,11 +122,22 @@ class Animal:
         o = np.zeros((len(P), len(s.B)), np.float32)
         for i in range(n): o[:, s.BI[names[i] + side]] += w[:, i]
         j = D.argmin(1); L['a'] = np.r_[0, np.cumsum(ln)][j] + np.clip(np.take_along_axis(U, j[:, None], 1)[:, 0], 0, np.array(ln)[j]); L['ln'] = ln; return o / np.maximum(o.sum(1, keepdims=True), 1e-9)
+    def ownhead(s, H, P, dl=None):
+        """1 donde manda la cabeza; 0 donde lo más cercano es una pata u otra extremidad (un pie bajo el hocico no es cabeza)."""
+        if not s.limbs: return np.ones(len(P), np.float32)
+        dl = np.min([ev(L['prims'], P) for L in s.limbs], 0) if dl is None else dl; return sm(-.05, .05, (dl - ev([q for q in H.pr] + list(H.ears), P)) / H.s)
+    def root(s, L, P):
+        """La masa que rodea la articulación se queda con el tronco: así el muslo no asoma por encima del lomo al correr."""
+        a, b = L['pts'][0], L['pts'][1]; l = float(np.linalg.norm(b - a)) + 1e-9; q = min(max(L['r0'] / l, .04), .6); return sm(-.55 * q, .95 * q, (P - a) @ (b - a) / l ** 2)
     def weights(s, P):
-        dt = ev(s.core, P); tot = s.spw(P); s.leg = np.zeros(len(P), np.float32)
-        for L in s.limbs: d = ev(L['prims'], P); c = s.chain(P, L); g = sm(-.5, .5, (dt - d) / (.17 * L['k'])); g = np.maximum(g, sm(.55 * L['ln'][0], .95 * L['ln'][0], L['a']) * (d < .05 * L['k']) * (d < dt + .03 * L['k'])); s.leg = np.maximum(s.leg, g); tot = tot * (1 - g[:, None]) + c * g[:, None]
+        """Cada punto sigue a la extremidad que tiene más cerca, y dentro de ella reparte con el tronco."""
+        dt = ev(s.core, P); tot = s.spw(P); s.leg = np.zeros(len(P), np.float32); dl = None
+        if s.limbs:
+            DL = np.array([ev(L['prims'], P) for L in s.limbs]); dl = DL.min(0); K = np.array([L['k'] for L in s.limbs])[:, None]; sh = np.exp(-((DL - dl) / (.05 * K)) ** 2); sh /= sh.sum(0, keepdims=True); out = np.zeros_like(tot)
+            for L, d, h in zip(s.limbs, DL, sh): c = s.chain(P, L); g = sm(-.5, .5, (dt - d) / (.17 * L['k'])); g = np.maximum(g, sm(.55 * L['ln'][0], .95 * L['ln'][0], L['a']) * (d < .05 * L['k']) * (d < dt + .03 * L['k'])); s.leg += h * g; g = g * s.root(L, P); out += h[:, None] * (tot * (1 - g[:, None]) + c * g[:, None])
+            tot = out
         for H in s.heads:
-            z = H.l(P); hd = H.hd; inh = sm(-.12, .16, z[:, 2]) * (np.linalg.norm(P - H.w((0, 0, .4)), axis=1) < H.s * hd.get('reach', 1.3)); g = inh[:, None]; hh = np.zeros_like(tot); sd = '_l' if H.bone + '_l' in s.BI else ''
+            z = H.l(P); hd = H.hd; inh = sm(-.12, .16, z[:, 2]) * (np.linalg.norm(P - H.w((0, 0, .4)), axis=1) < H.s * hd.get('reach', 1.3)) * s.ownhead(H, P, dl); g = inh[:, None]; hh = np.zeros_like(tot); sd = '_l' if H.bone + '_l' in s.BI else ''
             if hd.get('mouth'): m = hd['mouth']; y = np.interp(z[:, 2], [m[0], (m[0] + m[1]) / 2, m[1]], [m[2], (m[2] + m[3]) / 2 + hd.get('smile', 0), m[3]]); jw = sm(.012, -.012, z[:, 1] - y) * sm(m[0] - .1, m[0] + .1, z[:, 2])
             else: jw = sm(-.02, -.09, z[:, 1] - np.interp(z[:, 2], [.1, 1], [-.1, hd.get('lip', -.12)])) * sm(.1, .3, z[:, 2])
             hh[:, s.BI[H.bone + sd]] = 1 - jw; hh[:, s.BI[H.jaw + sd]] = jw; tot = tot * (1 - g) + hh * g
@@ -134,7 +145,7 @@ class Animal:
     # ---- color ----
     def ctx(s, P, N):
         k = s.h; dt = ev(s.core, P); head = np.zeros(len(P), np.float32); lz = np.full((len(P), 3), 9., np.float32); ear = np.zeros(len(P), np.float32)
-        for H in s.heads: z = H.l(P); i = sm(-.1, .12, z[:, 2]) * (np.linalg.norm(P - H.w((0, 0, .4)), axis=1) < H.s * H.hd.get('reach', 1.4)); b = i > head; lz[b] = z[b]; head = np.maximum(head, i); ear = np.maximum(ear, sm(.03, -.0, ev(H.ears, P) / H.s) * sm(.0, .06, ev(H.pr, P) / H.s)) if H.ears else ear
+        for H in s.heads: z = H.l(P); i = sm(-.1, .12, z[:, 2]) * (np.linalg.norm(P - H.w((0, 0, .4)), axis=1) < H.s * H.hd.get('reach', 1.4)) * s.ownhead(H, P); b = i > head; lz[b] = z[b]; head = np.maximum(head, i); ear = np.maximum(ear, sm(.03, -.0, ev(H.ears, P) / H.s) * sm(.0, .06, ev(H.pr, P) / H.s)) if H.ears else ear
         leg = np.clip(s.leg * 1.15 - .1, 0, 1) * (1 - head) if len(s.limbs) else head * 0; up = N[:, 1]; s.spw(P); z = P[:, 2]; o = (1 - leg) * (1 - head); y0 = P[:, 1].min()
         return dict(P=P / k, N=N, lz=lz, head=head, ear=ear, leg=leg, up=up, u=s.u, all=np.ones(len(P)), belly=sm(-.2, -.75, up) * o, under=sm(.1, -.45, up) * o, back=sm(.35, .95, up) * o, side=sm(.75, .2, np.abs(up)) * o, feet=leg * sm(.3, .12, (P[:, 1] - y0) / k), low=leg * sm(.5, .2, (P[:, 1] - y0) / k), muzzle=head * sm(.55, .85, lz[:, 2]), chin=head * sm(.0, -.12, lz[:, 1]), crown=head * sm(.08, .2, lz[:, 1]), face=head * sm(.1, .4, lz[:, 2]), ridge=np.exp(-(P[:, 0] / k / .035) ** 2) * sm(.2, .7, up) * o, inner=leg * sm(.05, -.3, np.sign(P[:, 0]) * N[:, 0]), n1=noise3(P / k, 9, 1), n2=noise3(P / k, 26, 2), sm=sm, rgb=rgb, k=k)
     def shade(s, P, N, f):
