@@ -1,13 +1,13 @@
 """Corta las fotos de retratos.cjs en una lámina por familia y escribe src/retratos.js.
-uso: python retratos.py <orden.txt> <carpeta con r0..r3.png> [ancho de celda]"""
+uso: python retratos.py <ancho de celda> <orden.txt> <carpeta con r0..r3.png> [<orden2.txt> <carpeta2> …]   (la última lista gana si una especie se repite)"""
 import json, subprocess, sys
 from PIL import Image
-order = open(sys.argv[1]).read().split(); D = sys.argv[2]; CW = int(sys.argv[3]) if len(sys.argv) > 3 else 180; CH = round(CW * 286 / 400); C = 8
-n = (len(order) + 3) // 4; cells = {}
-for p in range(4):
-    im = Image.open(f'{D}/r{p}.png').convert('RGBA'); w, h = 400, 286
-    for i, k in enumerate(order[p * n:(p + 1) * n]):
-        x, y = i % 10 * w, i // 10 * h; c = im.crop((x, y, x + w, y + h)); cells[k] = c
+CW = int(sys.argv[1]); CH = round(CW * 286 / 400); C = 8; order, cells = [], {}
+for f, D in zip(sys.argv[2::2], sys.argv[3::2]):
+    L = open(f).read().split(); n = (len(L) + 3) // 4
+    for p in range(4):
+        im = Image.open(f'{D}/r{p}.png').convert('RGBA')
+        for i, k in enumerate(L[p * n:(p + 1) * n]): x, y = i % 10 * 400, i // 10 * 286; cells[k] = im.crop((x, y, x + 400, y + 286)); order += [] if k in order else [k]
 fam = json.loads(subprocess.run(['node', '--input-type=module', '-e', """
 import { enlarge } from './src/fauna.js'; const B = {}; for (const k of 'lobo jaguar oso jabali ciervo bufalo caballo cabra camello carpincho cocodrilo tortuga mamut tapir gacela yak varano'.split(' ')) B[k] = {}; enlarge(B); console.log(JSON.stringify(Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v.fam || (k === 'varano' ? 'rep' : 'mam')]))))"""], capture_output=True, text=True, check=True).stdout)
 sheets = {}

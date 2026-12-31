@@ -2,7 +2,7 @@
 
 Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos que existen, de los datos del juego y del resultado de la prueba.
 
-**296 de 350 fichas están dentro del juego.** Faltan 54: Dragones (24), Criaturas originales y bestias mágicas (30). Además hay 4 especies que no estaban en el dossier: Tapir, Gacela, Yak, Varano de fuego.
+**350 de 350 fichas están dentro del juego.** Faltan 0: . Además hay 4 especies que no estaban en el dossier: Tapir, Gacela, Yak, Varano de fuego.
 
 ## Qué significa cada columna
 
@@ -317,59 +317,59 @@ Generado por `tools/fauna/medidas.py`. No se edita a mano: sale de los modelos q
 | 292 | Dragón de escarcha | Dragones | sí | sí | sí | sí | sí | manual | Linaje «nival». Se vincula, no se doma |
 | 293 | Dragón tormenta | Dragones | sí | sí | sí | sí | sí | manual | Linaje «tronal». Se vincula, no se doma |
 | 294 | Dragón de roca | Dragones | sí | sí | sí | sí | sí | manual | Linaje «cantilero». Se vincula, no se doma |
-| 295 | Dragón abisal | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 296 | Dragón del bosque | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 297 | Dragón de ceniza | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 298 | Dragón cristalino | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 299 | Dragón venenoso | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 300 | Dragón solar | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 301 | Dragón lunar | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 302 | Dragón de pantano | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
+| 295 | Dragón abisal | Dragones | sí | sí | sí | sí | sí | manual | Linaje «hondal». Se vincula, no se doma |
+| 296 | Dragón del bosque | Dragones | sí | sí | sí | sí | sí | manual | Linaje «frondal». Se vincula, no se doma |
+| 297 | Dragón de ceniza | Dragones | sí | sí | sí | sí | sí | manual | Linaje «cenizal». Se vincula, no se doma |
+| 298 | Dragón cristalino | Dragones | sí | sí | sí | sí | sí | manual | Linaje «prismal». Se vincula, no se doma |
+| 299 | Dragón venenoso | Dragones | sí | sí | sí | sí | sí | manual | Linaje «ponzal». Se vincula, no se doma |
+| 300 | Dragón solar | Dragones | sí | sí | sí | sí | sí | manual | Linaje «solano». Se vincula, no se doma |
+| 301 | Dragón lunar | Dragones | sí | sí | sí | sí | sí | manual | Linaje «lunero». Se vincula, no se doma |
+| 302 | Dragón de pantano | Dragones | sí | sí | sí | sí | sí | manual | Linaje «cienal». Se vincula, no se doma |
 | 303 | Dragón marino | Dragones | sí | sí | sí | sí | sí | manual | Linaje «marejo». Se vincula, no se doma |
 | 304 | Dragón planeador | Dragones | sí | sí | sí | sí | sí | manual | Linaje «velo». Se vincula, no se doma |
-| 305 | Dragón acorazado | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 306 | Dragón bicéfalo | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 307 | Dragón de magma | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 308 | Dragón espectral | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 309 | Dragón eléctrico | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 310 | Dragón de arena | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 311 | Dragón de las nieves | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 312 | Dragón de obsidiana | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 313 | Dragón emplumado | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 314 | Dragón serpentino | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 315 | Dragón cavernario | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 316 | Dragón de coral | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 317 | Dragón de niebla | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 318 | Dragón ancestral | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 319 | Dragón pequeño de compañía | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 320 | Dragón colosal | Dragones | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 321 | Ciervo de cristal | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 322 | Lobo de bruma | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 323 | Oso musgoso | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 324 | Felino de espinas | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 325 | Jabalí acorazado | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 326 | Cabra de risco luminosa | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 327 | Ave cuchilla | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 328 | Búho de ojos ámbar | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 329 | Cuervo de ceniza | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 330 | Serpiente de raíces | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 331 | Rana luminiscente | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 332 | Sapo de pantano tóxico | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 333 | Tortuga fortaleza | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 334 | Lagarto de obsidiana | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 335 | Anguila relámpago | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 336 | Pez farol abisal | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 337 | Tiburón de arrecife negro | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 338 | Ballena de cristal | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 339 | Medusa de luz azul | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 340 | Cangrejo volcánico | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 341 | Escarabajo de hierro | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 342 | Mariposa espectral | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 343 | Avispa de cristal | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 344 | Araña de seda negra | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 345 | Escorpión de dunas | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 346 | Raptor de ceniza | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 347 | Coloso cornudo | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 348 | Bestia de seis patas | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 349 | Acechador subterráneo | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
-| 350 | Devorador de raíces | Criaturas originales y bestias mágicas | no | no | no | no | no | no | **Pendiente**: solo existe la ficha |
+| 305 | Dragón acorazado | Dragones | sí | sí | sí | sí | sí | manual | Linaje «broquel». Se vincula, no se doma |
+| 306 | Dragón bicéfalo | Dragones | sí | sí | sí | sí | sí | manual | Linaje «gemelar». Se vincula, no se doma |
+| 307 | Dragón de magma | Dragones | sí | sí | sí | sí | sí | manual | Linaje «caldero». Se vincula, no se doma |
+| 308 | Dragón espectral | Dragones | sí | sí | sí | sí | sí | manual | Linaje «fatuo». Se vincula, no se doma |
+| 309 | Dragón eléctrico | Dragones | sí | sí | sí | sí | sí | manual | Linaje «chispero». Se vincula, no se doma |
+| 310 | Dragón de arena | Dragones | sí | sí | sí | sí | sí | manual | Linaje «dunar». Se vincula, no se doma |
+| 311 | Dragón de las nieves | Dragones | sí | sí | sí | sí | sí | manual | Linaje «ventisco». Se vincula, no se doma |
+| 312 | Dragón de obsidiana | Dragones | sí | sí | sí | sí | sí | manual | Linaje «azabache». Se vincula, no se doma |
+| 313 | Dragón emplumado | Dragones | sí | sí | sí | sí | sí | manual | Linaje «penacho». Se vincula, no se doma |
+| 314 | Dragón serpentino | Dragones | sí | sí | sí | sí | sí | manual | Linaje «meandro». Se vincula, no se doma |
+| 315 | Dragón cavernario | Dragones | sí | sí | sí | sí | sí | manual | Linaje «grutero». Se vincula, no se doma |
+| 316 | Dragón de coral | Dragones | sí | sí | sí | sí | sí | manual | Linaje «coralino». Se vincula, no se doma |
+| 317 | Dragón de niebla | Dragones | sí | sí | sí | sí | sí | manual | Linaje «brumal». Se vincula, no se doma |
+| 318 | Dragón ancestral | Dragones | sí | sí | sí | sí | sí | manual | Linaje «arcano». Se vincula, no se doma |
+| 319 | Dragón pequeño de compañía | Dragones | sí | sí | sí | sí | sí | no | Se doma |
+| 320 | Dragón colosal | Dragones | sí | sí | sí | sí | sí | manual | Linaje «cordal». Se vincula, no se doma |
+| 321 | Ciervo de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 322 | Lobo de bruma | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 323 | Oso musgoso | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 324 | Felino de espinas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 325 | Jabalí acorazado | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 326 | Cabra de risco luminosa | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 327 | Ave cuchilla | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 328 | Búho de ojos ámbar | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 329 | Cuervo de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 330 | Serpiente de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 331 | Rana luminiscente | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 332 | Sapo de pantano tóxico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 333 | Tortuga fortaleza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 334 | Lagarto de obsidiana | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 335 | Anguila relámpago | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 336 | Pez farol abisal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 337 | Tiburón de arrecife negro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 338 | Ballena de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 339 | Medusa de luz azul | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 340 | Cangrejo volcánico | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 341 | Escarabajo de hierro | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma |
+| 342 | Mariposa espectral | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 343 | Avispa de cristal | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 344 | Araña de seda negra | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 345 | Escorpión de dunas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 346 | Raptor de ceniza | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 347 | Coloso cornudo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 348 | Bestia de seis patas | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |
+| 349 | Acechador subterráneo | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | No se doma |
+| 350 | Devorador de raíces | Criaturas originales y bestias mágicas | sí | sí | sí | sí | sí | no | Se doma y se monta |

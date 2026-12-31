@@ -285,13 +285,44 @@ hombre_lobo|286|Hombre lobo|g|h|c|n|b0.3|0|1-2|14|XZ|De día nadie sabe quién e
 vampiro_bestial|287|Vampiro bestial|e|h|c|n|v0.15b0.1|0|1-1|13|XZ|Cuelga boca abajo hasta que cae la noche.
 kitsune|288|Kitsune|g|s|o|n|b0.2s0.15|10|1-1|15|Z|Le sale una cola nueva cada cien años.
 naga|289|Naga|g|t|c|d|s0.2p0.15|0|1-1|6|VZ|Guarda la entrada de los templos hundidos.
-roc|290|Roc|a|t|c|d|l0.1d0.1|15|1-1|24|RFXBZ|Capaz de llevarse un elefante entre las garras.`;
+roc|290|Roc|a|t|c|d|l0.1d0.1|15|1-1|24|RFXBZ|Capaz de llevarse un elefante entre las garras.
+pizco|319|Pizco|e|c|o|d|l0.5b0.5s0.4c0.4v0.4|4|3-5|13|Z|Un dragón del tamaño de un gato. Vive en pandillas y colecciona cosas que brillan.
+ciervo_cristal|321|Ciervo de cristal|g|s|h|c|n0.4l0.25|8|1-3|16|RZ|Las astas le crecen como la escarcha en una ventana, y en primavera las muda.
+lobo_bruma|322|Lobo de bruma|g|h|c|n|b0.3l0.2p0.2|10|2-4|16|RZ|Donde pisa, la hierba amanece mojada.
+oso_musgoso|323|Oso musgoso|g|t|o|d|b0.35s0.2|10|1-1|11|RZ|Lleva un arbolito a la espalda. Nadie sabe quién plantó a quién.
+felino_espinas|324|Felino de espinas|g|h|c|c|s0.25a0.2|9|1-1|15|Z|Afila sus púas contra la corteza antes de cazar.
+jabali_acorazado|325|Jabalí acorazado|g|g|o|d|b0.35a0.25|7|1-3|12|RZ|Abre caminos en la maleza que después usan todos los demás.
+cabra_luminosa|326|Cabra luminosa|g|s|h|n|l0.35n0.25|5|2-5|11|KZ|De lejos, un rebaño de noche parece una aldea en la ladera.
+ave_cuchilla|327|Ave cuchilla|a|h|c|d|l0.3d0.25v0.15|0|1-2|24|PZ|Sus plumas suenan a acero cuando pliega las alas.
+buho_ambar|328|Búho de ojos ámbar|a|s|c|n|b0.35s0.2|6|1-2|14|Z|Gira la cabeza por completo, y si te mira a ti es que ya sabía que venías.
+cuervo_ceniza|329|Cuervo de ceniza|a|s|d|d|v0.6|5|2-5|15|Z|Hace el nido en chimeneas de lava apagadas.
+serpiente_raices|330|Serpiente de raíces|g|t|c|d|s0.3b0.2|0|1-1|4.5|Z|Se queda tan quieta que le salen brotes.
+rana_luminiscente|331|Rana luminiscente|n|s|i|n|p0.5s0.4|3|2-5|5|Z|Cada charca brilla de un color distinto.
+sapo_toxico|332|Sapo tóxico|n|g|i|n|p0.4s0.1|0|1-2|3.5|VZ|Ni las moscas se le acercan.
+tortuga_fortaleza|333|Tortuga fortaleza|g|c|h|d|a0.15p0.12c0.12|14|1-1|3.2|RBZ|En su caparazón han crecido torres de piedra. Hay quien jura haber visto luz en una ventana.
+lagarto_obsidiana|334|Lagarto de obsidiana|g|t|c|d|v0.4|9|1-2|9|Z|Muda la coraza una vez al año, y cada esquirla corta como un cuchillo.
+anguila_relampago|335|Anguila relámpago|w|t|f|n|p0.2s0.15m0.25|0|1-1|9|Z|Las noches de tormenta sube a la superficie.
+pez_farol|336|Pez farol abisal|w|h|f|n|m0.35|0|1-2|6|Z|Si ves una lucecita verde bajo el agua, no es un farol.
+tiburon_negro|337|Tiburón de arrecife negro|w|h|c|c|m0.3|0|1-2|11|XZ|Es tan viejo que le han crecido corales en el lomo.
+ballena_cristal|338|Ballena de cristal|w|c|p|d|m0.12|12|1-1|8|RBZ|Cuando salta, el sol se rompe en colores.
+medusa_azul|339|Medusa de luz azul|w|c|p|n|m0.5|0|3-6|1.2|VZ|Un banco entero parece un cielo al revés.
+cangrejo_volcanico|340|Cangrejo volcánico|n|t|d|d|v0.45|7|1-2|4|Z|Lleva un volcán pequeño a cuestas, y a veces entra en erupción.
+escarabajo_hierro|341|Escarabajo de hierro|g|g|d|c|v0.25l0.2d0.15|6|1-2|3.5|Z|Golpea las rocas con el cuerno y suena como una herrería.
+mariposa_espectral|342|Mariposa espectral|v|s|n|n|b0.5p0.4s0.4|0|2-5|4|Z|Solo se posa donde alguien ha dormido.
+avispa_cristal|343|Avispa de cristal|v|t|n|d|n0.3d0.4|0|3-6|9|VZ|Su panal parece una lámpara colgada de una rama.
+arana_seda|344|Araña de seda negra|g|h|i|n|s0.3b0.2|0|1-1|7|VZ|Teje velos entre sus propias patas.
+escorpion_dunas|345|Escorpión de dunas|g|h|c|n|d0.4|0|1-1|7|VZ|Tiene dos aguijones, por si falla el primero.
+raptor_ceniza|346|Raptor de ceniza|g|h|c|c|v0.4|11|2-3|17|RZ|Corre sobre lava recién enfriada sin quemarse.
+coloso_cornudo|347|Coloso cornudo|g|g|h|d|a0.12l0.12|18|1-1|9|RBZ|Las aves anidan en su lomo creyendo que es una colina.
+seis_patas|348|Bestia de seis patas|g|g|c|d|a0.15d0.15l0.12|12|1-2|20|RKZ|Nunca tiene menos de tres patas en el suelo.
+acechador|349|Acechador subterráneo|g|h|c|n|d0.2l0.2v0.1|0|1-1|9|Z|No tiene ojos, y no los echa de menos.
+devorador_raices|350|Devorador de raíces|g|g|h|d|s0.2b0.2|13|1-2|7|RBZ|Donde come nace un claro, y en el claro, un bosque nuevo.`;
 
 /** Fichas de los animales que ya estaban en el juego, con sus nombres del dossier. */
 const OLD = { lobo: ['001', 'Lobo gris', 'c', 'c', 'Aúlla para reunir a la manada a kilómetros.'], jaguar: ['009', 'Jaguar', 'c', 'c', 'Muerde el cráneo, no el cuello.', 'X'], oso: ['011', 'Oso pardo', 'o', 'd', 'Engorda en otoño y duerme en invierno.', 'XH'], jabali: ['020', 'Jabalí', 'o', 'c', 'Ara el suelo con el hocico.'], ciervo: ['021', 'Ciervo rojo', 'h', 'c', 'En otoño brama toda la noche.'], bufalo: ['027', 'Búfalo africano', 'h', 'd', 'La manada vuelve a por los suyos.'], caballo: ['028', 'Caballo salvaje', 'h', 'd', 'Duerme de pie y se turna para vigilar.'], cabra: ['030', 'Cabra montés', 'h', 'd', 'Cada pezuña se agarra como una pinza.', 'K'], camello: ['034', 'Dromedario', 'h', 'd', 'Cierra la nariz contra la arena.'], carpincho: ['044', 'Capibara', 'h', 'c', 'El roedor más grande y el más tranquilo.'], cocodrilo: ['092', 'Cocodrilo del Nilo', 'c', 'c', 'Lleva a sus crías dentro de la boca.', 'X'], tortuga: ['098', 'Tortuga mediterránea', 'h', 'd', 'Lleva la casa puesta y ninguna prisa.', 'H'], mamut: ['250', 'Mamut lanudo', 'h', 'd', 'Colmillos de cuatro metros para apartar la nieve.', 'BQ'], tapir: ['', 'Tapir', 'h', 'n', 'Siembra la selva con lo que come.'], gacela: ['', 'Gacela', 'h', 'd', 'Bota para demostrar que está en forma.'], yak: ['', 'Yak', 'h', 'd', 'Respira bien donde falta el aire.'], varano: ['', 'Varano de fuego', 'c', 'd', 'Duerme sobre la roca caliente.'] };
 
-export const FAM = [['mam', 'Mamíferos'], ['ave', 'Aves'], ['rep', 'Reptiles y anfibios'], ['pez', 'Peces y mar'], ['bic', 'Insectos y arácnidos'], ['pre', 'Prehistóricos'], ['mit', 'Criaturas míticas']];
-const famOf = (id) => (id < 50 ? 'mam' : id === 50 ? 'mam' : id < 91 ? 'ave' : id < 136 ? 'rep' : id < 186 ? 'pez' : id < 226 ? 'bic' : id < 261 ? 'pre' : 'mit');
+export const FAM = [['mam', 'Mamíferos'], ['ave', 'Aves'], ['rep', 'Reptiles y anfibios'], ['pez', 'Peces y mar'], ['bic', 'Insectos y arácnidos'], ['pre', 'Prehistóricos'], ['mit', 'Criaturas míticas'], ['ori', 'Originales de Empíreo']];
+const famOf = (id) => (id < 50 ? 'mam' : id === 50 ? 'mam' : id < 91 ? 'ave' : id < 136 ? 'rep' : id < 186 ? 'pez' : id < 226 ? 'bic' : id < 261 ? 'pre' : id < 291 ? 'mit' : id < 321 ? 'dra' : 'ori');
 export const ZONA = { l: 'laderas', b: 'bosque', s: 'selva', a: 'sabana', d: 'desierto', p: 'pantano', n: 'nieve', v: 'volcan', c: 'costa', m: 'mar' };
 export const EATS = { h: ['fiber', 'berry', 'herb'], c: ['meat', 'cooked', 'fish'], f: ['fish', 'fishc'], o: ['berry', 'meat', 'egg'], i: ['egg', 'berry'], n: ['berry', 'herb'], d: ['fiber', 'meat'], p: ['fish', 'herb'], x: [] };
 export const DIETA = { h: 'plantas', c: 'carne', f: 'peces', o: 'de todo', i: 'insectos', n: 'néctar', d: 'restos', p: 'plancton', x: 'nada' }, HORA = { d: 'de día', n: 'de noche', c: 'al alba y al anochecer' }, TRATO = { shy: 'Huye de la gente', guard: 'Se defiende', hunt: 'Caza', turf: 'Defiende su territorio', calm: 'Tranquilo' };

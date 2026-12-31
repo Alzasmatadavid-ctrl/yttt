@@ -177,10 +177,8 @@ def cola_filo(A, lo, w, b, R): o = w((.03, .03, -.44)); v, t, u = filo([o, o + V
 kwf = rapaz(.58, piel('#69747f', ('#29313a', 'bak*1.1+crown*.9+face*.3'), ('#c6ced4', 'breast*.8+chin*.8+bel*.5')), dict(c='#59636e', c2='#3f4852', s='#6f7a86', p='#97a3ae', tip='#dfe8ee'), 3.0, dict(l=.70, wd=.06, n=6, spread=.60, shape='horquilla', col='#5d6873', tip='#c6d0d8'), beak=dict(up=[(.44, .05, .15, .17), (.72, .06, .11, .13), (1.02, -.02, .07, .09), (1.26, -.20, .035, .05), (1.36, -.42, .004, .005)], low=[(.46, -.10, .11, .07), (.80, -.10, .07, .05), (1.06, -.16, .02, .015)], a='#5d6974', b='#20262d'), eyec='#e03a2a', wing='puntiaguda', chord=.44, legc='#4a545e', head=.24, claw=1.7, hz=2.7, look=dict(r=.45), crest=(cresta_filo,), extra=(cola_filo, filos))
 especie(F, 'ave_cuchilla', lambda n: ave(n, **kwf))
 # ---------- 328 · Búho de ojos ámbar ----------
-def aros(A, lo, H):
-    c, r = V(.190, .075, .50), .150; n = unit(V(.55, .02, 1.)); s = unit(np.cross(n, V(0, 1, 0))); w = np.cross(s, n); P = [H.w(c + (s * np.cos(q) + w * np.sin(q)) * r) for q in np.linspace(0, 2 * np.pi, 9 if lo else 19)]; v, t, u, g = loft(P, .016 * H.s, n=3 if lo else 5); A.put(v, t, 'head', '#c86a08', 5, 0, mir=True)
-kwb = buho(.56, piel('#5d4630', ('#3a2a1c', 'bak*1.0+crown*.8'), ('#8a6a42', 'face*.7+bel*.5')), dict(c='#5f4830', c2='#3c2c1e', s='#6b5236', p='#4f3b28', bars=('#c98a2e', 4)), eye=((.190, .075, .48), .128), eyec='#ff9a12', head=.38, lid=.05, look=dict(p='speck', a='#d8963a', sc=11., q=.66), tail=dict(l=.62, wd=.10, n=9, spread=.40, shape='redonda', col='#5a432c', tip='#d8963a', band=('#2a1d12', .5, .08)), crest=(aros, mechon([((.24, .42, .16), (.62, 1.18, -.10)), ((.30, .36, .10), (.86, .92, -.24)), ((.34, .28, .04), (.98, .58, -.40)), ((.10, .46, .16), (.22, 1.02, -.16))], .085, ('#4a3420', '#d8963a'))), span=2.6)
-def buho_ambar(n): A = ave(n, **kwb); b = .56; y = A.P['chest'][1]; A.parts.append(lambda A, lo: plumon(64, .15, .036, '#d8963a', lambda P, N: (N[:, 2] > .25) & (P[:, 1] > y - .30 * b), 9, (0, -1., .15))(A, lo)); return A
+kwb = buho(.56, piel('#5d4630', ('#3a2a1c', 'bak*1.0+crown*.8'), ('#8a6a42', 'face*.7+bel*.5')), dict(c='#5f4830', c2='#3c2c1e', s='#6b5236', p='#4f3b28', bars=('#c98a2e', 4)), eye=((.225, .055, .44), .165), bulto=1.18, eyec='#ff9a12', head=.38, lid=.05, cara=dict(c1='#c8862e', c2='#6b4824', borde='#1c120a', ceja='#e0a044', r=.40, cx=.225), look=dict(p='speck', a='#d8963a', sc=13., q=.68, ss=1.4), tail=dict(l=.62, wd=.10, n=9, spread=.40, shape='redonda', col='#5a432c', tip='#d8963a', band=('#2a1d12', .5, .08)), crest=(mechon([((.24, .42, .16), (.62, 1.18, -.10)), ((.30, .36, .10), (.86, .92, -.24)), ((.34, .28, .04), (.98, .58, -.40)), ((.10, .46, .16), (.22, 1.02, -.16))], .085, ('#4a3420', '#d8963a')),), span=2.6)
+def buho_ambar(n): A = ave(n, **kwb); b = .56; y = A.P['chest'][1]; A.parts.append(lambda A, lo: plumon(84, .13, .024, '#b87a2c', lambda P, N: (N[:, 2] > .25) & (P[:, 1] > y - .30 * b), 9, (0, -1., .15))(A, lo)); return A
 especie(F, 'buho_ambar', buho_ambar)
 # ---------- 329 · Cuervo de ceniza ----------
 def picos_ceniza(A, lo, w, b, R):
@@ -272,7 +270,7 @@ def colmillos_f(A, lo):
     H = A.H; L, M = [], []
     for z, l, x in ((.96, .34, .50), (.86, .52, .62), (.72, .30, .72), (.58, .40, .78), (.44, .22, .82)): y = H.mouth(z) - .03; k = H.wide(z) * x * 1.15; L.append(loft([H.w((k, y, z)), H.w((k * 1.08, y + l * .55, z + .05)), H.w((k * 1.02, y + l, z - .02))], np.array([.028, .018, .002]) * H.s, n=4)[:3]); y = H.mouth(z) + .03; M.append(loft([H.w((k * .95, y, z - .06)), H.w((k * .98, y - l * .42, z - .02)), H.w((k * .92, y - l * .74, z - .08))], np.array([.024, .016, .002]) * H.s, n=4)[:3])
     junta(A, L, 'jaw', ('#b8c4c0', '#eef6f2'), 6); junta(A, M, 'head', ('#b8c4c0', '#eef6f2'), 6)
-especie(F, 'pez_farol', lambda n: pez(n, 1.7, FAR, piel('#1d1a26', ('#0f0d16', 'top*.8'), ('#38304a', 'bot*.7')), (.10, 1.03, .10, .18, .13), hl=.30, eye=((.92, .42, .50), .085), look=dict(s='smooth', wet=1, r=.28, p='blotch', a='#0d0b13', sc=16., q=.55, op=.999), pec=PEC(.12, -.2, .16, '#3a3450', .030), pel=PEL(-.10, .10, '#3a3450'), fins=[lomo(-.06, -.40, [(-.06, .02), (-.10, .13), (-.18, .07), (-.24, .15), (-.32, .06), (-.38, .10), (-.42, .02)], ('#2a2438', '#6a5f8a'), na=16, x=4, mk=.75), lomo(-.14, -.42, [(-.14, .02), (-.20, .11), (-.28, .05), (-.36, .09), (-.43, .02)], ('#2a2438', '#6a5f8a'), True, na=13, x=4, mk=.75), caudal(-.47, .03, [(-.68, .13), (-.57, .05), (-.63, .0), (-.57, -.05), (-.68, -.13)], ('#2a2438', '#6a5f8a'), x=4, mk=.75)], eyec='#c8fff0', gum='#4a1828', parts=[senuelos, fotoforos, colmillos_f], rig=dict(hz=.9, amp=.26, gape=.9), k=.34, tris=1700, smile=-.05))
+especie(F, 'pez_farol', lambda n: pez(n, 1.7, FAR, piel('#1d1a26', ('#0f0d16', 'top*.8'), ('#38304a', 'bot*.7')), (.14, 1.03, -.10, .02, .10), hl=.30, eye=((.90, .66, .42), .080), look=dict(s='smooth', wet=1, r=.28, p='blotch', a='#0d0b13', sc=16., q=.55, op=.999), pec=PEC(.12, -.2, .16, '#3a3450', .030), pel=PEL(-.10, .10, '#3a3450'), fins=[lomo(-.06, -.40, [(-.06, .02), (-.10, .13), (-.18, .07), (-.24, .15), (-.32, .06), (-.38, .10), (-.42, .02)], ('#2a2438', '#6a5f8a'), na=16, x=4, mk=.75), lomo(-.14, -.42, [(-.14, .02), (-.20, .11), (-.28, .05), (-.36, .09), (-.43, .02)], ('#2a2438', '#6a5f8a'), True, na=13, x=4, mk=.75), caudal(-.47, .03, [(-.68, .13), (-.57, .05), (-.63, .0), (-.57, -.05), (-.68, -.13)], ('#2a2438', '#6a5f8a'), x=4, mk=.75)], eyec='#c8fff0', gum='#4a1828', parts=[senuelos, fotoforos, colmillos_f], rig=dict(hz=.9, amp=.26, gape=.9), k=.34, tris=1700, smile=-.05))
 # ---------- 337 · Tiburón de arrecife negro ----------
 def corales(n, l, r, cols, cond, seed=6):
     def f(A, lo, H=None):
@@ -302,13 +300,14 @@ def ballena_cristal(n):
 especie(F, 'ballena_cristal', ballena_cristal)
 # ---------- 339 · Medusa de luz azul ----------
 def medusa_azul(n):
-    L = 1.15; A = medusa(n, L, '#1f55c8', '#a8dcff', n=14, tl=1.9, arms=6, al=1.25, dome=.80, glow='#2f86ff', frill='#cfe8ff', lob=14, dots='#1c78d8', tr=.008)
+    L = 1.15; A = medusa(n, L, '#123f9e', '#6fb4f4', n=14, tl=1.9, arms=6, al=1.25, dome=.80, glow='#2f86ff', frill='#cfe8ff', lob=14, dots='#1c78d8', tr=.008, op=.62)
     def nucleo(A, lo):
+        G = [[V(np.sin(h) * np.cos(q) * .74, np.cos(h) * .80 * .80 - .02, np.sin(h) * np.sin(q) * .74) * L * .5 for q in np.linspace(0, 2 * np.pi, 11 if lo else 25)] for h in np.linspace(0, 1.72, 5 if lo else 10)]; v, t, u, k = sheet(G); nn = norms(v, t); t = t if (nn * v).sum() > 0 else t[:, ::-1]; A.put(v, t, 'bell', ('#0a2a86', '#1f7cf0', np.clip(u ** 2 * 1.1 + .22 * (np.cos(k * 2 * np.pi * 14) > .55) * u, 0, 1)), 5, 0, two=True)
         v, t = ball((0, .15 * L, 0), np.array([.19, .15, .19]) * L, 9 if lo else 16, 6 if lo else 9); A.put(v, t, 'bell', '#1a6ae0', 5, 0); K = []
         for i in range(10 if lo else 28): q = 2 * np.pi * i / (10 if lo else 28); K.append((*ball((np.cos(q) * .497 * L, -.050 * L, np.sin(q) * .497 * L), .015 * L, 5, 4), None))
         for i in range(0 if lo else 14): q = 2 * np.pi * i / 14; P = [V(np.cos(q) * np.sin(h) * .505, np.cos(h) * .80 * .505, np.sin(q) * np.sin(h) * .505) * L for h in np.linspace(.28, 1.62, 6)]; v, t, u, g = loft(P, .0055 * L, n=3); A.put(v, t, 'bell', '#1c78d8', 5, 0)
         junta(A, [(v, t, np.zeros(len(v), np.float32)) for v, t, _ in K], 'bell', ('#1c78d8', '#1c78d8'), 5, mir=False)
-    A.parts.append(nucleo); return A
+    A.parts.insert(0, nucleo); A.look.update(r=.62, wet=0); return A
 especie(F, 'medusa_azul', medusa_azul)
 # ---------- 340 · Cangrejo volcánico ----------
 def volcan(A, lo):

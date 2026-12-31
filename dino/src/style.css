@@ -51,6 +51,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 /* Pantallas */
 #screen { position: absolute; inset: 0; display: none; } #screen.on { display: block; } #screen > div { position: absolute; inset: 0; }
 #fade { position: absolute; inset: 0; background: #07090c; opacity: 1; pointer-events: none; transition: opacity .7s; } #fade.off { opacity: 0; }
+.dazzle { position: fixed; inset: 0; background: #fffdf4; opacity: 0; pointer-events: none; display: none; z-index: 5; }
 #turn { position: absolute; inset: 0; background: var(--deep); display: none; place-content: center; justify-items: center; text-align: center; z-index: 9; } #turn svg { width: 74px; height: 74px; color: var(--gold); animation: turn 2.4s ease-in-out infinite; } #turn p { font: 400 28px var(--title); margin: 18px 0 4px; } #turn small { color: var(--dim); font-size: 15px; } @keyframes turn { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
 @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
 .home { background: linear-gradient(90deg, rgba(7,9,12,.82), rgba(7,9,12,.42) 42%, transparent 66%); padding: calc(26px + var(--t)) 24px calc(20px + var(--d)) calc(40px + var(--l)); display: flex; flex-direction: column; justify-content: center; } .home h1 { font: 400 clamp(42px, 9.4vh + 12px, 78px)/1 var(--title); letter-spacing: .1em; margin: 0 0 2px; } .home h1 + p { margin: 0 0 clamp(12px, 4vh, 30px); color: var(--dim); font-size: 16px; letter-spacing: .02em; max-width: 340px; }

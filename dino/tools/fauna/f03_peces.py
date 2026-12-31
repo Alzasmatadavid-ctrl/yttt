@@ -176,7 +176,7 @@ CAL = [(-1.25, 0, .01, .01, .01), (-1.15, 0, .06, .06, .06), (-.9, 0, .13, .13, 
 especie(G, 'calamar_gigante', lambda n: cefalo(n, 1.9, piel('#a8452f', ('#7a2a1c', 'back*.5'), ('#d8a48c', 'belly*.6')), crawl=False, mantle=CAL, al=1.1, ar=.055, eye=.11, tent=(2.4, .04), fin=(.0, -.95, (-.75, -1.22), [(.10, -.72), (.42, -.90), (.30, -1.10), (.04, -1.28)]), c=('#a8452f', '#d8a48c'), look=dict(p='speck', a='#6a2014', sc=12., q=.55), nb=5))
 SEP = [(-.95, 0, .05, .03, .03), (-.85, 0, .20, .07, .06), (-.55, 0, .29, .12, .10), (-.25, 0, .27, .13, .11), (-.12, 0, .17, .12, .10), (.02, 0, .18, .12, .10), (.12, 0, .12, .08, .07)]
 especie(G, 'sepia', lambda n: cefalo(n, .32, piel('#8a7252', ('#5a4630', 'back*.6'), ('#e0d4bc', 'belly*.9')), crawl=False, mantle=SEP, al=.52, ar=.07, eye=.12, tent=(.9, .03), fin=(.0, -.5, (-.16, -.9), [(.27, -.12), (.38, -.35), (.38, -.65), (.24, -.92), (.05, -1.0)]), c=('#8a7252', '#d8c8a8'), look=dict(p='stripe', a='#3f3020', sc=6., q=.48), nb=4))
-def medusa(name, L, c, c2, n=8, tl=.9, arms=4, al=.7, op=.62, look=None, dome=.55, glow=None, tr=.006, frill='#e8d8e0', lob=8, dots=None):
+def medusa(name, L, c, c2, n=8, tl=.9, arms=4, al=.7, op=1., look=None, dome=.55, glow=None, tr=.006, frill='#e8d8e0', lob=8, dots=None):
     A = Animal(name, L); A.bone('root', None, (0, 0, 0)); A.bone('bell', 'root', (0, 0, 0)); tents = []; T = []
     for i in range(n + arms):
         inn = i >= n; r = np.pi * 2 * (i - n if inn else i) / (arms if inn else n) + (.4 if inn else 0); rr = (.16 if inn else .47) * L; ln = (al if inn else tl * (.75 + .25 * ((i * .618) % 1))) * L; P = [V(np.sin(r) * rr * (1 - .25 * q * inn), -.02 * L - ln * q, np.cos(r) * rr * (1 - .25 * q * inn)) for q in np.linspace(0, 1, 9)]; b = []
@@ -190,7 +190,7 @@ def medusa(name, L, c, c2, n=8, tl=.9, arms=4, al=.7, op=.62, look=None, dome=.5
                 th = np.pi * .5 * 1.12 * i / (a_ - 1); row = []
                 for j in range(b_ + 1): ph = 2 * np.pi * j / b_; sc = 1 + .035 * np.cos(ph * lob) * sm(.7, 1, np.array(i / (a_ - 1))); row.append(V(np.sin(th) * np.cos(ph) * sc, np.cos(th) * dome * 1.0, np.sin(th) * np.sin(ph) * sc) * L * .5 * rad)
                 G_.append(row)
-            v, t, u, k = sheet(G_); nn = norms(v, t); t = t if ((nn * v).sum() > 0) == (s > 0) else t[:, ::-1]; ra = .5 + .5 * np.cos(k * 2 * np.pi * lob * 2); A.put(v, t, 'bell', (c, c2, np.clip(u * .7 + ra * .25 * u, 0, 1)), 4, np.clip(.25 + .55 * u ** 3 + (1 - u) * .15, 0, 1))
+            v, t, u, k = sheet(G_); nn = norms(v, t); t = t if ((nn * v).sum() > 0) == (s > 0) else t[:, ::-1]; ra = .5 + .5 * np.cos(k * 2 * np.pi * lob * 2); A.put(v, t, 'bell', (c, c2, np.clip(u * .7 + ra * .25 * u, 0, 1)), 4, np.clip(.25 + .55 * u ** 3 + (1 - u) * .15, 0, 1) * op)
         if dots:
             for i in range(4): r = np.pi * .5 * i + .4; q = V(np.cos(r), 0, np.sin(r)) * L * .15 + V(0, .16 * L, 0); v, t = ball(q, np.array([.07, .03, .07]) * L, 8, 5); A.put(v, t, 'bell', dots, 5 if glow else 0, 0)
         for P, b, inn in T:

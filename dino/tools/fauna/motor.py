@@ -189,7 +189,7 @@ class Animal:
             g = unit(V(dir[0] * k, dir[1], dir[2])) @ H.R; h = s.surf(O, d, L * 1.6 + q) if L > 1e-4 else None; n = d; saca = True
             if h: n = unit(d * .4 + h[1]); C = O + d * float(np.clip(L, h[0] - .40 * q, h[0] + .30 * q)); saca = L < h[0] + .12 * q; g = unit(g * .45 + n * .75) if not hd.get('mira') else g
             else: C = W
-            v, t = ball(C, q, *((6, 4) if lo else (10, 7))); s.put(v, t, b, cl, 2, np.clip((v - C) @ g / q, 0, 1), mir=True)
+            v, t = ball(C, q, *((6, 4) if lo else hd.get('ojon', (10, 7)))); s.put(v, t, b, cl, 2, np.clip((v - C) @ g / q, 0, 1), mir=True)
             if hd.get('lids', s.rig['plan'] in ('quad', 'bird', 'biped', 'human')) and h and saca and not lo: # párpados
                 up = V(0, 1, 0) @ H.R; ax = unit(n * .5 + g * .5); u = unit(up - ax * float(up @ ax)); w = unit(np.cross(u, ax)); w = w if w @ (V(0, 0, 1) @ H.R) > 0 else -w; oh, ou, od = hd.get('raja', (1.15, .66, .78)); G = []; sk = s.piel_en(C)
                 for tt in (0, .45, 1.):
