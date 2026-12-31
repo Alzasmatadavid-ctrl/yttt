@@ -57,7 +57,7 @@ def ball(c, r, n=9, m=6, ax=None):
         for j in range(n): a, b = np.pi * i / m, 2 * np.pi * j / n; v.append((np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)))
     for i in range(m):
         for j in range(n): a, b, c2, d = i * n + j, i * n + (j + 1) % n, (i + 1) * n + j, (i + 1) * n + (j + 1) % n; t += [(a, b, c2), (b, d, c2)] if 0 < i < m - 1 else [(a, d, c2)] if i == 0 else [(a, b, c2)]
-    v = np.array(v, np.float32) * r; v = v if ax is None else v @ np.array(ax, np.float32); return v + V(*c), np.array(t, np.int32)[:, ::-1]
+    v = np.array(v, np.float32) * r; v = v if ax is None else v @ np.array(ax, np.float32); return v + V(*c), np.array(t, np.int32)
 def sheet(G):
     """Lámina desde una rejilla de puntos (a, b, 3)."""
     G = np.array(G, np.float32); a, b = G.shape[:2]; t = []
@@ -174,9 +174,52 @@ class Animal:
         for k in ((1, -1) if mir else (1,)):
             V2, N2, W2, T2 = (v, n, w, t) if k > 0 else (v * V(-1, 1, 1), n * V(-1, 1, 1), w[:, s.MX], t[:, ::-1])
             for d in ((1, -1) if two else (1,)): b = s.cnt; s.acc.append((V2, N2 * d, W2, c, np.full(len(v), x), m, (T2 if d > 0 else T2[:, ::-1]) + b)); s.cnt += len(v)
+    def surf(s, O, d, far=1e9):
+        """Punto de la malla ya reducida donde sale un rayo que parte de dentro: (distancia, normal)."""
+        if getattr(s, 'mesh', None) is None: return None
+        v, t = s.mesh; O = np.array(O, np.float64) + (1e-5, 0, 0); a = v[t[:, 0]].astype(np.float64); e1, e2 = v[t[:, 1]] - a, v[t[:, 2]] - a; p = np.cross(d, e2); det = (e1 * p).sum(1); ok = np.abs(det) > 1e-14; f = 1 / np.where(ok, det, 1); T = O - a; u = (T * p).sum(1) * f; q = np.cross(T, e1); w = (q @ np.asarray(d, np.float64)) * f; r = (e2 * q).sum(1) * f; ok &= (u >= -1e-6) & (w >= -1e-6) & (u + w <= 1 + 1e-6) & (r > 1e-6) & (r < far)
+        if not ok.any(): return None
+        i = np.where(ok)[0][np.argmax(r[ok])]; n = np.cross(e1[i], e2[i]); n /= np.linalg.norm(n) + 1e-12; return float(r[i]), (n if n @ d > 0 else -n).astype(np.float32)
     def eye(s, H, lo=False, dir=(1, .12, .4), r=None, col=None, at=None, bone=None, bulge=1.25):
-        hd = H.hd; e = hd['eye']; p = V(*(at or e[0])); q = (r or e[1]) * H.s * bulge; v, t = ball(H.w(p * V(1.04, 1.02, 1)), q, *((6, 4) if lo else (10, 7))); d = unit(V(*dir)) @ H.R; m = np.clip((v - v.mean(0)) @ d / q, 0, 1); off = s.P[H.bone if H.bone in s.P else H.bone + '_l'][0] != 0; b = bone or (H.bone if H.bone in s.BI else H.bone + '_l'); s.put(v, t, b, col or hd.get('eyec', '#2a1608'), 2, m, mir=p[0] != 0 and not off)
-        if off: v, t = ball(H.w(p * V(-1.04, 1.02, 1)), q, *((6, 4) if lo else (9, 6))); d = unit(V(-dir[0], dir[1], dir[2])) @ H.R; s.put(v, t, b, col or hd.get('eyec', '#2a1608'), 2, np.clip((v - v.mean(0)) @ d / q, 0, 1), mir=True)
+        """Ojo apoyado en la superficie real de la cabeza, con párpados del color de la piel que lo rodea."""
+        hd = H.hd; e = hd['eye']; p = V(*(at or e[0])) * V(1.04, 1.02, 1); q = (r or e[1]) * H.s * bulge; off = s.P[H.bone if H.bone in s.P else H.bone + '_l'][0] != 0; b = bone or (H.bone if H.bone in s.BI else H.bone + '_l'); cl = col or hd.get('eyec', '#2a1608')
+        for k in ((1, -1) if off else (1,)):
+            pk = p * V(k, 1, 1); O = H.w((0, float(np.interp(p[2], H.sk[:, 0], H.sk[:, 1])), p[2])); W = H.w(pk); L = float(np.linalg.norm(W - O)); d = (W - O) / (L + 1e-9)
+            if hd.get('ojodir'): d = unit(V(hd['ojodir'][0] * k, *hd['ojodir'][1:])) @ H.R; O = W - d * .32 * H.s; L = .32 * H.s
+            g = unit(V(dir[0] * k, dir[1], dir[2])) @ H.R; h = s.surf(O, d, L * 1.6 + q) if L > 1e-4 else None; n = d; saca = True
+            if h: n = unit(d * .4 + h[1]); C = O + d * float(np.clip(L, h[0] - .40 * q, h[0] + .30 * q)); saca = L < h[0] + .12 * q; g = unit(g * .45 + n * .75) if not hd.get('mira') else g
+            else: C = W
+            v, t = ball(C, q, *((6, 4) if lo else (10, 7))); s.put(v, t, b, cl, 2, np.clip((v - C) @ g / q, 0, 1), mir=True)
+            if hd.get('lids', s.rig['plan'] in ('quad', 'bird', 'biped', 'human')) and h and saca and not lo: # párpados
+                up = V(0, 1, 0) @ H.R; ax = unit(n * .5 + g * .5); u = unit(up - ax * float(up @ ax)); w = unit(np.cross(u, ax)); w = w if w @ (V(0, 0, 1) @ H.R) > 0 else -w; oh, ou, od = hd.get('raja', (1.15, .66, .78)); G = []; sk = s.piel_en(C)
+                for tt in (0, .45, 1.):
+                    row = []
+                    for i in range(13): ph = 2 * np.pi * i / 12; c_, s_ = np.cos(ph), np.sin(ph); th0 = 1 / np.sqrt((c_ / oh) ** 2 + (s_ / (ou if s_ > 0 else od)) ** 2); th = th0 + (1.85 - th0) * tt; row.append(C + (ax * np.cos(th) + (w * c_ + u * s_) * np.sin(th)) * q * (1.10 if tt < 1 else 1.02))
+                    G.append(row)
+                v, t, uu, _ = sheet(G); nn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); t = t if (nn * (v[t[:, 0]] - C)).sum() > 0 else t[:, ::-1]; rr = np.repeat(np.array([0, .45, 1.]), 13); c = rgb(hd.get('rimel', '#17110d')) * (1 - sm(.0, .45, rr))[:, None] + sk * sm(.0, .45, rr)[:, None]; s.put(v, t, b, c, 0 if s.look['s'] not in ('fur', 'short', 'horse') else 1, 0, mir=True, ao=False)
+    def piel_en(s, C):
+        v, c = s.acc[0][0], s.acc[0][3]; d = ((v - C) ** 2).sum(1); i = np.argsort(d)[:5]; return c[i].mean(0) * .9
+    def hocico(s, H, lo):
+        """Nariz húmeda y línea de la boca de los mamíferos, también apoyadas en la superficie."""
+        hd = H.hd; nz = hd.get('nose')
+        if hd.get('narinas'): # orificios nasales: (x, y, z, radio[, color])
+            x, y, z, r = hd['narinas'][:4]; b = H.bone if H.bone in s.BI else H.bone + '_l'; dn = unit(V(*hd.get('narindir', (.55, .1, 1)))) @ H.R; O = H.w((x * .3, y, z - .35)); h = s.surf(O, dn, H.s)
+            if h: n = h[1]; u = unit(np.cross(V(0, 1, 0) @ H.R, n)); w = np.cross(n, u); v, t = ball((0, 0, 0), np.array([1.25, .8, .5]) * r * H.s, 5 if lo else 8, 3 if lo else 5); s.put(v @ np.stack([u, w, n]).astype(np.float32) + (O + dn * h[0] - n * r * .22 * H.s), t, b, hd.get('narinac', '#0f0b0a'), 1, 0, mir=True, ao=False)
+        if s.look['s'] not in ('fur', 'short', 'horse') or hd.get('mouth') or not nz: return
+        b = H.bone if H.bone in s.BI else H.bone + '_l'; f = V(0, 0, 1) @ H.R; y, r = (nz[0][1] if abs(nz[0][1]) < .4 else hd.get('lip', -.1) * .5), nz[1]; O = H.w((0, y, .5)); h = s.surf(O, f, H.s * 1.2)
+        if not h: return
+        if hd.get('narinas') or nz[1] < .03 or abs(nz[0][1]) > .4: P = None
+        else: P = O + f * (h[0] - r * .28 * H.s); v, t = (None, None) if P is None else ball((0, 0, 0), np.array(hd.get('narizr', (1.12, .74, .60))) * r * H.s * .92, 7 if lo else 11, 4 if lo else 7); 
+        if P is not None: v = v @ H.R + P; s.put(v, t, b, hd.get('nosec', '#15110f'), 7, 0)
+        if lo or hd.get('sinboca'): return
+        lip = lambda z: float(np.interp(z, [.1, 1], [-.1, hd.get('lip', -.12)])); q = []; g0 = s.surf(H.w((0, lip(1.) * .9, .5)), f, H.s * 1.2)
+        if not g0: return
+        z1 = .5 + g0[0] / H.s; q.append(H.w((0, lip(1.) * .9, z1 - .004)))
+        for z in np.linspace(z1 - .07, z1 - .52, 6):
+            yc = float(np.interp(z, H.sk[:, 0], H.sk[:, 1])); O = H.w((0, yc * .5 + lip(z) * .5, z)); W = H.w((H.wide(z), lip(z), z)); d = unit(W - O); h = s.surf(O, d, H.s * .8)
+            if h: q.append(O + d * (h[0] - .002 * H.s))
+        rr = .0105 * H.s; v, t, u, _ = tube([tuple(p) + (rr * (1.25 if i < 3 else .8 if i < 6 else .3),) for i, p in enumerate(q)], 4, 9); s.put(v, t, b, '#1a1210', 1, 0, mir=True, ao=False); 
+        if P is not None: v, t, u, _ = loft([P - f * 0, (P + q[0]) / 2 + f * .004 * H.s, q[0]], [rr, rr, rr], n=4); s.put(v, t, b, '#1a1210', 1, 0, ao=False)
     def horn(s, ctrl, bone, a='#8a7050', b='#d8c8a0', n=7, m=7, mir=True, x=1, sq=2., m_=0.): v, t, u, g = tube(ctrl, n, m, sq); s.put(v, t, bone, (a, b, u ** 1.4), x, m_, mir); return u
     def teeth(s, H, z0, z1, n, ln, up=True, col='#e6dcc0', r=.018, inset=.86, lean=0., jag=.35):
         """Hilera de dientes a lo largo de la boca."""
@@ -209,7 +252,9 @@ def build(A, out, quick=False):
         if lods:
             v, t = lods[li]; N = norms(v, t); m = v[:, 0] == 0; N[m, 0] = 0; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); w = A.weights(v); w[m] = (w[m] + w[m][:, A.MX]) / 2; c, a, x = A.shade(v, N, f); nv = len(v); o = ~m; mp = np.where(m, np.arange(nv), 0); mp[o] = nv + np.arange(o.sum()); X = V(-1, 1, 1)
             A.acc.append((np.r_[v, (v * X)[o]], np.r_[N, (N * X)[o]], np.r_[w, w[:, A.MX][o]], np.r_[c, c[o]], np.r_[x, x[o]], np.r_[a, a[o]], np.r_[t, mp[t][:, ::-1]])); A.cnt = len(A.acc[0][0])
+        A.mesh = lods[li] if lods else None
         for fn in A.parts: fn(A, low)
+        for H_ in A.heads: A.hocico(H_, low)
         VV, NN, WW, CC, XX, MM, TT = (np.concatenate([a[i] for a in A.acc]) for i in range(7)); MM = MM.astype(np.float32)
         if key == 'hi': LO, HI = VV.min(0) - 1e-3 * k, VV.max(0) + 1e-3 * k
         i4 = np.argsort(-WW, 1)[:, :4]; x4 = np.take_along_axis(WW, i4, 1); x4 /= np.maximum(x4.sum(1, keepdims=True), 1e-9); q = np.round(x4 * 255).astype(int); q[:, 0] += 255 - q.sum(1); CM = np.c_[np.clip(CC, 0, 1) ** (1 / 2.2), np.clip(MM, 0, 1)]; assert len(VV) < 65535, 'demasiados vértices'
