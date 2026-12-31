@@ -102,10 +102,10 @@ export function createHumanAnim(h) {
     }
 
     /* Brazos: posición de la mano respecto a los hombros. */
-    const Lz = A.arm, armed = s.armed || null, grip = near('grip', armed || ride > 0.5 || aim > 0.3 ? 1 : 0.22, 9);
+    const Lz = A.arm, armed = s.armed || null, grip = near('grip', armed || ride > 0.5 || aim > 0.3 ? 1 : 0.36, 9);
     for (let i = 0; i < 2; i++) {
       const a = arms[i], k = a.k, T = handT[i], D = bladeT[i], swg = -Math.sin(c) * k * move, right = k < 0; let g = grip;
-      T.set(0.13 + 0.05 * idle, -0.95 + br * 0.006, 0.08 + swg * 0.36); D.set(0, 0.15, 1);
+      T.set((h.wide || 0.07) + 0.02 * idle, -0.952 + br * 0.006, 0.07 + swg * 0.36); D.set(0, 0.15, 1);
       if (run > 0.01) T.lerp(t1.set(lerp(0.1, -0.16, clamp(swg, 0, 1)), -0.5 + swg * 0.24, 0.3 + swg * 0.44), run * move);
       if (cr > 0.01) T.lerp(t1.set(0.12, -0.72, 0.42 + swg * 0.2), cr * 0.8);
       if (right && armed && armed !== 'bow') { D.set(armed === 'spear' ? 0.05 : 0.12, armed === 'spear' ? 0.92 : 0.45, armed === 'spear' ? 0.3 : 0.85); T.lerp(t1.set(0.2, -0.78, 0.26 + swg * 0.15), 0.75); if (s.guard) { T.set(0.18, -0.35, 0.52); D.set(-0.1, 0.8, 0.55); } }

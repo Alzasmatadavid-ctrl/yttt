@@ -1,6 +1,7 @@
 import { MINE, libre } from './modo.js';
 import * as THREE from 'three';
 import { cleanLook, createHuman, defaultLook } from './human.js';
+import { MOODS } from './rostro.js';
 import { createHumanAnim } from './humanAnim.js';
 import { makeGear } from './gear.js';
 import { FLY, GIFTS, WILD, createDrake, hasDragon, loadDragons } from './drake.js';
@@ -16,6 +17,7 @@ import { createSocial } from './social.js';
    animales que tiene más cerca, y comprueba por su cuenta lo que le llega de los demás antes de creérselo. */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V(), q1 = new THREE.Quaternion(), now = () => performance.now();
 const r1 = (v) => Math.round((v || 0) * 10) / 10, r2 = (v) => Math.round((v || 0) * 100) / 100, num = (v, a, b, d = 0) => (Number.isFinite(v) ? clamp(v, a, b) : d), txt = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').slice(0, n) : '');
+const FACES = Object.keys(MOODS); /* gesto de la cara: viaja como número */
 const ARMS = ['none', ...Object.keys(TOOLS).filter((k) => k !== 'none')], KIN = Object.keys(BEASTS), POSE = ['calm', 'alert', 'threat', 'sit', 'sleep'], MOVES = ['roar', 'nod', 'bite', 'claw', 'tail', 'shake'], HANDS = ['slash', 'back', 'heavy', 'thrust', 'chop', 'gather', 'offer', 'point', 'whistle', 'hit', 'drink', 'eat'], CRY = ['call', 'ram', 'bite', 'claw', 'rear', 'don'];
 export const WORLDS = { valle: { n: 'Valle de todos', pvp: false, d: 'Cooperativo. Nadie puede hacer daño a otra persona.' }, frontera: { n: 'La Frontera', pvp: true, d: 'Hay combate entre personas, menos en las aldeas y entre aliados.' } };
 export const worldInfo = (code, name) => WORLDS[code] || { n: txt(name, 18) || `Mundo ${code}`, pvp: code[0] === 'P', own: true, d: { P: 'Privado, con combate entre personas.', K: 'Creativo y privado: sin límites y sin daño entre personas.' }[code[0]] || 'Privado y cooperativo.' };
@@ -41,7 +43,7 @@ export function createNet(ctx) {
 
   /* ---------- Quién es quién ---------- */
   function person(p) { const R = { remote: true, role: 'person', peer: p.peer, by: p.by, guest: p.guest, tgt: 'p', name: 'Alguien', pos: V(0, -500, 0), vel: V(), yaw: 0, hp: 1, alive: true, ground: true, r: 0.4, h: 1.8, size: 1, see: false, buf: [], d: new Map(), f: new Map(), gap: 120, off: null, ev: -1, st: [], act: 0, spec: {}, clan: '', duel: false, lvl: 1, heat: 0, t: now(), d2: 1e9, H: null, A: null, wep: '', say: '', sayT: 0, in: 0 }; N.people.set(p.peer, R); return R; }
-  function wake(R) { R.H = createHuman(R.look || defaultLook(1), (ctx.q.people || 3) < 7); R.A = createHumanAnim(R.H); R.wep = ''; ctx.scene.add(R.H.root); }
+  function wake(R) { R.H = createHuman(R.look || defaultLook(1), { q: ctx.q.hero ?? 1, cloth: true }); R.A = createHumanAnim(R.H); R.wep = ''; ctx.scene.add(R.H.root); }
   function rest(R) { if (!R.H) return; R.H.root.removeFromParent(); R.H.dispose(); R.H = R.A = null; }
   function part(R, bye) { rest(R); R.el?.remove(); for (const D of [...ctx.minds.list]) if (D.net === R) { if (D.role === 'guest') ctx.minds.drop(D); else take(D); } for (const b of [...ctx.beasts.list]) if (b.net === R) { if (b.tame || !b.alive) ctx.beasts.drop(b); else adopt(b); } if (R.home) ctx.builds.guest('p:' + R.peer, []); N.people.delete(R.peer); if (bye && R.hi) ctx.toast(`${R.name} se ha ido`); }
   function profile(R, w) {
@@ -125,7 +127,7 @@ export function createNet(ctx) {
   /* ---------- Lo que envío ---------- */
   function mode(h) { return !ctx.alive || h.lie ? 4 : h.ride ? 5 : h.sit ? 3 : h.swimming ? 2 : h.ground ? 0 : 1; }
   function pack() {
-    const h = ctx.hero, D = h.ride, t = now(), P = [...N.people.values()].filter((R) => R.buf.length), close = (p, r) => P.some((R) => R.pos.distanceTo(p) < r), q = { T: Math.round(t), p: [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), mode(h), r1(h.speed), r1(h.vel.y), (h.crouch ? 1 : 0) | (!ctx.alive ? 2 : 0) | (h.guard ? 4 : 0) | (h.roll > 0 ? 8 : 0) | (h.wantAim ? 16 : 0), Math.max(0, ARMS.indexOf(h.weapon)), r2(h.aim), r2(clamp(-h.cam.pitch, -0.9, 0.9)), r2(h.draw), r2(S().hp / ctx.life.maxHp()), r2(h.turn), 0] };
+    const h = ctx.hero, D = h.ride, t = now(), P = [...N.people.values()].filter((R) => R.buf.length), close = (p, r) => P.some((R) => R.pos.distanceTo(p) < r), q = { T: Math.round(t), p: [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), mode(h), r1(h.speed), r1(h.vel.y), (h.crouch ? 1 : 0) | (!ctx.alive ? 2 : 0) | (h.guard ? 4 : 0) | (h.roll > 0 ? 8 : 0) | (h.wantAim ? 16 : 0), Math.max(0, ARMS.indexOf(h.weapon)), r2(h.aim), r2(clamp(-h.cam.pitch, -0.9, 0.9)), r2(h.draw), r2(S().hp / ctx.life.maxHp()), r2(h.turn), Math.max(0, FACES.indexOf(h.H.face.mood))] };
     if (env.inside) q.i = ctx.caves?.now?.id || ctx.caves?.now?.p?.id || 1; if (act[0]) q.a = act; if (D) q.r = D.F ? keyOf(D) : D.id;
     const d = []; for (const o of ctx.minds.list) { if (o.net || !o.alive || (o !== D && !close(o.pos, 1100))) continue; const a = o.anim2 || {}, fly = o.mode === 'fly', g = o.act; d.push([keyOf(o), r1(o.pos.x), r1(o.pos.y), r1(o.pos.z), r2(o.yaw), r2(o.pitch), r2(o.bank), r1(fly ? o.v : o.speed), r2(o.turn), fly ? 1 : 0, Math.max(0, POSE.indexOf(o.asleep ? 'sleep' : o.posture)), r1(a.thrust ?? 0.5), r1(a.flare), r1(a.dive), o.jet > 0 ? 1 : 0, r2(o.hp / o.max), o.launch ? 1 : 0, g && MOVES.includes(g[1]) ? [g[0], MOVES.indexOf(g[1]), r1(g[2])] : 0, o.role === 'wild' && busy(o) ? 1 : 0]); } if (d.length) q.d = d.slice(0, 8);
     const f = []; for (const b of ctx.beasts.list) if (!b.net && (b.rider || (!b.K.small && (b.tame || b.h > 0.24) && close(b.pos, b.sky ? 210 : 170)))) { let k = 1e9; for (const R of P) k = Math.min(k, R.pos.distanceTo(b.pos)); f.push([b.rider ? -1 : k, b]); } f.sort((a, b) => a[0] - b[0]);
@@ -187,6 +189,7 @@ export function createNet(ctx) {
   function walk(R, dt) {
     if (!R.buf.length || R.off === null) return; const s = sample(R.buf, t0(R), [0, 1, 2, 5, 6, 9, 10, 11, 13], [3], R.st), m = s[4] | 0, f = s[7] | 0; R.vel.set((s[0] - R.pos.x) / Math.max(dt, 1e-3), 0, (s[2] - R.pos.z) / Math.max(dt, 1e-3)); R.pos.set(s[0], s[1], s[2]); R.yaw = s[3]; R.hp = num(s[12], 0, 1, 1); R.alive = !(f & 2); R.ground = m === 0; R.mode = m; if (R.sayT > 0) R.sayT -= dt; if (!R.H || !R.see) return;
     const r = R.H.root, D = m === 5 && R.ridek ? ctx.minds.list.find((q) => q.net === R && (q.key || q.id) === R.ridek) || ctx.beasts.list.find((q) => q.net === R && q.id === R.ridek) : null, w = ARMS[s[8] | 0] || 'none'; if (w !== R.wep) { R.wep = w; R.A.equip('r', null); R.A.equip('l', null); const n = w === 'darts' ? 'bow' : w, g = n === 'none' ? null : makeGear(n); if (g) R.A.equip(n === 'bow' ? 'l' : 'r', g); }
+    if (R.d2 < 15 && R.H.ready) { const F = R.H.face; F.mood = FACES[R.buf[R.buf.length - 1][1][14]] || 'normal'; F.k = 1; if (R.sayT > 0.6 && R.sayT > (R.say?.length || 0) * 0.02) F.talk = 0.2; F.update(dt); } R.H.detail(R.d2 < 22);
     const a = R.act2; if (!a && R.act === undefined && R.buf.length) R.act = 0; if (a && Number.isFinite(a[0]) && a[0] !== R.act) { if (R.act !== undefined && HANDS[a[1]]) R.A.play(HANDS[a[1]], num(a[2], 0.2, 3, 0.7)); R.act = a[0]; } if (R.d2 > 55 && (R.skip = !R.skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0; const p = R.pos;
     if (D) { D.seat(t1, q1); r.quaternion.copy(q1); r.position.copy(t1).addScaledVector(t2.set(0, 1, 0).applyQuaternion(q1), -0.06 + (D.tackUp || 0)); p.copy(r.position); R.yaw = D.yaw; const fly = D.mode === 'fly'; let hands = null; if (D.rein) { D.rein(hp); hands = hp; } R.A.update(dt, { mode: 'ride', vy: 0, pitch: D.pitch, bank: D.bank, gallop: fly ? clamp((D.v - 18) / 36, 0, 1) : clamp(D.speed / 12, 0, 0.5), width: D.girth ?? 0.4 * Math.min(1.2, D.size), armed: null, look: null, x: p.x, y: p.y, z: p.z, yaw: R.yaw, hands }); return; }
     ground.y = p.y; if (m === 0) p.y = lerp(p.y, surfaceY(p.x, p.z, p.y + 0.6), 0.75); r.position.copy(p); r.rotation.set(0, R.yaw, 0); if (f & 8) { R.roll = (R.roll || 0) + dt / 0.5; r.quaternion.multiply(q1.setFromAxisAngle(t1.set(1, 0, 0), Math.min(1, R.roll) * Math.PI * 2)); r.position.y += 0.55; r.position.add(t2.set(0, -0.55, 0).applyQuaternion(r.quaternion)); } else R.roll = 0;

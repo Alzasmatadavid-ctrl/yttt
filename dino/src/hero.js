@@ -13,11 +13,11 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V(
 export const VIEWS = ['Tercera persona', 'Primera persona', 'Segunda persona'];
 
 export function createHero(ctx, look) {
-  const { scene, fx } = ctx, H = createHuman(look, false, true), A = createHumanAnim(H); scene.add(H.root);
+  const { scene, fx } = ctx, H = createHuman(look, { q: ctx.q?.hero ?? 2, cloth: true, now: true }), A = createHumanAnim(H); scene.add(H.root);
   const h = { H, A, pos: V(), vel: V(), yaw: 0, speed: 0, mode: 'foot', ground: true, crouch: false, aim: 0, draw: 0, ride: null, roll: 0, rollYaw: 0, safe: 0, fall: 0, weapon: 'none', heldTwo: false, coyote: 0, slide: 0, swimming: false, free: false, sit: false, lie: false, stand: 0, still: 0, mounting: 0, from: V(), indoor: null, wet: 0, look: null, side: 1 };
   const cam = (h.cam = { yaw: 0, pitch: 0.12, dist: 4, off: 0, offP: 0, idle: 9, view: 0, fov: 52, shake: 0, pos: V(), at: V(), roll: 0, pivot: V(), snap: true, talk: null });
   const C = (h.climb = createClimb(ctx, h));
-  h.equip = (n) => { h.ammo = n === 'darts' ? 'dart' : 'arrow'; if (n === 'darts') n = 'bow'; if (h.weapon === n) return; h.weapon = n; A.equip('r', null); A.equip('l', null); if (n === 'none') return; const g = makeGear(n); if (g) A.equip(n === 'bow' ? 'l' : 'r', g); };
+  h.equip = (n) => { h.ammo = n === 'darts' ? 'dart' : 'arrow'; if (n === 'darts') n = 'bow'; if (h.weapon === n) return; h.weapon = n; H.sheath(n === 'sword'); A.equip('r', null); A.equip('l', null); if (n === 'none') return; const g = makeGear(n); if (g) A.equip(n === 'bow' ? 'l' : 'r', g); };
   A.step = (k, sp) => { if (h.swimming) return; const s = Math.sin(h.yaw), c = Math.cos(h.yaw); fx.dust(h.pos.x + c * k * 0.1, h.pos.z - s * k * 0.1, sp > 4.5 ? 0.22 : 0.04); ctx.foot?.(sp); };
   h.place = (x, z, yaw = 0, y) => { C.stop(); h.skid = 0; h.pos.set(x, y ?? surfaceY(x, z, 1e4), z); h.vel.set(0, 0, 0); h.yaw = cam.yaw = yaw; h.ground = true; h.fall = 0; cam.snap = true; };
   h.stun = (yaw, f) => { if (C.mode) C.drop(); h.vel.x += Math.sin(yaw) * f; h.vel.z += Math.cos(yaw) * f; h.vel.y = Math.max(h.vel.y, 2.4); h.ground = false; if (!A.playing()) A.play('hit', 0.5); cam.shake = Math.max(cam.shake, 0.6); };
@@ -82,7 +82,8 @@ export function createHero(ctx, look) {
       A.update(dt, { ...pose, skid: h.skid > 0, beam: h.beam, mode: h.lie ? 'lie' : h.sit ? 'sit' : h.swimming ? 'swim' : h.ground || h.fall + (h.vel.y > 0 ? 0.2 : 0) < 0.12 ? 'foot' : 'air', speed: h.speed, vy: h.vel.y, turn: h.turn, crouch: h.crouch || h.roll > 0, aim: h.aim, aimPitch: clamp(-cam.pitch, -0.9, 0.9), draw: h.draw, armed: h.weapon === 'none' ? null : h.weapon, guard: h.guard, look: h.look, back: back ? 1 : 0, first: cam.view === 1, headX: cam.view === 1 ? cam.pitch * 0.5 : 0, x: h.pos.x, y: h.pos.y, z: h.pos.z, yaw: h.yaw });
     }
     if (H.cape) H.cape.update(dt, { ride: D ? (D.girth ?? 0.45 * Math.min(1.2, D.size)) + 0.12 : 0, ground: D ? undefined : surfaceY(h.pos.x, h.pos.z, h.pos.y + 0.4), indoor: !!ctx.towns?.indoor });
-    const hide = cam.view === 1 && !cam.talk; if (hide !== h.hidden) { h.hidden = hide; H.bones.head.scale.setScalar(hide ? 0.001 : 1); }
+    const hide = cam.view === 1 && !cam.talk; if (hide !== h.hidden) { h.hidden = hide; H.bones.head.scale.setScalar(hide ? 0.001 : 1); } if (hide) for (const k of ['hair', 'fur', 'face', 'eyes', 'brow']) { if (H.meshes[k]?.visible) (h.veiled ||= new Set()).add(k), H.meshes[k].visible = false; } else if (h.veiled) { for (const k of h.veiled) if (H.meshes[k]) H.meshes[k].visible = true; h.veiled = null; }
+    { const f = H.face, L = ctx.save?.life, hurt = L && L.hp < 26, a = A.playing(); f.mood = h.mood || (hurt ? 'asustado' : a && ['slash', 'back', 'heavy', 'thrust', 'chop'].includes(a) ? 'enfadado' : h.fall > 0.7 && !D ? 'asustado' : L && L.stam < 8 ? 'cansado' : 'normal'); if (!hide && (cam.view === 2 || cam.talk || ctx.maker || (cam.k ?? 1) < 0.6 || ctx.film)) f.update(dt); }
     const st = A.hold.l?.userData.string; if (st) { const p = st.attributes.position, a = h.aim > 0.5 ? h.draw : 0; if (a > 0.02) { H.bones.index_01_r.getWorldPosition(t1); A.hold.l.worldToLocal(t1); p.setXYZ(1, t1.x, t1.y, t1.z); } else p.setXYZ(1, 0, 0, -0.1); p.needsUpdate = true; }
   }
   const want = V(), dirv = V();

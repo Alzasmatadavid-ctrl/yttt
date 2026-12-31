@@ -90,8 +90,6 @@ def asset(obj,mh):
 A={'bodyM':('proxymeshes/male1591/male1591.obj','proxymeshes/male1591/male1591.proxy'),'bodyF':('proxymeshes/female1605/female1605.obj','proxymeshes/female1605/female1605.proxy'),'bodyL':('proxymeshes/proxy741/proxy741.obj','proxymeshes/proxy741/proxy741.proxy'),
 'eyes':('eyes/low-poly/low-poly.obj','eyes/low-poly/low-poly.mhclo'),'lashes':('eyelashes/eyelashes01/eyelashes01.obj','eyelashes/eyelashes01/eyelashes01.mhclo')}
 for n in('001','004','007','010'): A['brow'+n]=(f'eyebrows/eyebrow{n}/eyebrow{n}.obj',f'eyebrows/eyebrow{n}/eyebrow{n}.mhclo')
-HAIR=['short02','short03','short04','bob02','long01','ponytail01','afro01','braid01']
-for n in HAIR: A[n]=(f'hair/{n}/{n}.obj',f'hair/{n}/{n}.mhclo')
 CLO={'work':('male_worksuit01','male_worksuit01'),'casual':('male_casualsuit04','male_casualsuit04'),'casualF':('female_casualsuit01','female_casualsuit01'),'sport':('female_sportsuit01','female_sportsuit01'),'shoes':('shoes01','shoes01'),'fedora':('fedora01','fedora')}
 for k,(d,o) in CLO.items(): A[k]=(f'clothes/{d}/{o}.obj',f'clothes/{d}/{d}.mhclo')
 P={k:asset(*v) for k,v in A.items()}
@@ -163,11 +161,14 @@ def roots(ok,N0,seed):
     g=ok(p,n); p,w,k=p[g],w[g],k[g]; pick=[0]; d=np.linalg.norm(p-p[0],axis=1)
     for _ in range(min(N0,len(p))-1): j=int(d.argmax()); pick.append(j); d=np.minimum(d,np.linalg.norm(p-p[j],axis=1))
     print('raíces',len(p),'elegidas',len(pick),'separación',round(float(d.max()),3)); return {'r':put(new[tri[k[pick]]].astype('<u2')),'w':put(np.round(w[pick]*65535).astype('<u2'))}
-def scalp(p,n):
-    h=p[:,1]-eye[1]; f=p[:,2]-hdj[2]; ax=np.abs(p[:,0]); line=.60+.13*np.cos(p[:,0]*2.1)-.05*np.exp(-(ax/.12)**2); return ((h>line)&(f>.45))|((f<=.62)&(h>-.40+1.0*np.clip((f+.05)/.6,0,1)))&~((ax>.66)&(h<.12)&(f>-.12)&(f<.42))
+def hairline(h,f,ax):
+    """Dónde nace el pelo (decímetros): h sobre los ojos, f por delante del centro de la cabeza, ax a los lados. Frente, sien, patilla y nuca."""
+    line=.60+.13*np.cos(ax*2.1)-.05*np.exp(-(ax/.12)**2); front=np.interp(h,[-.36,-.26,-.1,.12,.32,.62],[.44,.49,.51,.53,.61,.80]); low=np.interp(f,[-.5,-.25,-.02,.06,.14,.40,.43,.62],[-.66,-.60,-.42,-.12,.11,.11,-.33,-.33])
+    return (((h>line)&(f>.45))|((f<=front)&(h>low)))&~((ax>.745)&(h<.10)&(f>-.02))
+def scalp(p,n): return hairline(p[:,1]-eye[1],p[:,2]-hdj[2],np.abs(p[:,0]))
 def beard(p,n):
     h=p[:,1]-mouth[1]; f=p[:,2]-hdj[2]; ax=np.abs(p[:,0]); must=(h>.075)&(h<.30)&(ax<.40)&(f>.55); lip=(np.abs(h)<.10)&(ax<.30)&(f>.6); jaw=(h<.02+.75*np.clip((ax-.36)/.42,0,1))&(h>-.72-.25*(f<.7))&(f>.0); return (must|jaw)&~lip&(n[:,1]>-.985)
-head['roots']={'scalp':roots(scalp,620,3),'beard':roots(beard,340,5)}
+head['roots']={'scalp':roots(scalp,720,3),'beard':roots(beard,340,5)}
 head['parts']={}
 for k,p in P.items():
     r=np.array(p['refs']); print(k,'peso',np.abs(r[:,3:6]).max().round(2),'sep',np.abs(r[:,6:9]).max().round(2),end=' ')
