@@ -5,6 +5,7 @@ import { biomeAt, cellKey, dirtAt, floors, groundY, riverDist, seeded, slopeAt, 
 import { fondoDist } from './terrain.js';
 import { cragCells } from './crags.js';
 import { BIOMES, PLACES, START } from './places.js';
+import { PATIO } from './patio.js';
 
 const CHUNK = 32;
 const VIEW = 4; // trozos visibles en cada dirección (~130 m)
@@ -54,6 +55,8 @@ const FLORA = {
   costa: [['boulder', 0, 0.7], ['pebble', 2, 3], ['palm', 1, 3], ['rock', 0, 1.3], ['log', 0, 1], ['bush', 0, 1.6], ['shell', 0, 4], ['egg', 0, 0.5]],
 };
 
+/** Árboles que siempre están en el mismo sitio. */
+const FIJOS = (() => { const f = PLACES.find((p) => p.kind === 'faro'), [x, z, s] = PATIO.arbol; return [{ id: 'fijo-roble', kind: 'oak', x: f.x - x, z: f.z - z, y: f.y, s }]; })();
 export function createWorld(scene) {
   const meshes = {}, distant = {}; // cerca, modelo completo; lejos, uno muy ligero
   for (const [k, def] of Object.entries(KINDS)) { if (!def.make) continue;
@@ -123,6 +126,7 @@ export function createWorld(scene) {
         list.push({ id: `${cx},${cz},${kind}${i}`, kind, x, z, y: K.water ? WATER : y - (kind === 'rock' ? 0.15 : kind === 'boulder' ? 0.9 : 0), extra: K.decor ? !K.water && i % 2 : tree && i % 2, s, ry, hp: K.hp, tilt: 0, dir: 0, fall: 0, slot: -1, lod: false });
       }
     }
+    for (const f of FIJOS) if (Math.floor(f.x / CHUNK) === cx && Math.floor(f.z / CHUNK) === cz && !cleared.some((c) => Math.hypot(c[0] - f.x, c[1] - f.z) < c[2])) list.push({ extra: false, ry: 1.1, tilt: 0, dir: 0, fall: 0, slot: -1, lod: false, ...f, y: f.y ?? groundY(f.x, f.z), hp: KINDS[f.kind].hp });
     return list;
   }
 

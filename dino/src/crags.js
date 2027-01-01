@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { boxUV, paint } from './shapes.js';
 import { mats } from './materials.js';
 import { BIOMES, PLACES, START } from './places.js';
+import { PATIO } from './patio.js';
 import { biomeAt, groundY, riverDist, seeded, slopeAt, trailDist, wrapAngle } from './util.js';
 
 /* Riscos: lajas de roca que asoman en las cuestas de todo el mapa. Se reparten una sola vez al cargar. */
@@ -43,6 +44,7 @@ export function spreadCrags(half) {
     o.m = new THREE.Matrix4().compose(P.set(x, o.y, z), Q.setFromEuler(E.set(tilt, ry, (r() - 0.5) * 0.16, 'YXZ')), S.set(s, s * (0.9 + r() * 0.5), s)); crags.push(o);
     const key = Math.floor(x / 32) + ',' + Math.floor(z / 32); if (!cragCells.has(key)) cragCells.set(key, []); cragCells.get(key).push(o);
   }
+  { /* el peñasco del patio de cornisas, apoyado en la muralla */ const f = PLACES.find((p) => p.kind === 'faro'), [lx, lz, s, sy, ry] = PATIO.penasco, x = f.x - lx, z = f.z - lz, y = f.y ?? groundY(x, z), o = { x, z, y: y - 0.5 * s, s: s * 1.2, id: 0, fixed: true, c: new THREE.Color(1.5, 1.46, 1.36) }; o.m = new THREE.Matrix4().compose(P.set(x, o.y, z), Q.setFromEuler(E.set(-0.05, ry + Math.PI, 0, 'YXZ')), S.set(s, s * sy, s)); crags.push(o); const key = Math.floor(x / 32) + ',' + Math.floor(z / 32); if (!cragCells.has(key)) cragCells.set(key, []); cragCells.get(key).push(o); }
 }
 
 export function createCrags(scene) {

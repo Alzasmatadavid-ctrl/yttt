@@ -262,7 +262,7 @@ export function oak(lod) {
   if (lod) { crown(leaves, [0, 8.4, 0], 4.7, 3.6, 13, 2.7, r, 1); return [['trunk', far(0.55, 0.3, 6.8, BARK)], ['leafy', mergeGeometries(leaves)]]; }
   const L = [[0.2, 10.6, 0.1, 2.7, 2, 15], [2.9, 8.7, 0.8, 2.3, 1.6, 12], [-2.6, 9, -1.2, 2.4, 1.7, 12], [0.4, 8.4, -3, 2.1, 1.5, 11], [-1, 8.2, 2.9, 2.2, 1.5, 11], [3.4, 6.5, -1.9, 1.5, 1.05, 8], [-3.5, 6.7, 1.3, 1.6, 1.1, 8]];
   for (const [x, y, z, R, H, n] of L) crown(leaves, [x, y, z], R, H, n, 1.5, r, 0.78 + 0.028 * y);
-  return [['trunk', merged([stem(0.6, 0.3, 7.6, 0.3, BARK), ...L.slice(1).map(([x, y, z], i) => paint(limb([0.05, 3.2 + (i % 3) * 0.9, 0], [x * 0.86, y - 0.3, z * 0.86], 0.2, 0.06), () => 0.8, BARK))])], ['leafy', mergeGeometries(leaves)]];
+  return [['trunk', merged([stem(0.6, 0.3, 7.6, 0.3, BARK), paint(limb([0.3, 7.25, 0], [0.1, 10.7, 0.1], 0.3, 0.07), () => 0.8, BARK), ...L.slice(1).map(([x, y, z], i) => paint(limb([0.05, 3.2 + (i % 3) * 0.9, 0], [x * 0.86, y - 0.3, z * 0.86], 0.2, 0.06), () => 0.8, BARK))])], ['leafy', mergeGeometries(leaves)]];
 }
 /** Acacia: sombrilla plana de la sabana. */
 export function acacia(lod) {

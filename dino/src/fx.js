@@ -97,6 +97,8 @@ export function createFx(scene) {
       for (let i = 0; i < n; i++) emit(x + r(0.5), y + r(0.6), z + r(0.5), r(4.5), 1.5 + Math.random() * 4, r(4.5), { c, a: 1, s0: 0.28, s1: 0.16, life: 0.6 + Math.random() * 0.35, g: 13, drag: 0.8 });
       for (let i = 0; i < n / 3; i++) emit(x + r(0.5), y, z + r(0.5), r(1.4), 0.5, r(1.4), { c, a: 0.22, s0: 0.7, s1: 2.4, life: 0.9 });
     },
+    /** Paja que salta al caer en un montón de heno. */
+    hay(x, y, z) { for (let i = 0; i < 26; i++) emit(x + r(0.8), y + 0.3 + Math.random() * 0.5, z + r(0.8), r(3.4), 1.6 + Math.random() * 3.2, r(3.4), { c: [0.62 + Math.random() * 0.2, 0.48, 0.2], a: 0.95, s0: 0.1, s1: 0.05, life: 0.8 + Math.random() * 0.6, g: 8, drag: 1.6 }); for (let i = 0; i < 6; i++) emit(x + r(0.9), y + 0.4, z + r(0.9), r(1.6), 0.9, r(1.6), { c: [0.66, 0.56, 0.36], a: 0.26, s0: 0.6, s1: 2.2, life: 1, g: 0.3 }); },
     fire(x, y, z, k = 1) {
       emit(x + r(0.35 * k), y + 0.4, z + r(0.35 * k), r(0.25 * k), (1.6 + Math.random() * 1.2) * k, r(0.25 * k), { c: [4.6, 1.5 + Math.random(), 0.3], a: 0.75, s0: 1.1 * k, s1: 0.2 * k, life: 0.5 + Math.random() * 0.3, drag: 0.2 });
       if (Math.random() < 0.25) emit(x, y + 1.8 * k, z, 0.5 + r(0.3), 1.6, r(0.3), { c: [0.2, 0.19, 0.18], a: 0.3, s0: 0.7 * k, s1: 3.2 * k, life: 2.2, drag: 0.1 });

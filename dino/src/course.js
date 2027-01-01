@@ -1,9 +1,13 @@
 /* Circuito de cornisas de Faro Mayor: de campana a campana, coronando la torre por la ruta que cada cual elija. */
+import { PATIO } from './patio.js';
+
 const MEDALS = [[40, 'Oro', 60], [58, 'Plata', 35], [85, 'Bronce', 20]], TOWER = [-40, 22.3, 9.2];
 const time = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0').replace('.', ',')}`;
 export function createCourse(ctx, p) {
   const K = { on: false, t: 0, top: false }; let show = 0;
   const here = () => { const q = ctx.hero.pos; return [p.x - q.x, q.y - p.y, p.z - q.z]; }, text = () => `${K.top ? 'Torre coronada: a la campana de llegada' : 'Corona la torre por donde quieras'}  ${time(K.t)}`;
+  /** Montón de heno: ahí se puede caer desde cualquier altura. */
+  K.soft = (q) => q.y - p.y < 2 && q.y - p.y > -1 && PATIO.heno.some(([x, z, r]) => Math.hypot(p.x - q.x - x, p.z - q.z - z) < r + 0.25);
   K.best = () => { const b = ctx.save.done.cornisasT; return Number.isFinite(b) ? b : null; };
   K.stop = (why) => { if (!K.on) return; K.on = false; ctx.trial(null); if (why) ctx.toast(why, 'bad'); };
   K.bell = (id) => {

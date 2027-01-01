@@ -163,22 +163,26 @@ function leaf(map, sway, big = false, flower = false, isle = false) {
 /** Arquitectura: una sola textura con 16 capas; la nieve cuaja en lo que mira al cielo y las ventanas se encienden de noche. */
 /** Luces de interior: hasta cuatro lámparas u hogares cercanos (posición y fuerza). */
 export const hearth = { uHear: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
+/* Piedra con años: churretes verticales y musgo que sube desde el suelo en las zonas húmedas. */
+const MOSSY = `
+      if (la < 1.5 || la == 9.) { bool top = abs(vDust.z) > .7; vec2 q = top ? vWa.xz : vec2(vWa.x + vWa.z * .83, vWa.y * 1.25); float g = texture2D(tF, q / 23.).r * .6 + texture2D(tF, q / 5.3 + .37).b * .4;
+        diffuseColor.rgb *= mix(.76, 1.16, texture2D(tF, top ? q / 8.7 : vec2(q.x / 9., q.y / 74.)).b); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.68, .84, .46), smoothstep(.5, .78, g + (top ? .03 : .2 * exp(-max(vMoss.y, 0.) * .42))) * vMoss.x * .85); }`;
 function arch(cut = true) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0 });
   return patch(m, (s) => {
-    Object.assign(s.uniforms, view, archTex, { uTime: time }, cut ? null : hearth);
-    s.vertexShader = (cut ? '' : 'varying vec3 vWP;\n') + 'attribute vec2 aU; attribute vec4 aC; uniform float uTime; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(s.uniforms, view, archTex, { uTime: time }, cut ? { tF: { value: tex.fbm } } : hearth);
+    s.vertexShader = (cut ? 'varying vec3 vWa; varying vec2 vMoss;\n' : 'varying vec3 vWP;\n') + 'attribute vec2 aU; attribute vec4 aC; uniform float uTime; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vT = aC.rgb * aC.rgb * (2. / 65025.); vFlag = floor(aC.a / 16. + .01); vA = vec3(aU, aC.a - vFlag * 16.);
       #ifdef USE_INSTANCING
         vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.); float wn = normalize((modelMatrix * instanceMatrix * vec4(normal.xyz, 0.)).xyz).y;
       #else
         vec4 wp = modelMatrix * vec4(transformed, 1.); float wn = normal.y;
       #endif
-      ${cut ? '' : 'vWP = wp.xyz;'} vec4 zone = lookAt(wp.xz); zone *= 1. - smoothstep(290., 320., wp.y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), wn);
+      vec4 zone = lookAt(wp.xz); ${cut ? 'vWa = wp.xyz; vMoss = vec2((1. - zone.g) * (1. - zone.a) * (1. - zone.b), wp.y - groundY(wp.xz));' : 'vWP = wp.xyz;'} zone *= 1. - smoothstep(290., 320., wp.y); vDust = vec3(zone.g, zone.a * step(.5, zone.a), wn);
       if (vFlag > 2.5) { float sw = sin(uTime * 2.3 + wp.x * .7 + wp.z * .5) * .5 + sin(uTime * 3.7 + wp.x * 1.9 + wp.y) * .3; transformed.x += sw * .12 * aU.y; transformed.z += sw * .16 * aU.y; }`);
-    s.fragmentShader = (cut ? '' : 'varying vec3 vWP; uniform vec4 uHear[4];\n') + 'uniform mediump sampler2DArray uArch; uniform mediump sampler2DArray uArchN; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + SEE_PARS + DUST_V + s.fragmentShader
+    s.fragmentShader = (cut ? 'varying vec3 vWa; varying vec2 vMoss; uniform sampler2D tF;\n' : 'varying vec3 vWP; uniform vec4 uHear[4];\n') + 'uniform mediump sampler2DArray uArch; uniform mediump sampler2DArray uArchN; varying vec3 vA; varying vec3 vT; varying float vFlag;\n' + SEE_PARS + DUST_V + s.fragmentShader
       .replace('#include <map_fragment>', (cut ? SEE_THROUGH : '') + `
-      float la = floor(vA.z + .5); vec3 nt = texture(uArchN, vec3(vA.xy, la)).xyz; diffuseColor.rgb = texture(uArch, vec3(vA.xy, la)).rgb * vT;`)
+      float la = floor(vA.z + .5); vec3 nt = texture(uArchN, vec3(vA.xy, la)).xyz; diffuseColor.rgb = texture(uArch, vec3(vA.xy, la)).rgb * vT;${cut ? MOSSY : ''}`)
       .replace('#include <color_fragment>', DUST_F('.92', 'step(vFlag, .5)'))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = la == 12. ? .28 : la == 13. ? .5 : .93; roughnessFactor *= 1. - .45 * uWet;')
       .replace('#include <normal_fragment_maps>', `{ vec3 ep = -vViewPosition, q0 = dFdx(ep), q1 = dFdy(ep), Nn = normal; vec2 s0 = dFdx(vA.xy), s1 = dFdy(vA.xy); vec3 q1p = cross(q1, Nn), q0p = cross(Nn, q0), Tn = q1p * s0.x + q0p * s1.x, Bn = q1p * s0.y + q0p * s1.y; float dt = max(dot(Tn, Tn), dot(Bn, Bn)), sc = dt == 0. ? 0. : inversesqrt(dt); vec2 nx = (nt.xy * 2. - 1.) * 1.15; normal = normalize(Tn * (nx.x * sc) + Bn * (nx.y * sc) + Nn * sqrt(max(.05, 1. - min(.95, dot(nx, nx))))); }`)

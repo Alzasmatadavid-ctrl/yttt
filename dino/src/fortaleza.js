@@ -20,6 +20,7 @@ function aguja(g, x, y, z, R, H, o, { sh = 4, sat = 0, low = 4, slim = 0.94, a =
   const { st, rt, r, c1, c2 } = o; g.at(x, y, z, a); C.torre(g, R, H, { st, rt, top: 'aguja', lod, r, sh, c1: flag ? c1 : null, c2, low, slim, win: !lod });
   if (!lod) {
     const n = R > 3 ? 8 : 6; for (let i = 0; i < n; i++) { const q = (i / n) * TAU; g.box(L.sillar, 0.42, H - 1.2, 0.5, Math.sin(q) * R * 0.99, 0, Math.cos(q) * R * 0.99, { ry: q, t: mul(st, 1.1), bat: 0.16, no: 40 }); }
+    if (y === 0) for (let i = 0; i < 2; i++) { const b = r() * TAU, w = 1.8 + r() * 1.6; g.at(Math.sin(b) * R, 0, Math.cos(b) * R, b); C.hiedra(g, w, Math.min(6.5, H * (0.25 + r() * 0.25)), r, { n: 3, s: 1.75, R, tilt: (Y) => R * 0.12 * Math.max(0, 1 - Y / 2.6) }); g.end(); }
     for (const e of [0.34, 0.66]) { const q = R * (1 + (slim - 1) * e); g.lathe(L.sillar, [[q, H * e], [q + 0.3, H * e + 0.24], [q + 0.3, H * e + 0.5], [q, H * e + 0.74]], 0, 0, 0, { n: 14, t: mul(st, 1.14) }); }
     const q = R * slim, h = q * sh; for (let i = 0; i < 4; i++) { const b = (i / 4) * TAU + 0.4, e = q * 1.02; g.at(Math.sin(b) * e, H + h * 0.1, Math.cos(b) * e, b); const w = q * 0.42; g.box(L.sillar, w, w * 1.25, w * 1.5, 0, 0, -w * 0.55, { t: mul(st, 1.06), no: 40 }); C.ventana(g, 0, w * 0.22, w * 0.52, w * 0.78, { r: () => 0, stone: null, z: w * 0.2 }); g.tri([-w * 0.62, w * 1.22, w * 0.24], [w * 0.62, w * 1.22, w * 0.24], [0, w * 2.2, w * 0.24], L.sillar, [[0, 0], [0.4, 0], [0.2, 0.2]], mul(st, 1.12)); for (const s of [-1, 1]) g.quad(s > 0 ? [w * 0.68, w * 1.14, w * 0.3] : [0, w * 2.3, w * 0.3], s > 0 ? [w * 0.68, w * 1.14, -w * 1.2] : [0, w * 2.3, -w * 1.2], s > 0 ? [0, w * 2.3, -w * 1.2] : [-w * 0.68, w * 1.14, -w * 1.2], s > 0 ? [0, w * 2.3, w * 0.3] : [-w * 0.68, w * 1.14, w * 0.3], L.teja, [[0, 0], [0.7, 0], [0.7, 0.6], [0, 0.6]], rt); g.end(); }
   }
@@ -28,7 +29,7 @@ function aguja(g, x, y, z, R, H, o, { sh = 4, sat = 0, low = 4, slim = 0.94, a =
 }
 /** Lienzo de muralla entre dos puntos, con contrafuertes. El exterior mira lejos del centro. */
 function muro(g, ax, az, bx, bz, h, o, lod, { low = 12, t = 3, butt = 7 } = {}) {
-  const mx = (ax + bx) / 2, mz = (az + bz) / 2, len = Math.hypot(bx - ax, bz - az); let nx = (bz - az) / len, nz = -(bx - ax) / len; if (nx * mx + nz * (mz - 6) < 0) { nx = -nx; nz = -nz; } g.at(mx, 0, mz, Math.atan2(nx, nz)); C.lienzo(g, len, h, { st: o.st, lod, low, t });
+  const mx = (ax + bx) / 2, mz = (az + bz) / 2, len = Math.hypot(bx - ax, bz - az); let nx = (bz - az) / len, nz = -(bx - ax) / len; if (nx * mx + nz * (mz - 6) < 0) { nx = -nx; nz = -nz; } g.at(mx, 0, mz, Math.atan2(nx, nz)); C.lienzo(g, len, h, { st: o.st, lod, low, t, ivy: o.r });
   const n = Math.max(1, Math.round(len / butt)); for (let i = 0; i < n; i++) { const x = -len / 2 + ((i + 0.5) / n) * len; g.box(L.sillar, 1.35, h * 0.86 + low, 1.7, x, -low, t / 2 + 0.72, { t: mul(o.st, 1.04), top: 0.28, bat: 0.3, no: 40 }); g.wall(x, -low, t / 2 + 0.72, 1.35, h * 0.86 + low, 1.7, 0, L.sillar); if (!lod) { g.box(L.sillar, 1.6, 0.26, 1.9, x, h * 0.45, t / 2 + 0.7, { t: mul(o.st, 1.16), no: 0 }); pinaculo(g, x, h * 0.86, t / 2 + 0.72, 0.7, 2.1, o.st); } }
   g.end();
 }
@@ -103,32 +104,13 @@ export function fm_luz(g, o0, lod) {
   g.lathe(L.sillar, [[2.6, H], [2.9, H + 0.9], [2.5, H + 1.2]], 0, 0, 0, { n: 12, t: mul(ST, 0.7), cap: true, solid: true }); for (let i = 0; i < (lod ? 1 : 7); i++) { const a = i * 0.9, d = i ? 1.2 : 0; g.lathe(L.liso | FUEGO, [[i ? 0.7 : 2, H + 1.2], [i ? 0.6 : 1.7, H + 2.8], [0.05, H + (i ? 4.4 + (i % 3) : 7.4)]], Math.sin(a) * d, 0, Math.cos(a) * d, { n: 7, t: i % 2 ? [3.2, 1, 0.16] : [3.6, 1.7, 0.42] }); } g.light(0, H + 4.5, 0, [2.8, 1.6, 0.62], 62); g.end(); return { ...o0, top: H };
 }
 
-/* ---------- Patio de cornisas: el recorrido para aprender a trepar ---------- */
+/* ---------- Explanada ---------- */
 /** Empedrado de la explanada: sigue el trazado de la muralla. */
 export function fm_suelo(g, o0, lod) {
-  const P = [W.A, W.G, W.B, W.C, W.F, W.D, W.E, W.H, [-52, -6], [-34, -36], [34, -36]], S = lod ? 12 : 6; for (let z = -36; z < 56; z += S) { const cut = (Z) => { let a = 1e9, b = -1e9; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; if ((p[1] - Z) * (q[1] - Z) > 0 || p[1] === q[1]) continue; const x = p[0] + ((q[0] - p[0]) * (Z - p[1])) / (q[1] - p[1]); a = Math.min(a, x); b = Math.max(b, x); } return a < b ? [a + 1, b - 1] : null; }, A = cut(z + 0.01), B = cut(Math.min(54, z + S) - 0.01); if (!A || !B) continue; const n = lod ? 2 : 6, z1 = Math.min(54, z + S); for (let i = 0; i < n; i++) { const X = (R, k) => R[0] + ((R[1] - R[0]) * k) / n, V = (x, Z) => [x, 0.06, Z], c = [[X(A, i), z], [X(B, i), z1], [X(B, i + 1), z1], [X(A, i + 1), z]], k = 0.86 + 0.16 * Math.sin(i * 2.3 + z * 0.37); g.quad(V(...c[0]), V(...c[1]), V(...c[2]), V(...c[3]), L.suelo, c.map(([x, Z]) => [x / 3, -Z / 3]), [1.02 * k, 0.97 * k, 0.9 * k], [0, 1, 0]); } } return { ...o0, top: 0 };
+  const P = [W.A, W.G, W.B, W.C, W.F, W.D, W.E, W.H, [-52, -6], [-34, -36], [34, -36]], S = lod ? 12 : 6; for (let z = -36; z < 56; z += S) { const cut = (Z) => { let a = 1e9, b = -1e9; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; if ((p[1] - Z) * (q[1] - Z) > 0 || p[1] === q[1]) continue; const x = p[0] + ((q[0] - p[0]) * (Z - p[1])) / (q[1] - p[1]); a = Math.min(a, x); b = Math.max(b, x); } return a < b ? [a + 1, b - 1] : null; }, A = cut(z + 0.01), B = cut(Math.min(54, z + S) - 0.01); if (!A || !B) continue; const n = lod ? 2 : 6, z1 = Math.min(54, z + S); for (let i = 0; i < n; i++) { const X = (R, k) => R[0] + ((R[1] - R[0]) * k) / n, V = (x, Z) => [x, 0.06, Z], c = [[X(A, i), z], [X(B, i), z1], [X(B, i + 1), z1], [X(A, i + 1), z]]; g.quad(V(...c[0]), V(...c[1]), V(...c[2]), V(...c[3]), L.suelo, c.map(([x, Z]) => [x / 3, -Z / 3]), [1.6, 1.53, 1.42], [0, 1, 0]); } }
+  g.at(1.5, 0, 37.5); rosa(g, 0.085, 6.4); g.end(); return { ...o0, top: 0 }; // rosetón donde se posan los dragones
 }
-export const PATIO = { salida: [-10.5, 0, 24.4], meta: [-13.4, 0, 45.2], arbol: [-14.5, 34.5] };
-export function fm_patio(g, o0, lod) {
-  const o = look(o0), S = (x, y, z, w, h, d, t = ST, l = L.sillar, no = 8) => { g.box(l, w, h, d, x, y, z, { t, no }); g.wall(x, y, z, w, h, d, 0, l); }, cap = (x, y, z, w, d) => { if (!lod) g.box(L.sillar, w + 0.24, 0.16, d + 0.24, x, y - 0.16, z, { t: KEY, no: 0 }); }, wood = C.COL.roble;
-  // barandilla y muros de tres alturas
-  g.pole(L.viga, [-14.5, 0.9, 19], [-14.5, 0.9, 25.6], 0.07, 0.07, { n: 6, t: wood }); for (let i = 0; i < 4; i++) g.pole(L.viga, [-14.5, -0.3, 19 + i * 2.2], [-14.5, 0.95, 19 + i * 2.2], 0.08, 0.07, { n: 6, t: wood }); g.wall(-14.5, 0, 22.3, 0.16, 0.95, 6.8, 0, L.tabla);
-  S(-19, -1, 22.3, 0.6, 2.15, 6.6); cap(-19, 1.15, 22.3, 0.6, 6.6); S(-23.6, -1, 22.3, 1.3, 3.35, 6.6); cap(-23.6, 2.35, 22.3, 1.3, 6.6); S(-29, -1, 22.3, 2.6, 5.7, 6.6); cap(-29, 4.7, 22.3, 2.6, 6.6);
-  // viga estrecha y torre en cruz, con esquinas hacia dentro y hacia fuera y dos cornisas
-  g.box(L.viga, 6.9, 0.3, 0.34, -33.7, 4.4, 22.3, { t: C.COL.miel, no: 0 }); g.deck(-33.7, 4.7, 22.3, 6.9, 0.34); g.wall(-33.7, 4.4, 22.3, 6.9, 0.28, 0.34, 0, L.viga);
-  const X = -40, Z = 22.3, HT = 9.6; S(X, -1, Z, 6, HT + 1, 2.6); S(X, -1, Z, 2.6, HT + 1, 6); for (const y of [2.9, 6.1]) { g.box(L.sillar, 6.6, 0.3, 3.2, X, y, Z, { t: KEY, no: 0 }); g.box(L.sillar, 3.2, 0.3, 6.6, X, y, Z, { t: KEY, no: 0 }); g.wall(X, y, Z, 6.6, 0.3, 3.2, 0, L.sillar); g.wall(X, y, Z, 3.2, 0.3, 6.6, 0, L.sillar); } if (!lod) for (const [a, b] of [[2.8, 1.1], [-2.8, 1.1], [2.8, -1.1], [-2.8, -1.1], [1.1, 2.8], [-1.1, 2.8], [1.1, -2.8], [-1.1, -2.8]]) pinaculo(g, X + a, HT, Z + b, 0.42, 1.7, ST);
-  // tejados que se saltan de uno a otro
-  for (const [x, z, w, d, s] of [[-29, 31.6, 7, 6.4, 1], [-37.6, 33.2, 6.4, 6.8, 2]]) { g.at(x, 0, z); C.casa(g, { ...o, r: o.r, w, d, n: 1, hs: [2.7], b: L.campo, bt: ST, rf: L.teja, rt: s > 1 ? RT : C.COL.tejaV, pit: 0.72, ax: 1, ch: 0, dm: 0, fl: 0.25, flare: 0, sag: 0, id: null, win: 0.7, low: 2 }, lod); g.end(); }
-  // muro con ventana para colarse
-  g.at(-23, 0, 41.5); S(-2.15, -1, 0, 3, 4.8, 0.6); S(2.15, -1, 0, 3, 4.8, 0.6); S(0, -1, 0, 1.3, 2.05, 0.6, ST, L.sillar, 11); S(0, 2.55, 0, 1.3, 1.25, 0.6, ST, L.sillar, 3); if (!lod) { for (const s of [-1, 1]) g.box(L.sillar, 0.22, 1.5, 0.8, s * 0.76, 1.05, 0, { t: KEY, no: 0 }); g.box(L.sillar, 1.74, 0.24, 0.8, 0, 2.55, 0, { t: KEY, no: 0 }); g.box(L.sillar, 1.74, 0.14, 0.8, 0, 0.95, 0, { t: KEY, no: 0 }); } cap(0, 3.8, 0, 7.3, 0.6); g.end();
-  // peñasco con repisas, apoyado en la muralla
-  const r = o.r; g.at(-46.2, 0, 31.4, 1.13); for (let i = 0; i < 7; i++) { const w = 3.2 + r() * 2.2, y = i * 1.15 - 0.4, q = 2.6 - i * 0.24; g.box(L.campo, w, 1.35, q, (r() - 0.5) * 2.2, y, 0.2 - q * 0.12, { ry: (r() - 0.5) * 0.24, t: mul([0.86, 0.84, 0.78], 0.86 + r() * 0.24), no: 8, bat: 0.08, solid: true }); if (i % 2) g.box(L.campo, 1.1 + r(), 0.34, q + 0.7, (r() - 0.5) * 3.4, y + 0.7, 0.2, { t: [1, 0.97, 0.9], no: 0, solid: true }); } g.end();
-  // soporte de la campana de salida y de la de llegada
-  for (const [x, , z] of [PATIO.salida, PATIO.meta]) { for (const s of [-1, 1]) g.pole(L.viga, [x + s * 0.7, -0.3, z], [x + s * 0.5, 2.7, z], 0.1, 0.08, { n: 6, t: wood }); g.pole(L.viga, [x - 0.8, 2.6, z], [x + 0.8, 2.6, z], 0.09, 0.09, { n: 6, t: wood }); g.lathe(L.hierro, [[0.36, 1.72], [0.32, 1.8], [0.21, 2.16], [0.14, 2.42], [0.03, 2.5]], x, 0, z, { n: 12, t: C.COL.oro }); if (!lod) g.lathe(L.hierro, [[0.02, 1.62], [0.07, 1.66], [0.02, 1.76]], x, 0, z, { n: 6, t: C.COL.hierro }); }
-  if (!lod) { g.at(-13.4, 0, 47.6); for (const [x, c] of [[-1.3, ROJO], [1.3, ROJO]]) { g.pole(L.viga, [x, -0.2, 0], [x, 3.6, 0], 0.07, 0.06, { n: 5, t: wood }); C.bandera(g, x, 2.6, 0, 1, c, ORO, 1.2); } g.end(); }
-  // torno de la tirolina: poste sobre la torre y anclaje en el suelo
-  g.pole(L.viga, [X, HT, Z + 2.4], [X, HT + 2.5, Z + 2.4], 0.13, 0.1, { n: 6, t: wood }); g.pole(L.viga, [X + 0.6, HT, Z + 1.7], [X, HT + 1.7, Z + 2.4], 0.08, 0.07, { n: 5, t: wood }); g.pole(L.viga, [-17, -0.3, 47], [-17, 2.6, 47], 0.14, 0.11, { n: 6, t: wood }); return { ...o0, top: HT };
-}
+export { PATIO, fm_patio } from './patio.js';
 
 /** Poste de tirolina: anclaje, tirante y farol. `far` = el de llegada, con tarima. */
 export function fm_poste(g, o0, lod) {
@@ -153,6 +135,6 @@ export function fortaleza(p, groundY) {
 /** Cuerdas, cadenas y tirolinas de Faro Mayor, en el mismo marco. */
 export function cuerdas(p, groundY, goal) {
   const at = (x, y, z) => [p.x - x, p.y + y, p.z - z], L = [
-    { a: at(-41, 9.15, 0.75), len: 8.6, top: at(-41, 9, -0.6), kind: 'cuerda' }, { a: at(0.4, 0.35, 86.2), len: 17, top: at(0.4, 0.1, 85), kind: 'cadena' }, { a: at(-7.2, 9.1, 10.45), len: 8.6, top: null, kind: 'cadena' }, { a: at(-40, 12, 24.7), b: at(-17, 2.4, 47) },
+    { a: at(-41, 9.15, 0.75), len: 8.6, top: at(-41, 9, -0.6), kind: 'cuerda' }, { a: at(0.4, 0.35, 86.2), len: 17, top: at(0.4, 0.1, 85), kind: 'cadena' }, { a: at(-7.2, 9.1, 10.45), len: 8.6, top: null, kind: 'cadena' }, { a: at(-40, 12, 24.7), b: at(-17, 2.4, 47) }, { a: at(-18, 5.42, 36.3), len: 4.2, top: null, kind: 'cuerda' },
   ]; if (goal) L.push({ a: at(-9, 3.4, 82), b: goal, big: true }); return L;
 }

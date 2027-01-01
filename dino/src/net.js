@@ -11,6 +11,7 @@ import { PLACES } from './places.js';
 import { clamp, damp, lerp, seeded, surfaceY, wrapAngle } from './util.js';
 import { WEATHER, env, setSky } from './env.js';
 import { createLink, limit } from './link.js';
+import { createClimber } from './climb.js';
 import { createSocial } from './social.js';
 
 /* Jugar con otras personas. No hay un ordenador central que mande: cada móvil mueve a su persona, a su dragón y a los
@@ -39,7 +40,7 @@ function sample(b, T, lin, ang, out) {
 export function createNet(ctx) {
   const L = createLink(), N = { L, on: false, code: '', info: null, people: new Map(), lost: false, owners: new Map(), clans: new Map(), up: false }, me = () => L.me(), S = () => ctx.save, tag = Math.random().toString(36).slice(2, 6), box = document.createElement('div'); box.id = 'names'; document.querySelector('#hud').prepend(box);
   let fast = null, slow = null, since = 0, token = 0, seq = 1, sendT = 0, slowT = 0, thinkT = 0, skyT = 0, slowS = '', act = [0, '', 0], evs = [], offs = [], lostT = 0, pool = {}; const claims = new Map(), out = [];
-  const emit = (type, ...a) => { evs.push({ t: now(), a: [++seq, type, ...a] }); if (evs.length > 16) evs.shift(); };
+  let pingT = 3; const emit = (type, ...a) => { evs.push({ t: now(), a: [++seq, type, ...a] }); if (evs.length > 16) evs.shift(); };
 
   /* ---------- Quién es quién ---------- */
   function person(p) { const R = { remote: true, role: 'person', peer: p.peer, by: p.by, guest: p.guest, tgt: 'p', name: 'Alguien', pos: V(0, -500, 0), vel: V(), yaw: 0, hp: 1, alive: true, ground: true, r: 0.4, h: 1.8, size: 1, see: false, buf: [], d: new Map(), f: new Map(), c: new Map(), talk: '', gap: 120, off: null, ev: -1, st: [], act: 0, spec: {}, clan: '', duel: false, lvl: 1, heat: 0, t: now(), d2: 1e9, H: null, A: null, wep: '', say: '', sayT: 0, in: 0 }; N.people.set(p.peer, R); return R; }
@@ -63,13 +64,14 @@ export function createNet(ctx) {
     const E = Array.isArray(q.e) ? q.e.filter((e) => Array.isArray(e) && Number.isFinite(e[0])) : []; let top = R.ev; for (const e of E) { if (e[0] <= R.ev) continue; top = Math.max(top, e[0]); if (R.ev >= 0) event(R, e); } if (R.ev < 0) top = Math.max(0, top); R.ev = top;
   }
   function event(R, [, type, ...a]) {
+    if (type === 'p') { if (a[0] === me() && Number.isFinite(a[1]) && now() - (R.pinged || 0) > 1500) { R.pinged = now(); emit('q', R.peer, a[1]); } return; } if (type === 'q') { if (a[0] === me() && Number.isFinite(a[1])) ctx.medida?.pong((now() - a[1]) / 2); return; } // ida y vuelta, para medir el retraso
     if (type === 'h') return struck(R, a); if (type === 's') { const t = txt(a[0], 80); if (t) { R.say = t; R.sayT = 4 + t.length * 0.07; if (!(R.see && R.d2 < 45)) ctx.toast(`${R.name}: ${t}`); ctx.sound('tap'); } return; }
     if (type === 'c' && a.slice(0, 2).every(Number.isFinite)) { ctx.world.near(a[0], a[1], 1.2, (o, d) => { if (d < 0.5) a[2] ? pool.take(o) : pool.hit(o, 1e6, R.pos.x, R.pos.z); }); return; }
     if (type === 'x' && a.slice(0, 6).every(Number.isFinite) && R.pos.distanceTo(ctx.hero.pos) < 220) { const v = Math.hypot(a[3], a[4], a[5]); if (v > 1 && v < 90) { ctx.deeds.shoot(t1.set(a[0], a[1], a[2]), t2.set(a[3] / v, a[4] / v, a[5] / v), v, { show: true, dmg: 0 }); ctx.sound('shoot', { k: 0.4 }); } }
   }
   /** Un golpe de otra persona, o de un animal que mueve ella. Aquí se decide si vale. */
   function struck(R, [to, tgt, n, how, src]) {
-    if (to !== me() || typeof tgt !== 'string') return; n = num(n, 0, 170); const t = now(); R.heat = Math.max(0, R.heat - ((t - (R.heatT || t)) / 1000) * 130); R.heatT = t; if (R.heat + n > 210) return; R.heat += n; how = txt(how, 12); const wild = typeof src === 'string' && src && (claims.get(src)?.R === R || R.f.has(src)); if (R.pos.distanceTo(ctx.hero.pos) > (wild ? 420 : 170)) return;
+    if (to !== me() || typeof tgt !== 'string') return; n = num(n, 0, 170); const t = now(); R.heat = Math.max(0, R.heat - ((t - (R.heatT || t)) / 1000) * 130); R.heatT = t; if (R.heat + n > 210) { ctx.note?.('rechazo'); return; } R.heat += n; how = txt(how, 12); const wild = typeof src === 'string' && src && (claims.get(src)?.R === R || R.f.has(src)); if (R.pos.distanceTo(ctx.hero.pos) > (wild ? 420 : 170)) return;
     if (tgt === 'p') { if (!ctx.alive || ctx.hero.safe > 0 || (!wild && !fight(R))) return; const at = wild ? { pos: V(...near(R, src)) } : R; ctx.life.hurt(n * (wild ? 1 : 0.42), at, how); if (!wild) { ctx.lastFoe = R; ctx.lastFoeT = 14; ctx.hero.stun?.(Math.atan2(ctx.hero.pos.x - R.pos.x, ctx.hero.pos.z - R.pos.z), 1.6); } return; }
     if (tgt[0] === 'd') { const D = mine(tgt.slice(1)); if (D && (D.role === 'wild' || wild || fight(R))) D.hurt(n * (D.role === 'wild' ? 1 : 0.6), R, how); return; }
     if (tgt[0] === 'b') { const b = ctx.beasts.list.find((q) => q.id === tgt.slice(1)); if (!b || b.net || (b.tame && !wild && !fight(R))) return; if (how === 'calma') ctx.beasts.calm(b); else b.hurt(n, R, how); }
@@ -132,9 +134,10 @@ export function createNet(ctx) {
   };
 
   /* ---------- Lo que envío ---------- */
+  const climbing = (h) => (!h.ride && ctx.alive && h.climb?.mode ? h.climb.tell() : null);
   function mode(h) { return !ctx.alive || h.lie ? 4 : h.ride ? 5 : h.sit ? 3 : h.swimming ? 2 : h.ground ? 0 : 1; }
   function pack() {
-    const h = ctx.hero, D = h.ride, t = now(), P = [...N.people.values()].filter((R) => R.buf.length), close = (p, r) => P.some((R) => R.pos.distanceTo(p) < r), q = { T: Math.round(t), p: [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), mode(h), r1(h.speed), r1(h.vel.y), (h.crouch ? 1 : 0) | (!ctx.alive ? 2 : 0) | (h.guard ? 4 : 0) | (h.roll > 0 ? 8 : 0) | (h.wantAim ? 16 : 0), Math.max(0, ARMS.indexOf(h.weapon)), r2(h.aim), r2(clamp(-h.cam.pitch, -0.9, 0.9)), r2(h.draw), r2(S().hp / ctx.life.maxHp()), r2(h.turn), Math.max(0, FACES.indexOf(h.H.face.mood))] };
+    const h = ctx.hero, D = h.ride, t = now(), P = [...N.people.values()].filter((R) => R.buf.length), close = (p, r) => P.some((R) => R.pos.distanceTo(p) < r), K = climbing(h), q = { T: Math.round(t), p: [r2(h.pos.x), r2(h.pos.y), r2(h.pos.z), r2(h.yaw), K ? K[0] : mode(h), r1(h.speed), K ? r2(K[2]) : r1(h.vel.y), (h.skid > 0 ? 32 : 0) | (h.beam ? 64 : 0) | (h.crouch ? 1 : 0) | (!ctx.alive ? 2 : 0) | (h.guard ? 4 : 0) | (h.roll > 0 ? 8 : 0) | (h.wantAim ? 16 : 0), Math.max(0, ARMS.indexOf(h.weapon)), r2(K ? K[4] : h.aim), r2(K ? K[3] : clamp(-h.cam.pitch, -0.9, 0.9)), r2(K ? K[5] : h.draw), r2(S().hp / ctx.life.maxHp()), r2(K ? K[1] : h.turn), Math.max(0, FACES.indexOf(h.H.face.mood))] };
     if (env.inside) q.i = ctx.caves?.now?.id || ctx.caves?.now?.p?.id || 1; if (act[0]) q.a = act; if (ctx.folk.talk?.c) q.t = ctx.folk.talk.id; if (!env.inside && P.length) { const c = ctx.crew.pack(); if (c.length) q.c = c; } if (D) q.r = D.F ? keyOf(D) : D.id;
     const d = []; for (const o of ctx.minds.list) { if (o.net || !o.alive || (o !== D && !close(o.pos, 1100))) continue; const a = o.anim2 || {}, fly = o.mode === 'fly', g = o.act; d.push([keyOf(o), r1(o.pos.x), r1(o.pos.y), r1(o.pos.z), r2(o.yaw), r2(o.pitch), r2(o.bank), r1(fly ? o.v : o.speed), r2(o.turn), fly ? 1 : 0, Math.max(0, POSE.indexOf(o.asleep ? 'sleep' : o.posture)), r1(a.thrust ?? 0.5), r1(a.flare), r1(a.dive), o.jet > 0 ? 1 : 0, r2(o.hp / o.max), o.launch ? 1 : 0, g && MOVES.includes(g[1]) ? [g[0], MOVES.indexOf(g[1]), r1(g[2])] : 0, o.role === 'wild' && busy(o) ? 1 : 0]); } if (d.length) q.d = d.slice(0, 8);
     const f = []; for (const b of ctx.beasts.list) if (!b.net && (b.rider || (!b.K.small && (b.tame || b.h > 0.24) && close(b.pos, b.sky ? 210 : 170)))) { let k = 1e9; for (const R of P) k = Math.min(k, R.pos.distanceTo(b.pos)); f.push([b.rider ? -1 : k, b]); } f.sort((a, b) => a[0] - b[0]);
@@ -183,7 +186,7 @@ export function createNet(ctx) {
   /* ---------- Cada paso ---------- */
   N.each = (fn) => { if (N.on) for (const R of N.people.values()) if (R.buf.length && R.alive) fn(R); };
   N.update = (dt) => {
-    if (!N.on) return; const t = now(), h = ctx.hero, wt = Date.now() / 1000; if (!ctx.film3?.on) env.hour = (hourAt(wt) + (N.sky?.o || 0) + 24) % 24; if ((skyT -= dt) < 0 && !ctx.film3?.on) { skyT = 2; const w = N.sky?.w || skyAt(wt); if (w !== env.weather && WEATHER[w]) setSky(NaN, w); } if (h.A.act && h.A.actT === 0 && HANDS.includes(h.A.act)) act = [(act[0] % 9999) + 1, HANDS.indexOf(h.A.act), r1(h.A.actL)];
+    if (!N.on) return; const t = now(), h = ctx.hero, wt = Date.now() / 1000; if ((pingT -= dt) < 0) { pingT = 5; for (const R of N.people.values()) if (R.buf.length) { emit('p', R.peer, Math.round(t)); break; } } if (!ctx.film3?.on) env.hour = (hourAt(wt) + (N.sky?.o || 0) + 24) % 24; if ((skyT -= dt) < 0 && !ctx.film3?.on) { skyT = 2; const w = N.sky?.w || skyAt(wt); if (w !== env.weather && WEATHER[w]) setSky(NaN, w); } if (h.A.act && h.A.actT === 0 && HANDS.includes(h.A.act)) act = [(act[0] % 9999) + 1, HANDS.indexOf(h.A.act), r1(h.A.actL)];
     if (fast) {
       const down = !L.up || !fast.R; if (down) { if ((lostT += dt) > 2.5 && !N.lost) { N.lost = true; ctx.toast('Conexión perdida. Sigues jugando y vuelvo a conectar', 'bad'); } } else { if (N.lost) ctx.toast('Conectado otra vez', 'good'); lostT = 0; N.lost = false; }
       const seen = new Set(); for (const p of fast.peers()) { seen.add(p.peer); const R = N.people.get(p.peer) || person(p); R.by = p.by; R.bye = 0; const q = p.presence.q; if (q && q !== R.q && typeof q === 'object') { R.q = q; hear(R, q); } } for (const p of slow.peers()) { const R = N.people.get(p.peer), w = p.presence.w; if (R && w && w !== R.w) { R.w = w; profile(R, w); } } for (const R of [...N.people.values()]) if (!seen.has(R.peer) && !N.lost && (R.bye += dt) > 3.5) part(R, true);
@@ -201,8 +204,13 @@ export function createNet(ctx) {
     if (R.d2 < 15 && R.H.ready) { const F = R.H.face; F.mood = FACES[R.buf[R.buf.length - 1][1][14]] || 'normal'; F.k = 1; if (R.sayT > 0.6 && R.sayT > (R.say?.length || 0) * 0.02) F.talk = 0.2; F.update(dt); } R.H.detail(R.d2 < 22);
     const a = R.act2; if (!a && R.act === undefined && R.buf.length) R.act = 0; if (a && Number.isFinite(a[0]) && a[0] !== R.act) { if (R.act !== undefined && HANDS[a[1]]) R.A.play(HANDS[a[1]], num(a[2], 0.2, 9, 0.7)); R.act = a[0]; } if (R.d2 > 55 && (R.skip = !R.skip)) { R.late = dt; return; } dt += R.late || 0; R.late = 0; const p = R.pos;
     if (D) { D.seat(t1, q1); r.quaternion.copy(q1); r.position.copy(t1).addScaledVector(t2.set(0, 1, 0).applyQuaternion(q1), -0.06 + (D.tackUp || 0)); p.copy(r.position); R.yaw = D.yaw; const fly = D.mode === 'fly'; let hands = null; if (D.rein) { D.rein(hp); hands = hp; } R.A.update(dt, { mode: 'ride', vy: 0, pitch: D.pitch, bank: D.bank, gallop: fly ? clamp((D.v - 18) / 36, 0, 1) : clamp(D.speed / 12, 0, 0.5), width: D.girth ?? 0.4 * Math.min(1.2, D.size), armed: null, look: null, x: p.x, y: p.y, z: p.z, yaw: R.yaw, hands }); return; }
+    if (m >= 6) { // trepando, colgado, en una cuerda o en la tirolina
+      const G = (R.climb ||= createClimber()), L = G.update(dt, p, R.yaw, m, { vx: num(s[13], -1.8, 1.8), vy: num(s[6], -4, 4), tilt: num(s[10], -0.7, 0.8), edge: num(s[9], -1.5, 3), k: num(s[11], 0, 1) }, r.quaternion); r.position.copy(p); for (const k of ['l', 'r']) if (R.A.hold[k]) R.A.hold[k].visible = false; R.stow = true;
+      R.A.update(dt, { mode: 'climb', climb: L, hands: { l: L.hl, r: L.hr }, speed: 0, vy: 0, turn: 0, armed: null, look: null, x: p.x, y: p.y, z: p.z, yaw: R.yaw }); return;
+    }
+    if (R.stow) { R.stow = false; if (R.climb) R.climb.mode = 0; for (const k of ['l', 'r']) if (R.A.hold[k]) R.A.hold[k].visible = true; }
     ground.y = p.y; if (m === 0) p.y = lerp(p.y, surfaceY(p.x, p.z, p.y + 0.6), 0.75); r.position.copy(p); r.rotation.set(0, R.yaw, 0); if (f & 8) { R.roll = (R.roll || 0) + dt / 0.5; r.quaternion.multiply(q1.setFromAxisAngle(t1.set(1, 0, 0), Math.min(1, R.roll) * Math.PI * 2)); r.position.y += 0.55; r.position.add(t2.set(0, -0.55, 0).applyQuaternion(r.quaternion)); } else R.roll = 0;
-    const n = R.wep === 'darts' ? 'bow' : R.wep; R.A.update(dt, { ground: ground.f, mode: ['foot', 'air', 'swim', 'sit', 'lie', 'foot'][m] || 'foot', speed: num(s[5], 0, 9), vy: num(s[6], -60, 20), turn: num(s[13], -1, 1), crouch: !!(f & 9), aim: num(s[9], 0, 1), aimPitch: num(s[10], -1, 1), draw: num(s[11], 0, 1), armed: n === 'none' ? null : n, guard: !!(f & 4), look: R.d2 < 7 ? t1.copy(ctx.hero.pos).setY(ctx.hero.pos.y + 1.6) : null, x: p.x, y: p.y, z: p.z, yaw: R.yaw });
+    const n = R.wep === 'darts' ? 'bow' : R.wep; R.A.update(dt, { ground: ground.f, mode: ['foot', 'air', 'swim', 'sit', 'lie', 'foot'][m] || 'foot', speed: num(s[5], 0, 9), vy: num(s[6], -60, 20), turn: num(s[13], -1, 1), skid: !!(f & 32), beam: !!(f & 64), crouch: !!(f & 9), aim: num(s[9], 0, 1), aimPitch: num(s[10], -1, 1), draw: num(s[11], 0, 1), armed: n === 'none' ? null : n, guard: !!(f & 4), look: R.d2 < 7 ? t1.copy(ctx.hero.pos).setY(ctx.hero.pos.y + 1.6) : null, x: p.x, y: p.y, z: p.z, yaw: R.yaw });
   }
   const t0 = (R) => now() - R.off - delay(R);
   /** Nombres sobre la cabeza. Se colocan con la cámara ya puesta. */

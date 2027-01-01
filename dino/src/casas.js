@@ -113,11 +113,29 @@ export function emblema(g, x, y, z, s, c, sym) { const T = (a, b, d) => g.tri([x
 
 /* ---------- Defensa ---------- */
 /** Lienzo de muralla a lo largo de x, con camino de ronda. El exterior es +z. */
-export function lienzo(g, len, h, { t = 2.7, st = COL.gris, l = L.sillar, lod = 0, slits = true, low = 3 } = {}) {
+export function lienzo(g, len, h, { t = 2.7, st = COL.gris, l = L.sillar, lod = 0, slits = true, low = 3, ivy = null } = {}) {
   g.box(l, len, h + low, t, 0, -low, 0, { t: st, bat: lod ? 0 : 0.35, no: 8 | (lod ? 0 : 0) }); if (g.phys) { g.wall(0, -low, 0, len, h + low, t, 0, l); g.deck(0, h, 0, len, t); }
   if (lod) { g.box(l, len, 1.5, 0.6, 0, h - 0.2, t / 2 + 0.1, { t: st, no: 40 }); return; }
   const z = t / 2 + 0.12; g.box(l, len, 0.4, 0.62, 0, h - 0.35, z, { t: mul(st, 0.92), no: 35 }); for (let i = 0, n = Math.round(len / 0.95); i < n; i++) g.box(l, 0.3, 0.42, 0.42, -len / 2 + ((i + 0.5) / n) * len, h - 0.77, t / 2 + 0.16, { t: mul(st, 0.8), no: 36 }); g.box(l, len, 0.75, 0.46, 0, h, z + 0.06, { t: st, no: 11 }); const n = Math.max(1, Math.round(len / 2)); for (let i = 0; i < n; i++) { const x = -len / 2 + ((i + 0.5) / n) * len; g.box(l, (len / n) * 0.56, 0.95, 0.46, x, h + 0.75, z + 0.06, { t: st }); g.box(l, (len / n) * 0.56 + 0.12, 0.12, 0.58, x, h + 1.7, z + 0.06, { t: mul(st, 1.1), no: 0 }); } g.box(l, len, 0.55, 0.3, 0, h, -t / 2 + 0.15, { t: st, no: 11 });
   g.wall(0, h, z + 0.06, len, 1.75, 0.46, 0, l); if (slits) for (let i = 0, m = Math.max(1, Math.round(len / 6)); i < m; i++) { const x = -len / 2 + ((i + 0.5) / m) * len; g.box(L.liso, 0.16, 1.5, 0.04, x, h * 0.5, t / 2 + 0.17, { t: DARK }); g.box(l, 0.62, 0.2, 0.12, x, h * 0.5 + 1.5, t / 2 + 0.2, { t: mul(st, 1.1), no: 32 }); }
+  if (ivy) for (const f of [0, PI]) for (let i = 0, m = Math.max(1, Math.round(len / 13)); i < m; i++) { const w = 2.4 + ivy() * 2.6, x = (((i + 0.15 + ivy() * 0.7) / m) - 0.5) * (len - 3); g.at(x, 0, f ? -t / 2 : t / 2, f); hiedra(g, w, h * (0.45 + ivy() * 0.4), ivy, { n: Math.round(w * 1.3), s: 1.75, tilt: (y) => 0.35 * (1 - (y + low) / (h + low)) }); g.end(); }
+}
+/** Hiedra pegada a una pared: el plano z = 0 del marco actual, mirando a +z. Tallos que serpentean con hojas alrededor.
+    s = tamaño de la hoja, tilt(y) = cuánto sobresale la pared a esa altura, R = radio si la pared es redonda. */
+export function hiedra(g, w, h, r, { n = 7, down = false, s = 1, tilt = null, R = 0 } = {}) {
+  const step = 0.17 * s, M = (x, y, z) => { const q = z + (tilt ? tilt(y) : 0); if (!R) return [x, y, q]; const a = x / R; return [Math.sin(a) * (R + q), y, Math.cos(a) * (R + q) - R]; }, N = (x, nx, ny, nz) => { const a = R ? x / R : 0, l = Math.hypot(nx, ny, nz); return [(nx * Math.cos(a) + nz * Math.sin(a)) / l, ny / l, (nz * Math.cos(a) - nx * Math.sin(a)) / l]; };
+  for (let i = 0; i < n; i++) {
+    let x = ((i + r()) / n - 0.5) * w, y = down ? h : 0, a = (r() - 0.5) * 0.9; const m = Math.round((h * (0.35 + 0.65 * r())) / step), dir = down ? -1 : 1;
+    for (let k = 0; k < m; k++) {
+      a = clamp(a + (r() - 0.5) * 0.8, -1, 1); const X = x + Math.sin(a) * step, Y = y + Math.cos(a) * step * dir; if (Math.abs(X) > w / 2 || Y < 0 || Y > h) { a = -a; continue; }
+      const e = 0.014 * s * (1.2 - k / m), [A, B, yA, yB] = down ? [X, x, Y, y] : [x, X, y, Y]; g.quad(M(A - e, yA, 0.02), M(A + e, yA, 0.02), M(B + e, yB, 0.02), M(B - e, yB, 0.02), L.viga, [[0, 0], [0.03, 0], [0.03, 0.17], [0, 0.17]], [0.3, 0.22, 0.16], N(x, 0, 0, 1));
+      for (let j = 0, q = 2 + ((r() * 2.2) | 0); j < q; j++) { // hoja de tres puntas: la central y dos lóbulos
+        const f = (0.062 + r() * 0.07) * s * (1.15 - 0.35 * (k / m)), b = (r() - 0.5) * 2.2 - PI / 2, c = Math.cos(b), d = Math.sin(b), cx = X + (r() - 0.5) * 0.36 * s, cy = Math.max(0.05, Y + (r() - 0.5) * 0.32 * s), cz = 0.03 + r() * 0.1 * s, t = (r() - 0.5) * 0.06 * s, v = (0.42 + r() * 0.62) * (r() < 0.14 ? 1.5 : 1), dry = r() < 0.035, K = dry ? [0.34 * v, 0.25 * v, 0.1 * v] : [0.13 * v + 0.02, 0.31 * v, 0.07 * v], n0 = N(cx, (r() - 0.5) * 0.9, 0.1 + r() * 0.5, 1);
+        const P = (a, e, z = 0) => M(cx + (c * a - d * e) * f, cy + (d * a + c * e) * f, cz + z), uv = [[0, 0], [0.1, 0], [0.1, 0.1], [0, 0.1]], U = [[0, 0], [0.1, 0], [0.1, 0.1]];
+        g.quad(P(-0.5, 0, 0.01), P(0.25, -0.42), P(1.45, 0, t), P(0.25, 0.42), L.liso, uv, K, n0); g.tri(P(-0.45, 0, 0.01), P(0.28, -1.02, -t), P(0.5, -0.24), L.liso, U, K, n0); g.tri(P(-0.45, 0, 0.01), P(0.5, 0.24), P(0.28, 1.02, -t), L.liso, U, K, n0);
+      } x = X; y = Y;
+    }
+  }
 }
 /** Torre redonda: `top` = almena, aguja, cupula o plana. */
 export function torre(g, R, H, { st = COL.gris, l = L.sillar, top = 'almena', rt = COL.pizarra, rf = L.teja, lod = 0, win = true, c1, c2, sh = 3, r = Math.random, low = 3, slim = 1, fin = COL.oro, n: N } = {}) {

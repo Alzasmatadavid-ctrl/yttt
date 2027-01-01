@@ -77,7 +77,9 @@ export function createHolds(ctx) {
     if (!got) return null; out.d = best; out.x = ox + dx * best; out.y = oy + dy * best; out.z = oz + dz * best; out.m = got.m; out.q = got; return out;
   };
   H.land = { k: 3, m: LADERA };
-  H.inside = (x, y, z) => { for (const q of S) { if (q.k === 2) { if (x > q.B[0] && x < q.B[3] && z > q.B[2] && z < q.B[5] && y > q.B[1] && y < q.B[4]) { const h = q.at(x, z); if (h !== undefined && y < h - 0.25) return true; } continue; } if (y < q.b || y > q.t) continue; const X = x - q.x, Z = z - q.z; if (q.k === 1) { const r = q.r0 + ((q.r1 - q.r0) * (y - q.b)) / Math.max(0.01, q.t - q.b); if (X * X + Z * Z < r * r) return true; } else if (Math.abs(X * q.c - Z * q.s) < q.w && Math.abs(X * q.s + Z * q.c) < q.d) return true; } return y < groundY(x, z) - 0.05; };
+  /** ¿Está ese punto dentro de la roca? Se cuentan las caras que tiene encima: bajo un saliente, entran y salen por igual. */
+  const within = (q, x, y, z) => { const A = q.T; let w = 0; for (let i = 0; i < A.length; i += 9) { const ux = A[i + 3], uz = A[i + 5], vx = A[i + 6], vz = A[i + 8], D = uz * vx - ux * vz; if (Math.abs(D) < 1e-9) continue; const X = x - A[i], Z = z - A[i + 2], a = (Z * vx - X * vz) / D, b = (X * uz - Z * ux) / D; if (a >= 0 && b >= 0 && a + b <= 1 && A[i + 1] + A[i + 4] * a + A[i + 7] * b > y) w += D > 0 ? 1 : -1; } return w > 0; };
+  H.inside = (x, y, z) => { for (const q of S) { if (q.k === 2) { if (x > q.B[0] && x < q.B[3] && z > q.B[2] && z < q.B[5] && y > q.B[1] && y < q.B[4]) { const h = q.at(x, z); if (h !== undefined && y < h - 0.25 && within(q, x, y, z)) return true; } continue; } if (y < q.b || y > q.t) continue; const X = x - q.x, Z = z - q.z; if (q.k === 1) { const r = q.r0 + ((q.r1 - q.r0) * (y - q.b)) / Math.max(0.01, q.t - q.b); if (X * X + Z * Z < r * r) return true; } else if (Math.abs(X * q.c - Z * q.s) < q.w && Math.abs(X * q.s + Z * q.c) < q.d) return true; } return y < groundY(x, z) - 0.05; };
 
   /* ---------- Cimas: todo lo que se puede pisar en un punto ---------- */
   const T = [], F = [];
@@ -86,6 +88,10 @@ export function createHolds(ctx) {
     T.length = F.length = 0; const add = (h, f) => { if (h === undefined || h < y0 || h > y1) return; let i = T.length; while (i > 0 && T[i - 1] > h) i--; T.splice(i, 0, h); F.splice(i, 0, f); };
     add(floors.get(cellKey(x, z)) ?? groundY(x, z), null); ctx.towns?.floorsAt(x, z, add); for (const d of decks) { if (d.town || Math.abs(x - d.x) > d.r || Math.abs(z - d.z) > d.r) continue; if (d.all) d.all(x, z, add); else add(d.at(x, z, y1), d.f || null); } return T;
   };
+  /** El suelo más alto que no pase de `top`. */
+  H.under = (x, z, top) => { const g = floors.get(cellKey(x, z)) ?? groundY(x, z), t = H.tops(x, z, -1e9, top); return t.length ? Math.max(g, t[t.length - 1]) : g; };
+  /** Altura de la roca natural en un punto, o -1e9 si no la hay. */
+  H.rock = (x, z) => { let b = -1e9; H.crags(x, z, 0, (o) => { const h = crag(o).at(x, z); if (h > b) b = h; }); ctx.world?.near(x, z, 4, (o) => { const q = thing(o), h = q ? q.at(x, z) : undefined; if (h > b) b = h; }); return b; };
   /** Hacia dónde mira el borde de un suelo en el punto en que se cruza. */
   H.rim = (f, x, z, o) => { if (!f || (!f.rr && !f.w)) return false; const X = x - f.x, Z = z - f.z; if (f.rr) { const l = Math.hypot(X, Z) || 1; o[0] = X / l; o[1] = Z / l; return true; } const c = Math.cos(f.ry), s = Math.sin(f.ry), u = X * c - Z * s, v = X * s + Z * c, a = f.w - Math.abs(u) < f.d - Math.abs(v); const p = a ? Math.sign(u) : 0, q = a ? 0 : Math.sign(v); o[0] = p * c + q * s; o[1] = -p * s + q * c; return true; };
   const rim = [0, 0], L = [];
@@ -111,7 +117,11 @@ export function createHolds(ctx) {
   H.follow = (p) => { small.x = p.x; small.z = p.z; small.r = 9; };
   /** Aparta un cuerpo de radio r de riscos y piedras, por la cara que toca. */
   H.push = (p, r, tall = 1.6) => {
-    let hit = false; const one = (q) => { if (p.x < q.B[0] - r || p.x > q.B[3] + r || p.z < q.B[2] - r || p.z > q.B[5] + r || p.y > q.B[4] - 0.1 || p.y + tall < q.B[1]) return; const A = q.T; let bx = 0, bz = 0, bd = r; for (const h of [0.75, 1.25]) { if (h > tall) break; const y = p.y + h; for (let i = 0; i < A.length; i += 9) { const ay = A[i + 1], uy = A[i + 4], vy = A[i + 7]; if (Math.min(ay, ay + uy, ay + vy) > y + r || Math.max(ay, ay + uy, ay + vy) < y - r) continue; const d = near3(p.x, y, p.z, A, i); if (d < bd && Math.hypot(C3[0], C3[2]) > 1e-4) { bd = d; bx = C3[0]; bz = C3[2]; } } } if (bd < r) { const l = Math.hypot(bx, bz); p.x += (bx / l) * (r - bd); p.z += (bz / l) * (r - bd); hit = true; } };
+    let hit = false; const one = (q) => {
+      if (p.x > q.B[0] && p.x < q.B[3] && p.z > q.B[2] && p.z < q.B[5] && p.y + 0.95 > q.B[1] && p.y + 0.95 < q.B[4] && within(q, p.x, p.y + 0.95, p.z)) { // se ha colado: sale por la cara más cercana, sin saltos
+        const A = q.T; let bd = 1.6, bx = 0, bz = 0; for (let i = 0; i < A.length; i += 9) { const d = near3(p.x, p.y + 0.95, p.z, A, i); if (d < bd && Math.hypot(C3[0], C3[2]) > 0.35 * d) { bd = d; bx = C3[0]; bz = C3[2]; } } if (bd < 1.6) { const l = Math.hypot(bx, bz) || 1, k = Math.min(bd + r, 0.16); p.x -= (bx / l) * k; p.z -= (bz / l) * k; hit = true; } return;
+      }
+      if (p.x < q.B[0] - r || p.x > q.B[3] + r || p.z < q.B[2] - r || p.z > q.B[5] + r || p.y > q.B[4] - 0.1 || p.y + tall < q.B[1]) return; const A = q.T; let bx = 0, bz = 0, bd = r; for (const h of [0.75, 1.25]) { if (h > tall) break; const y = p.y + h; for (let i = 0; i < A.length; i += 9) { const ay = A[i + 1], uy = A[i + 4], vy = A[i + 7]; if (Math.min(ay, ay + uy, ay + vy) > y + r || Math.max(ay, ay + uy, ay + vy) < y - r) continue; const d = near3(p.x, y, p.z, A, i); if (d < bd && Math.hypot(C3[0], C3[2]) > 1e-4) { bd = d; bx = C3[0]; bz = C3[2]; } } } if (bd < r) { const l = Math.hypot(bx, bz); p.x += (bx / l) * (r - bd); p.z += (bz / l) * (r - bd); hit = true; } };
     H.crags(p.x, p.z, r, (o) => one(crag(o))); ctx.world?.near(p.x, p.z, 4 + r, (o) => { const q = thing(o); if (q) one(q); }); return hit;
   };
   const C3 = [0, 0, 0];
