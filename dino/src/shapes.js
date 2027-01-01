@@ -301,9 +301,25 @@ export function dead(lod) {
 }
 /** Cactus saguaro. */
 export function cactus() {
-  const arm = (x, z, y0, y1, R) => { const g = new THREE.CylinderGeometry(R, R * 1.05, y1 - y0, 10, 1).translate(x, (y0 + y1) / 2, z), top = new THREE.SphereGeometry(R, 10, 4, 0, 6.283, 0, 1.57).translate(x, y1, z), f = (X, Y, Z) => (Math.round((Math.atan2(Z - z, X - x) / 6.283) * 10) % 2 ? 1.15 : 0.7); return [paint(g, f, [0.11, 0.2, 0.075]), paint(top, f, [0.14, 0.24, 0.09])]; };
-  const elbow = (x, z, y, s) => paint(limb([0, y - 0.2, 0], [x, y, z], 0.21, 0.23), () => 0.9, [0.11, 0.2, 0.075]);
-  return [['plain', merged([...arm(0, 0, -0.4, 4.6, 0.36), elbow(0.95, 0.1, 1.9), ...arm(0.95, 0.1, 1.85, 3.5, 0.24), elbow(-0.85, -0.2, 2.5), ...arm(-0.85, -0.2, 2.45, 3.8, 0.22), paint(new THREE.IcosahedronGeometry(0.13, 0).translate(0, 4.98, 0), () => 1, [0.8, 0.12, 0.3])])]];
+  const P = [], C = [], I = [], r = seeded(6, 12), v = new THREE.Vector3(), t = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3(), put = (x, y, z, c) => { P.push(x, y, z); C.push(...c); return P.length / 3 - 1; };
+  /** Columna acanalada que sigue una curva, con cúpula y espinas en las aristas. */
+  const column = (pts, R, ribs, seg) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), L = curve.getLength(), n = ribs * 2, rows = []; u.set(1, 0, 0);
+    for (let k = 0; k <= seg + 3; k++) {
+      const cap = Math.max(0, k - seg) / 3, f = Math.min(1, k / seg), q = cap ? Math.cos(cap * 1.5) : 0.86 + 0.14 * Math.min(1, f * 5) + 0.04 * Math.sin(f * 9 + R * 40); curve.getPointAt(f, v); curve.getTangentAt(f, t); w.crossVectors(t, u).normalize(); u.crossVectors(w, t).normalize(); v.addScaledVector(t, Math.sin(cap * 1.5) * R * 1.05); const row = [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.283, top = i % 2 === 0, e = R * q * (top ? 1.1 : 0.84), cork = Math.max(0, 1 - f * L * 1.6) * (R > 0.3 ? 1 : 0), m = (top ? 1.18 : 0.5) * (0.8 + 0.3 * f + 0.12 * r()), x = v.x + (u.x * Math.cos(a) + w.x * Math.sin(a)) * e, y = v.y + (u.y * Math.cos(a) + w.y * Math.sin(a)) * e, z = v.z + (u.z * Math.cos(a) + w.z * Math.sin(a)) * e;
+        row.push(put(x, y, z, [(0.15 + 0.14 * cork) * m, (0.205 - 0.02 * cork) * m, (0.1 - 0.01 * cork) * m]));
+        if (top && k < seg + 2 && k > 0) { const dx = (x - v.x) * 0.34, dy = (y - v.y) * 0.34, dz = (z - v.z) * 0.34, c = [0.62, 0.55, 0.36]; for (const s of [-1, 1]) { const o = put(x + t.x * 0.05, y + t.y * 0.05, z + t.z * 0.05, c); put(x - t.x * 0.05, y - t.y * 0.05, z - t.z * 0.05, c); put(x + dx + t.x * 0.12 * s, y + dy + t.y * 0.12 * s, z + dz + t.z * 0.12 * s, c); I.push(o, o + 1, o + 2); } }
+      }
+      if (k) { const b = rows[k - 1]; for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(b[i], row[i], b[j], b[j], row[i], row[j]); } } rows.push(row);
+    }
+    curve.getPointAt(1, v); return [v.x, v.y + R * 1.02, v.z];
+  };
+  const tips = [column([[0, -0.4, 0], [0.03, 1.6, 0.02], [-0.02, 4.5, 0]], 0.37, 11, 6), column([[0.2, 1.75, 0.02], [0.72, 1.82, 0.08], [0.95, 2.25, 0.1], [0.97, 3.5, 0.1]], 0.23, 8, 6), column([[-0.2, 2.35, -0.04], [-0.64, 2.42, -0.15], [-0.84, 2.8, -0.2], [-0.86, 3.75, -0.2]], 0.21, 8, 6)];
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); g.computeVertexNormals();
+  const bloom = tips.flatMap(([x, y, z], k) => Array.from({ length: k ? 2 : 4 }, (_, i) => { const a = i * 1.9 + k; return paint(new THREE.ConeGeometry(0.085, 0.16, 6, 1, true).rotateX(Math.PI).translate(x + Math.cos(a) * 0.12, y + 0.02, z + Math.sin(a) * 0.12), (X, Y) => 0.75 + (Y - y) * 3, [0.85, 0.5, 0.36]); }));
+  return [['plain', merged([g, ...bloom])]];
 }
 /** Costillar y calavera de un gigante. */
 export function bones() {

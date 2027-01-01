@@ -74,9 +74,9 @@ function skinMat() {
         #if NUM_DIR_LIGHTS > 0
         { /* la luz se cuela un poco en la zona de sombra, rojiza */ float nl = dot(normal, directionalLights[0].direction), wr = smoothstep(-.42, .25, nl) * (1. - smoothstep(-.02, .5, nl)); float lit = clamp(max(reflectedLight.directDiffuse.r, 0.) * 6. + .35, 0., 1.); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * vec3(.055, .018, .011) * wr * (1. - cl) * lit * vS; }
         #endif`)
-      .replace('#include <emissivemap_fragment>', `{ float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.3, .17, .12) * rim * (1. - cl) * ${RIM} * vS; }`);
+      .replace('#include <emissivemap_fragment>', `{ float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.3, .17, .12) * rim * (1. - cl) * ${RIM} * vS; }${LUNA}`);
   };
-  m.customProgramCacheKey = () => 'skin-human2'; m.u = u; return m;
+  m.customProgramCacheKey = () => 'skin-human3'; m.u = u; return m;
 }
 /** Ojos y, en la misma pieza, dientes y lengua (llevan uv.y = 2). */
 const eyeMat = () => {
@@ -105,8 +105,8 @@ const hairMat = () => {
         { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vU), s1 = dFdy(vU); vec3 tn = -q0 * s1.x + q1 * s0.x; float tl = length(tn); if (tl > 1e-9) { tn /= tl; vec3 fl = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); fl = normalize(fl - normal * dot(fl, normal) + vec3(1e-4)); if (dot(tn, fl) < 0.) tn = -tn; tn = normalize(mix(fl, tn, .3) + normal * (hh.b - .5) * .3); vec3 ld = directionalLights[0].direction, hv = normalize(ld + normalize(vViewPosition)); float a = dot(normalize(tn + normal * .12), hv), b = dot(normalize(tn - normal * .16), hv); float nl = clamp(dot(normal, ld) * .7 + .3, 0., 1.), lit = clamp(reflectedLight.directDiffuse.r / max(diffuseColor.r * directionalLights[0].color.r * .32, 1e-4), 0., 1.); reflectedLight.directSpecular += directionalLights[0].color * nl * lit * vS * (pow(max(0., 1. - a * a), 60.) * vec3(.011) + pow(max(0., 1. - b * b), 22.) * (uHair * .4 + .003)) * (.6 + .8 * hh.r); } }
         #endif`);
   };
-  { const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += (uHair * .22 + .0035) * (uAmb + uLit * .15) * (.6 + .8 * hh.r) * vS * (.55 + .45 * normalize((vec4(normal, 0.) * viewMatrix).xyz).y);'); }; }
-  m.customProgramCacheKey = () => 'hair5'; m.u = u; return m;
+  { const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += (uHair * .22 + .0035) * (uAmb + uLit * .15) * (.6 + .8 * hh.r) * vS * (.55 + .45 * normalize((vec4(normal, 0.) * viewMatrix).xyz).y);' + LUNA); }; }
+  m.customProgramCacheKey = () => 'hair6'; m.u = u; return m;
 };
 /** Pelo corto y barba: capas finas; en cada una solo se ve el corte de los pelos que nacen debajo. */
 const furMat = () => {
@@ -141,10 +141,12 @@ const wearMat = (cape) => {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(wR * mix(1., .72, uWet), .12, 1.);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n metalnessFactor = vM.x * .92;')
       .replace('#include <normal_fragment_maps>', `{ vec3 p1 = dFdx(-vViewPosition), p2 = dFdy(-vViewPosition); vec2 d1 = dFdx(vF), d2 = dFdy(vF); vec3 b2 = cross(p2, normal), b1 = cross(normal, p1), t = b2 * d1.x + b1 * d2.x, bb = b2 * d1.y + b1 * d2.y; float im = max(dot(t, t), dot(bb, bb)); if (im > 0.) { im = inversesqrt(im); normal = normalize(t * im * wN.x + bb * im * wN.y + normal); } }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= wA; reflectedLight.indirectSpecular *= wA; reflectedLight.directDiffuse *= mix(.55, 1., wA); reflectedLight.directSpecular *= wA;')
-      .replace('#include <emissivemap_fragment>', `{ vec3 vv = normalize(vViewPosition); if (vM.x > .5) { vec3 r = (vec4(reflect(-vv, normal), 0.) * viewMatrix).xyz; float up = smoothstep(-.25, .75, r.y); totalEmissiveRadiance += diffuseColor.rgb * wA * mix(uHaze * .16, mix(uZen, vec3(dot(uZen, vec3(.3, .6, .1))), .82) * .62 + uHazeS * .2, up); } else { float f = pow(1. - max(dot(vv, normal), 0.), 4.); totalEmissiveRadiance += diffuseColor.rgb * f * (vM.y < 1.5 ? .5 : .25) * (uAmb.g + uLit.r) * .5 * wA; } }`);
+      .replace('#include <emissivemap_fragment>', `{ vec3 vv = normalize(vViewPosition); if (vM.x > .5) { vec3 r = (vec4(reflect(-vv, normal), 0.) * viewMatrix).xyz; float up = smoothstep(-.25, .75, r.y); totalEmissiveRadiance += diffuseColor.rgb * wA * mix(uHaze * .16, mix(uZen, vec3(dot(uZen, vec3(.3, .6, .1))), .82) * .62 + uHazeS * .2, up); } else { float f = pow(1. - max(dot(vv, normal), 0.), 4.); totalEmissiveRadiance += diffuseColor.rgb * f * (vM.y < 1.5 ? .5 : .25) * (uAmb.g + uLit.r) * .5 * wA; } }${LUNA}`);
   };
-  m.customProgramCacheKey = () => (cape ? 'cape2' : 'wear2'); return m;
+  m.customProgramCacheKey = () => (cape ? 'cape3' : 'wear3'); return m;
 };
+/* Borde de luz de luna: de noche la gente se recorta contra el fondo en vez de quedar como una mancha negra. */
+const LUNA = ' { float nf = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 2.2); totalEmissiveRadiance += uAmb * uNight * (nf * .36 + .055) * (.28 + diffuseColor.rgb * 1.6); }';
 const clothMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.85, side: THREE.DoubleSide });
 
 /* ---------- Montaje ---------- */
