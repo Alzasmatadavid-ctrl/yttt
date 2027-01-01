@@ -6,20 +6,22 @@ import { KINDS } from './world.js';
 import { WATER, clamp, damp, groundY, lerp, smooth, surfaceY, wrapAngle } from './util.js';
 import { env } from './env.js';
 import { createClimb } from './climb.js';
+import { createBoarding } from './subir.js';
 
 /* La persona que juega: moverse, saltar, nadar, caer, montar y la cámara que la sigue. */
 const SOLID = new Set(['crag', 'rock', 'boulder', 'termite', 'bones', 'crystal', 'ember']); // chocan por su forma real (holds.js)
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), t1 = V(), t2 = V(), t3 = V(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e1 = new THREE.Euler();
+const STILL = { x: 0, y: 0, sprint: false, up: false, down: false };
 export const VIEWS = ['Tercera persona', 'Primera persona', 'Segunda persona'];
 
 export function createHero(ctx, look) {
   const { scene, fx } = ctx, H = createHuman(look, { q: ctx.q?.hero ?? 2, cloth: true, now: true }), A = createHumanAnim(H); scene.add(H.root);
   const h = { H, A, pos: V(), vel: V(), yaw: 0, speed: 0, mode: 'foot', ground: true, crouch: false, aim: 0, draw: 0, ride: null, roll: 0, rollYaw: 0, safe: 0, fall: 0, weapon: 'none', heldTwo: false, coyote: 0, slide: 0, step: 0, swimming: false, free: false, sit: false, lie: false, stand: 0, still: 0, mounting: 0, from: V(), indoor: null, wet: 0, look: null, side: 1 };
   const cam = (h.cam = { yaw: 0, pitch: 0.12, dist: 4, off: 0, offP: 0, idle: 9, view: 0, fov: 52, shake: 0, pos: V(), at: V(), roll: 0, pivot: V(), snap: true, talk: null });
-  const C = (h.climb = createClimb(ctx, h));
+  const C = (h.climb = createClimb(ctx, h)), B = (h.board = createBoarding(ctx, h));
   h.equip = (n) => { h.ammo = n === 'darts' ? 'dart' : 'arrow'; if (n === 'darts') n = 'bow'; if (h.weapon === n) return; h.weapon = n; H.sheath(n === 'sword'); A.equip('r', null); A.equip('l', null); if (n === 'none') return; const g = makeGear(n); if (g) A.equip(n === 'bow' ? 'l' : 'r', g); };
   A.step = (k, sp) => { if (h.swimming) return; const s = Math.sin(h.yaw), c = Math.cos(h.yaw); fx.dust(h.pos.x + c * k * 0.1, h.pos.z - s * k * 0.1, sp > 4.5 ? 0.22 : 0.04); ctx.foot?.(sp); };
-  h.place = (x, z, yaw = 0, y) => { C.stop(); h.skid = 0; h.pos.set(x, y ?? surfaceY(x, z, 1e4), z); h.vel.set(0, 0, 0); h.yaw = cam.yaw = yaw; h.ground = true; h.fall = 0; cam.snap = true; };
+  h.place = (x, z, yaw = 0, y) => { C.stop(); B.stop(); h.skid = 0; h.pos.set(x, y ?? surfaceY(x, z, 1e4), z); h.vel.set(0, 0, 0); h.yaw = cam.yaw = yaw; h.ground = true; h.fall = 0; cam.snap = true; };
   h.stun = (yaw, f) => { if (C.mode) C.drop(); h.vel.x += Math.sin(yaw) * f; h.vel.z += Math.cos(yaw) * f; h.vel.y = Math.max(h.vel.y, 2.4); h.ground = false; if (!A.playing()) A.play('hit', 0.5); cam.shake = Math.max(cam.shake, 0.6); };
   h.armed = () => h.weapon !== 'none' && h.weapon !== 'torch';
 
@@ -37,6 +39,7 @@ export function createHero(ctx, look) {
 
   /* ---------- A pie ---------- */
   function foot(dt, I, S) {
+    if (B.off) { h.vel.set(0, 0, 0); h.ground = true; h.swimming = false; return; }
     const p = h.pos, v = h.vel, mag = Math.min(1, Math.hypot(I.x, I.y)), busy = A.playing() && !SUAVES.has(A.playing()), weak = (S.slow || 1) * (h.slowT > 0 ? 0.5 : 1) * (h.rootT > 0 ? 0.03 : 1);
     if (h.free) { C.update(dt, I); return fly(dt, I); } p.tall = h.crouch || h.skid > 0 || h.roll > 0 ? 1.02 : 1.6; if (C.update(dt, I)) return;
     let heading = cam.yaw - Math.atan2(I.x, I.y); const run = I.sprint && mag > 0.6 && S.stam > 1 && !h.crouch && h.aim < 0.3, top = h.swimming ? (run ? 2.9 : 1.9) : h.crouch ? 1.9 : h.aim > 0.3 ? 2 : run ? 6.9 : lerp(1.3, 4.4, mag ** 1.4); let want = mag < 0.06 ? 0 : (h.crouch || h.swimming || h.aim > 0.3 ? top * mag : top) * weak; if (busy) want *= 0.25; if (h.sit || h.lie) { if (mag > 0.3) h.sit = h.lie = false; want = 0; }
@@ -55,8 +58,9 @@ export function createHero(ctx, look) {
     const sink = WATER - fl; h.swimming = sink > 1.3 && p.y < WATER - 1.05; h.wading = !h.swimming && sink > 0.25 && p.y < WATER - 0.2; h.deep = h.swimming && p.y < WATER - 1.95;
     if (h.swimming) { const top = WATER - 1.42, low = p.y < top - 0.3; v.y = damp(v.y, I.down ? -2.7 : I.up && low ? 2.9 : low ? 0.12 : (top - p.y) * 4, 6, dt); p.y += v.y * dt; if (p.y < fl + 0.25) { p.y = fl + 0.25; v.y = Math.max(0, v.y); } h.ground = false; h.fall = 0; }
     else if (h.ground && v.y <= 0 && fl > p.y - (h.speed > 0.5 ? 0.55 : 0.3)) { const up = fl - p.y, lim = h.speed * dt * 1.1 + 0.05; if (Math.abs(up) > lim) h.step = clamp(h.step + up - Math.sign(up) * lim, -0.6, 0.65); /* escalón: el cuerpo lo sube poco a poco */ p.y = fl; v.y = 0; h.coyote = 0.1; }
-    else { h.ground = false; h.coyote -= dt; v.y -= 16.5 * dt; v.y = Math.max(v.y, -58); if (v.y > 0 && !env.inside) { /* techo o saliente: la cabeza topa */ const Hd = ctx.holds; Hd.gather(p.x, p.y + 1, p.z, 4.6); const up = 0.72 + v.y * dt, c = Hd.cast(p.x, p.y + 1.05, p.z, 0, 1, 0, up, false); if ((c && c.ny < -0.2) || Hd.tops(p.x, p.z, p.y + 1.25, p.y + 1.05 + up).length) v.y = -0.4; } p.y += v.y * dt; if (v.y < 0) h.fall += dt; if (p.y <= fl) { let hit = -v.y; if (hit > 6 && ctx.course?.soft(p)) { if (hit > 11) ctx.leap?.(hit); hit = 5; h.crouch = true; fx.hay?.(p.x, p.y, p.z); ctx.sound?.('hay'); } p.y = fl; v.y = 0; h.ground = true; h.fall = 0; h.coyote = 0.1; if (hit > 7) { ctx.note?.('caida'); fx.dust(p.x, p.z, hit * 0.05); ctx.foot?.(hit); } const tuck = hit > 7.6 && (mag > 0.55 || I.down) && h.roll <= 0 && !env.inside; if (tuck) { h.rollYaw = h.speed > 1 ? Math.atan2(v.x, v.z) : h.yaw; h.roll = 0.5; h.back = false; h.yaw = h.rollYaw; ctx.sound?.('swing'); } if (hit > (tuck ? 17 : 14)) ctx.fell?.(tuck ? hit * 0.8 : hit); } }
+    else { h.ground = false; h.coyote -= dt; v.y -= 16.5 * dt; v.y = Math.max(v.y, -58); if (v.y > 0 && !env.inside) { /* techo o saliente: la cabeza topa */ const Hd = ctx.holds; Hd.gather(p.x, p.y + 1, p.z, 4.6); const up = 0.72 + v.y * dt, c = Hd.cast(p.x, p.y + 1.05, p.z, 0, 1, 0, up, false); if ((c && c.ny < -0.2) || Hd.tops(p.x, p.z, p.y + 1.25, p.y + 1.05 + up).length) v.y = -0.4; } p.y += v.y * dt; if (v.y < 0) h.fall += dt; if (p.y <= fl) { let hit = -v.y; if (hit > 6 && ctx.course?.soft(p)) { if (hit > 11) ctx.leap?.(hit); hit = 5; h.crouch = true; fx.hay?.(p.x, p.y, p.z); ctx.sound?.('hay'); } p.y = fl; v.y = 0; h.ground = true; h.fall = 0; h.coyote = 0.1; if (h.plunge) hit = ctx.plunge?.(hit) ?? hit; if (hit > 7) { h.din = Math.max(h.din || 0, Math.min(1.7, hit * 0.1)); ctx.note?.('caida'); fx.dust(p.x, p.z, hit * 0.05); ctx.foot?.(hit); } const tuck = hit > 7.6 && (mag > 0.55 || I.down) && h.roll <= 0 && !env.inside; if (tuck) { h.rollYaw = h.speed > 1 ? Math.atan2(v.x, v.z) : h.yaw; h.roll = 0.5; h.back = false; h.yaw = h.rollYaw; ctx.sound?.('swing'); } if (hit > (tuck ? 17 : 14)) ctx.fell?.(tuck ? hit * 0.8 : hit); } }
     h.step = h.ground ? damp(h.step, 0, 11, dt) : 0; if (h.wading) { v.x *= 1 - 1.6 * dt; v.z *= 1 - 1.6 * dt; }
+    { /* ruido: correr, rodar y caer se oye; la lluvia, la nieve y la hierba lo tapan */ const k = h.skid > 0 || h.roll > 0 ? 1.1 : h.crouch ? (h.speed > 0.4 ? 0.3 : 0.24) : h.running ? 1.25 : h.speed > 2 ? 0.85 : h.speed > 0.4 ? 0.6 : 0.42, soft = (1 - 0.35 * (env.roof ? 0 : env.rain || 0)) * (terr ? 0.92 : 1.08) * (env.snow > 0.3 ? 0.82 : 1); h.din = damp(h.din || 0, 0, 1.4, dt); h.loud = Math.max(k * soft, h.din); }
     h.speed = Math.hypot(v.x, v.z); h.moved = (h.moved || 0) + h.speed * dt; h.still = h.speed < 0.25 && h.ground ? h.still + dt : 0;
   }
   /** Vuelo libre del modo creativo. */
@@ -71,11 +75,11 @@ export function createHero(ctx, look) {
   /* ---------- Montar ---------- */
   /** Deslizarse por el suelo a la carrera: pasa por debajo de barras y ramas. */
   h.slip = () => { if (!h.ground || h.speed < 5 || h.roll > 0 || h.skid > 0) return false; h.skid = 0.75; h.rollYaw = Math.atan2(h.vel.x, h.vel.z); h.yaw = h.rollYaw; h.crouch = false; ctx.sound?.('slip'); fx.dust(h.pos.x, h.pos.z, 0.3); return true; };
-  h.mount = (D) => { C.stop(); h.from.copy(h.pos); h.ride = D; D.rider = h; h.mode = 'ride'; h.mounting = 0.55; h.crouch = false; h.sit = false; h.ground = false; h.vel.set(0, 0, 0); cam.off = wrapAngle(cam.yaw - D.yaw); cam.offP = 0; cam.settle = 2.6; };
-  h.dismount = (thrown) => { const D = h.ride; if (!D) return; h.ride = null; D.rider = null; h.mode = 'foot'; const s = D.yaw + Math.PI / 2, r = 2.4 * D.size; cam.yaw = D.yaw + cam.off; cam.pitch = 0.12; if (thrown || D.mode === 'fly') { h.vel.set(Math.sin(D.yaw) * D.v * 0.7, 2, Math.cos(D.yaw) * D.v * 0.7); h.pos.y += 0.6; h.ground = false; } else { h.pos.set(D.pos.x + Math.sin(s) * r, 0, D.pos.z + Math.cos(s) * r); h.pos.y = surfaceY(h.pos.x, h.pos.z, D.pos.y + 2); if (D.mode === 'swim') h.pos.y = Math.max(h.pos.y, Math.min(D.pos.y, WATER - 1.42)); h.vel.set(0, 0, 0); h.ground = true; } h.yaw = D.yaw; h.fall = 0; H.root.quaternion.identity(); D.effort = 0; D.up = 0; D.turn = 0; D.wantV = 0; };
+  h.mount = (D, quick) => { C.stop(); h.skid = h.roll = 0; h.from.copy(h.pos); const real = !quick && h.ground && B.start(D); if (!real) B.stop(); h.ride = D; D.rider = h; h.mode = 'ride'; h.mounting = real ? 0 : 0.55; h.crouch = false; h.sit = false; h.ground = false; h.vel.set(0, 0, 0); cam.off = wrapAngle(cam.yaw - D.yaw); cam.offP = 0; cam.settle = 2.6; };
+  h.dismount = (thrown) => { const D = h.ride; if (!D) return; if (B.on && D.mode !== 'fly') { B.stop(); h.ride = null; D.rider = null; h.mode = 'foot'; h.ground = h.pos.y < surfaceY(h.pos.x, h.pos.z, h.pos.y + 0.3) + 0.3; h.vel.set(0, 0, 0); h.fall = 0; H.root.quaternion.identity(); D.wantV = 0; return; } B.stop(); const slide = !thrown && B.leave(D); h.ride = null; D.rider = null; h.mode = 'foot'; if (slide) { cam.yaw = D.yaw + cam.off; cam.pitch = 0.12; h.vel.set(0, 0, 0); h.ground = true; h.fall = 0; D.effort = 0; D.up = 0; D.turn = 0; D.wantV = 0; return; } const s = D.yaw + Math.PI / 2, r = 2.4 * D.size; cam.yaw = D.yaw + cam.off; cam.pitch = 0.12; if (thrown || D.mode === 'fly') { h.vel.set(Math.sin(D.yaw) * D.v * 0.7, 2, Math.cos(D.yaw) * D.v * 0.7); h.pos.y += 0.6; h.ground = false; } else { h.pos.set(D.pos.x + Math.sin(s) * r, 0, D.pos.z + Math.cos(s) * r); h.pos.y = surfaceY(h.pos.x, h.pos.z, D.pos.y + 2); if (D.mode === 'swim') h.pos.y = Math.max(h.pos.y, Math.min(D.pos.y, WATER - 1.42)); h.vel.set(0, 0, 0); h.ground = true; } h.yaw = D.yaw; h.fall = 0; H.root.quaternion.identity(); D.effort = 0; D.up = 0; D.turn = 0; D.wantV = 0; };
   /** Órdenes del mando al dragón montado. */
   h.pilot = (I, dt) => {
-    const D = h.ride; if (!D) return; h.deep = D.mode === 'swim' && h.pos.y + 0.9 < WATER - 0.15; h.swimming = false; if (D.steer) { D.steer(I, cam); return; } const mag = Math.min(1, Math.hypot(I.x, I.y));
+    const D = h.ride; if (!D) return; if (B.on) { D.wantV = 0; D.up = 0; D.asleep = false; if (D.F) { D.posture = 'sit'; D.look = (h.eye ||= V()).copy(h.pos).setY(h.pos.y + 1.5); } if (D.steer) D.steer(STILL, cam); return; } h.deep = D.mode === 'swim' && h.pos.y + 0.9 < WATER - 0.15; h.swimming = false; if (D.steer) { D.steer(I, cam); return; } const mag = Math.min(1, Math.hypot(I.x, I.y));
     if (D.mode === 'ground') { D.asleep = false; D.posture = I.brake ? 'alert' : 'calm'; if (mag > 0.12) { D.wantYaw = D.yaw + cam.off - Math.atan2(I.x, I.y); D.wantV = lerp(2.2, 6.4, mag) * (I.sprint ? 1.9 : 1) * Math.sqrt(D.size); } else D.wantV = 0; if (I.up) D.takeoff(); }
     else { D.turn = damp(D.turn, clamp(I.x * 1.15, -1, 1), 5, dt); D.effort = damp(D.effort, I.sprint ? 1 : Math.abs(I.y) > 0.25 ? I.y : 0, 4, dt); D.up = (I.up ? 1 : 0) - (I.down ? 1 : 0); if (D.landing && (I.up || I.sprint)) D.landing = 0; }
   };
@@ -84,7 +88,9 @@ export function createHero(ctx, look) {
   const pose = { ground: (x, z) => surfaceY(x, z, h.pos.y + 0.4), hands: null }, hp = { l: V(), r: V() };
   function draw(dt) {
     const D = h.ride, r = H.root; if (h.aim > 0 || h.wantAim) h.aim = damp(h.aim, h.wantAim ? 1 : 0, 9, dt); if (h.aim < 0.01 && !h.wantAim) h.aim = 0;
-    if (D) {
+    if ((D && B.on) || B.off) {
+      for (const k of ['l', 'r']) if (A.hold[k]) A.hold[k].visible = false; h.stowed = true; const s = B.on ? B.step(dt, r) : B.slide(dt, r); A.update(dt, { ...pose, mode: 'foot', speed: 0, vy: 0, turn: 0, armed: null, look: null, pitch: 0, bank: 0, gallop: 0, width: (D?.girth ?? 0.4 * Math.min(1.2, D?.size || 1)) + 0.03, first: cam.view === 1, headX: 0, x: h.pos.x, y: h.pos.y, z: h.pos.z, yaw: h.yaw, ...s });
+    } else if (D) {
       D.seat(t1, q1); h.mounting = Math.max(0, h.mounting - dt); const k = 1 - h.mounting / 0.55, f = k * k * (3 - 2 * k); q2.setFromEuler(e1.set(0, h.yaw, 0)); r.quaternion.copy(q2).slerp(q1, f); t2.copy(t1).addScaledVector(t3.set(0, 1, 0).applyQuaternion(q1), -0.06 + (D.tackUp || 0)); r.position.copy(h.from).lerp(t2, f); r.position.y += Math.sin(f * Math.PI) * 1.1; h.pos.copy(r.position); if (f >= 1) h.yaw = D.yaw; h.speed = 0; h.vel.set(0, 0, 0);
       const fly = D.mode === 'fly'; let hands = null; if (D.rein && f >= 1) { D.rein(hp); hands = hp; } A.update(dt, { mode: f > 0.5 ? 'ride' : 'air', vy: 2, pitch: D.pitch, bank: D.bank, gallop: fly ? clamp((D.v - 18) / 36, 0, 1) : clamp(D.speed / 12, 0, 0.5), width: (D.girth ?? 0.4 * Math.min(1.2, D.size)) + (D.tackUp ? 0.03 : 0), armed: null, look: h.look, x: h.pos.x, y: h.pos.y, z: h.pos.z, yaw: h.yaw, first: cam.view === 1, hands });
     } else if (C.mode) {

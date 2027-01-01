@@ -10,6 +10,8 @@ export function createRopes(scene, ctx) {
   R.add = (o) => { const zip = !!o.b, n = zip ? 24 : N, g = shape(n), m = new THREE.Mesh(g, o.kind === 'cadena' ? mats.solid : mats.straw); m.layers.enable(1); m.castShadow = true; Object.assign(o, { m, n, w: zip ? 0.035 : 0.042, used: 0, wx: 0, wz: 0, vx: 0, vz: 0, s: 1 }); const L = zip ? Math.hypot(o.b[0] - o.a[0], o.b[1] - o.a[1], o.b[2] - o.a[2]) : o.len; still(o, L); g.boundingSphere = new THREE.Sphere(zip ? new THREE.Vector3((o.a[0] + o.b[0]) / 2, (o.a[1] + o.b[1]) / 2, (o.a[2] + o.b[2]) / 2) : new THREE.Vector3(o.a[0], o.a[1] - o.len / 2, o.a[2]), L); scene.add(m); R.list.push(o); return o; };
   const still = (o, L) => bend(o, o.b ? (k, q) => q.set(o.a[0] + (o.b[0] - o.a[0]) * k, o.a[1] + (o.b[1] - o.a[1]) * k - Math.sin(k * Math.PI) * L * 0.012, o.a[2] + (o.b[2] - o.a[2]) * k) : (k, q) => q.set(o.a[0] + Math.sin(k * 5) * 0.02, o.a[1] - k * o.len, o.a[2] + Math.cos(k * 4) * 0.02 - 0.02));
   R.remove = (f) => { for (const o of R.list.filter(f)) { o.m.removeFromParent(); o.m.geometry.dispose(); R.list.splice(R.list.indexOf(o), 1); } };
+  /** Cuerda en el aire mientras vuela el gancho: de la mano a la punta, con algo de comba. */
+  R.trail = (o, p, q) => { const L = p.distanceTo(q); bend(o, (k, v) => v.copy(p).lerp(q, k).setY(p.y + (q.y - p.y) * k - Math.sin(k * Math.PI) * L * 0.07)); };
   R.update = (dt, h) => {
     const p = ctx.caves && h.pos, C = h.climb; for (const o of R.list) {
       const dx = (o.b ? (o.a[0] + o.b[0]) / 2 : o.a[0]) - h.pos.x, dz = (o.b ? (o.a[2] + o.b[2]) / 2 : o.a[2]) - h.pos.z; o.m.visible = dx * dx + dz * dz < 260 * 260; if (!o.m.visible) continue; if (o.b) continue;
