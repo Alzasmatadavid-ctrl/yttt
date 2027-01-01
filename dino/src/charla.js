@@ -108,7 +108,8 @@ const fresh = (C) => C.K.filter((k) => !C.R.said.includes(hashK('f', k.f.i)) && 
 /* ---------- Saludar y despedirse ---------- */
 const asks = (t, T) => { T.asked = /De dónde|de lejos\?|Barco o camino/.test(t) ? 'origen' : /¿Y (tú|usted)\?|¿Nombre y|(Dime|Dígame) un nombre/.test(t) ? 'nombre' : null; };
 export function greet(C) {
-  const { R, rel, T } = C, about = fresh(C).filter((k) => !k.f.by && !FACTS[k.f.t].mundo); let t, act = 'wave', mood = null;
+  const { R, rel, T } = C, about = fresh(C).filter((k) => !k.f.by && !FACTS[k.f.t].mundo); let t, act = 'wave', mood = null; const malo = about.find((q) => (q.f.t === 'golpe' || q.f.t === 'amenaza') && q.how !== 'lejos' && q.sal > 0.1);
+  if (malo && !(rel.met && rel.rank < 0)) { mark(C, malo); t = line('infamia', C, { f: tell(malo, C) }); C.known = C.known || malo.how !== 'pueblo'; act = C.S.t.valentia < 0.4 ? 'cower' : 'shake'; mood = C.S.t.valentia < 0.4 ? 'asustado' : 'enfadado'; asks(t, T); return { text: t, act, mood, do: [], chips: chips(C) }; }
   if (!rel.met) { const k = about.find((q) => ['vio', 'familia', 'amistad', 'pueblo'].includes(q.how) && q.sal > 0.12); if (k) { mark(C, k); t = line('fama', { ...C, me: C.me }, { f: tell(k, C) }); C.known = k.how !== 'pueblo' || k.f.t !== 'caida'; } else t = line('hola0', C); }
   else { t = line('hola1', C); const k = about.find((q) => q.sal > 0.16); if (k && !(rel.rank < 0 && FACTS[k.f.t].w > 0)) { mark(C, k); t += ' ' + tell(k, C); } else if (R.notes.length && C.r() < 0.4 && rel.rank >= 0) t += ` ${fill('¿Qué tal por %x?', C, { x: safe(R.notes[R.notes.length - 1].x, 40) })}`; }
   const e = C.W.event; if (e && !e.good && C.W.home && C.r() < 0.45 && !R.said.includes(hashK('e', e.key ? e.key.length + e.id.length : 1))) { R.said.push(hashK('e', e.key ? e.key.length + e.id.length : 1)); t = `${t.split(/(?<=[.!?])\s/)[0]} ${e.say}`; mood = 'triste'; }

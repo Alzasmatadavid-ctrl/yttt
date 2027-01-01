@@ -93,6 +93,24 @@ rel<=-2 :: No tengo nada que <decirte|decirle>.
 rel<=-2&valentia>.6 :: <Tienes|Tiene> poca vergüenza viniendo aquí.
 rel<=-2&valentia<.4 :: Por favor… no quiero problemas.
 rel<=-2&clase=guardia :: <Te|Le> estoy vigilando.`,
+  /* Alguien sabe que has pegado o amenazado a una persona */
+  infamia: `
+Ah. <Tú|Usted>. %f
+Ya sé quién <eres|es>. %f
+Desde ahí <te|le> oigo bien. %f
+valentia>.6 :: ¿Y <vienes|viene> con tan poca vergüenza? %f
+valentia>.6&paciencia<.5 :: <Habla|Hable> rápido y <márchate|márchese>. %f
+valentia<.4 :: Por favor, no <te acerques|se acerque> más. %f
+valentia<.4 :: No quiero problemas. %f
+clase=guardia :: Las manos donde yo las vea. %f
+clase=guardia&disciplina>.7 :: Un paso atrás. %f
+disciplina>.7 :: Aquí no se hace eso. %f
+generosidad>.7 :: Quiero pensar que hubo un motivo. %f
+desconfianza>.62 :: No me equivocaba con <tu|su> cara. %f
+rol=sanador :: He tenido que curar lo que <haces|hace>. %f
+rol=anciano :: A mi edad ya he visto a muchos como <tú|usted>. %f
+rel>=2 :: Dime que no es verdad. %f
+rel>=2&nombre :: %n… No me lo esperaba de <ti|usted>. %f`,
   /* Llega a oídos de alguien que todavía no ha hablado contigo */
   fama: `
 Un momento. ¿No <eres|es> <tú|usted>…? %f

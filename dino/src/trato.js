@@ -39,7 +39,7 @@ export function createTrato(ctx) {
   };
   const X = (T.X = createMentes(J)); T.J = J; T.now = J.now;
   /** Apunta un hecho donde está quien juega. Si pasa en una población, lo ven quienes estén cerca. */
-  T.fact = (t, o = {}) => { if (!S()?.mem) return null; const p = o.x === undefined ? ctx.hero.pos : o, W = o.p ? ctx.towns.get(o.p) : ctx.towns.townAt?.(p.x, p.z, 24), w = o.w || (W ? ctx.crowd.people(W).filter((q) => q.c && q.id !== o.s && Math.hypot(q.c.pos.x - p.x, q.c.pos.z - p.z) < 19).slice(0, 10).map((q) => q.id) : []); return X.note(t, { x: p.x, z: p.z, ...o, p: o.p || W?.p.id || null, w }); };
+  T.fact = (t, o = {}) => { if (!S()?.mem) return null; const p = o.x === undefined ? ctx.hero.pos : o, W = o.p ? ctx.towns.get(o.p) : ctx.towns.townAt?.(p.x, p.z, 24), w = o.w || (W ? ctx.crowd.people(W).filter((q) => q.c && q.id !== o.s).map((q) => [q.id, Math.hypot(q.c.pos.x - p.x, q.c.pos.z - p.z)]).filter((q) => q[1] < 19).sort((a, b) => a[1] - b[1]).slice(0, 10).map((q) => q[0]) : []); return X.note(t, { x: p.x, z: p.z, ...o, p: o.p || W?.p.id || null, w }); };
 
   /* ---------- Panel ---------- */
   const P = { on: false, n: null, r: null, v: 0, tm: 0, why: false, kind: '' }, el = (q) => P.r.querySelector(q), alive = () => P.on && P.r?.isConnected;
