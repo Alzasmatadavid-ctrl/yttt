@@ -21,10 +21,12 @@ export function createMentes(J) {
   const X = { talk: null }, soc = new Map(), solo = new Map(), seen = new Map(); let ver = 0;
 
   /* ---------- Fichas ---------- */
+  /** Cambios hechos en el taller. */
+  X.edit = (id) => (J.edit ? J.edit(id) : J.mem()?.npc[id]?.edit);
   /** Vecindario de una población: se calcula la primera vez que hace falta. */
-  X.town = (pid) => { const p = TOWNS.find((q) => q.id === pid); if (!p) return null; let o = soc.get(pid); const L = J.people(pid); if (!L?.length) return o || null; if (!o || o.n !== L.length) { o = { p, n: L.length, ...society(p, L, (id) => J.mem()?.npc[id]?.edit) }; soc.set(pid, o); } return o; };
+  X.town = (pid) => { const p = TOWNS.find((q) => q.id === pid); if (!p) return null; let o = soc.get(pid); const L = J.people(pid); if (!L?.length) return o || null; if (!o || o.n !== L.length) { o = { p, n: L.length, ...society(p, L, (id) => X.edit(id)) }; soc.set(pid, o); } return o; };
   /** Ficha de una persona cualquiera: vecinos, quien gobierna, taberneros y gente de paso. */
-  X.sheet = (n) => { const t = X.town(pidOf(n.id))?.S.get(n.id); if (t) return t; let s = solo.get(n.id); if (!s) { const p = n.site?.p || mapa.get(pidOf(n.id)) || {}; s = sheet({ id: n.id, key: n.key, role: n.role, sex: n.sex, name: n.name, casa: n.casa, realm: p.realm || 'faro', place: p.name || 'casa', age: n.look?.age }, J.mem()?.npc[n.id]?.edit); solo.set(n.id, s); if (solo.size > 60) solo.delete(solo.keys().next().value); } return s; };
+  X.sheet = (n) => { const t = X.town(pidOf(n.id))?.S.get(n.id); if (t) return t; let s = solo.get(n.id); if (!s) { const p = n.site?.p || mapa.get(pidOf(n.id)) || {}; s = sheet({ id: n.id, key: n.key, role: n.role, sex: n.sex, name: n.name, casa: n.casa, realm: p.realm || 'faro', place: p.name || 'casa', age: n.look?.age }, X.edit(n.id)); solo.set(n.id, s); if (solo.size > 60) solo.delete(solo.keys().next().value); } return s; };
   X.forget = () => { soc.clear(); solo.clear(); seen.clear(); ver++; };
   const W0 = { ties: (id) => X.town(pidOf(id))?.ties.get(id) || [], person: (id) => X.town(pidOf(id))?.S.get(id), place: (id) => mapa.get(id), fame: (r) => J.fame(r) };
   X.ties = W0.ties;

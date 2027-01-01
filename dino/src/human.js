@@ -30,14 +30,24 @@ async function stack(uri, n) { const im = await new THREE.ImageLoader().loadAsyn
 export async function loadBody() {
   const buf = await bytes(bin); openBody(buf); try { worker = new Worker(new URL('./persona.worker.js', import.meta.url), { type: 'module' }); worker.onmessage = (e) => { const { id, r, error } = e.data, w = wait.get(id); wait.delete(id); if (error) console.warn('Persona:', error); if (w) (r ? w.done(r) : w.fail()); }; worker.onerror = () => { worker = null; const l = [...wait.values()]; wait.clear(); for (const w of l) w.fail(); }; worker.postMessage({ bin: buf }); } catch { worker = null; }
   const l = new THREE.TextureLoader(), one = async (k, uri, srgb) => { const t = await l.loadAsync(uri); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; T[k] = t; };
-  await Promise.all([one('skinM', skinM, false), one('skinF', skinF, false), one('maskM', maskM, false), one('maskF', maskF, false), one('brow', browT, false), one('strand', strandT, false), stack(clothT, 8).then((t) => { T.cloth = t; }), stack(clothN, 8).then((t) => { T.clothN = t; }), ...Object.entries(sheets).map(([f, uri]) => one(f.match(/(c_\w+)\.webp/)[1], uri, true))]);
+  await Promise.all([one('skinM', skinM, false), one('skinF', skinF, false), one('maskM', maskM, false), one('maskF', maskF, false), one('brow', browT, false), one('strand', strandT, false), stack(clothT, 8).then((t) => { T.cloth = t; }), stack(clothN, 8).then((t) => { T.clothN = t; }), ...Object.entries(sheets).map(([f, uri]) => one(f.match(/(c_\w+)\.webp/)[1], uri, true))]); finas(T.strand);
 }
 /** Calcula una persona: en el hilo aparte si lo hay, o aquí mismo. */
 function make(L, q, cloth, now, done) { if (now || !worker) { done(build(L, q, cloth)); return 0; } const id = ++seq; wait.set(id, { done, fail: () => done(build(L, q, cloth)) }); worker.postMessage({ id, L, q, cloth }); return id; }
 
 /* ---------- Materiales ---------- */
 /** Dónde crece la barba, medido desde la boca: deja libres labios, pómulos y cuello. */
-const BEARD = `float beard(vec3 p) { float ax = abs(p.x), k = smoothstep(.82, 1.2, length(p.xy / vec2(.0275, .0088))); k = max(k, step(p.z, -.03)); k *= 1. - smoothstep(-.003, .009, p.y - (.0205 + .85 * max(0., ax - .036))); return k * smoothstep(-.078, -.056, p.y - .35 * min(0., p.z + .03)) * smoothstep(-.112, -.098, p.z); }\n`;
+/** Versiones reducidas de los mechones que conservan, fila a fila, cuánto pelo hay: con las normales las puntas finas se borran de lejos y quedan escamas. */
+function finas(t) {
+  const im = t.image, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, W, H).data, out = [im]; let w = W, h = H, a = new Float32Array(W * H * 3), cov = new Float32Array(H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, q = d[i * 4 + 1] / 255; a[i * 3] = d[i * 4] * q; a[i * 3 + 1] = q; a[i * 3 + 2] = d[i * 4 + 2] * q; if (q > 0.36) cov[y * 4 + ((x * 4 / W) | 0)] += 4 / W; }
+  while (w > 4 && h > 1) {
+    const nw = w >> 1, nh = h >> 1, fx = w / nw, fy = h / nh, b = new Float32Array(nw * nh * 3), cv = new Float32Array(nh * 4), q = new ImageData(nw, nh), e = q.data, S = nw / 4; for (let y = 0; y < nh; y++) { const y0 = y * fy, y1 = Math.min(h - 1, y0 + fy - 1); for (let s = 0; s < 4; s++) cv[y * 4 + s] = (cov[y0 * 4 + s] + cov[y1 * 4 + s]) / 2; for (let x = 0; x < nw; x++) { const x0 = x * fx, x1 = x0 + fx - 1, o = (y * nw + x) * 3; for (let j = 0; j < 3; j++) b[o + j] = (a[(y0 * w + x0) * 3 + j] + a[(y0 * w + x1) * 3 + j] + a[(y1 * w + x0) * 3 + j] + a[(y1 * w + x1) * 3 + j]) / 4; } for (let s = 0; s < 4; s++) { const v = []; for (let x = 0; x < S; x++) v.push(b[(y * nw + s * S + x) * 3 + 1]); v.sort((m, n) => n - m); const n = cv[y * 4 + s] * S, i = Math.min(S - 1, n | 0), cut = Math.max(0.03, i ? (v[i - 1] + v[i]) / 2 : v[0] / Math.max(0.35, Math.min(1, n))), k = Math.min(6, 0.36 / cut); for (let x = 0; x < S; x++) { const o = y * nw + s * S + x, m = b[o * 3 + 1]; e[o * 4] = m > 0.004 ? b[o * 3] / m : 128; e[o * 4 + 1] = Math.min(255, m * k * 255); e[o * 4 + 2] = m > 0.004 ? b[o * 3 + 2] / m : 128; e[o * 4 + 3] = 255; } } }
+    out.push(q); a = b; cov = cv; w = nw; h = nh;
+  }
+  while (w > 1 || h > 1) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); const q = new ImageData(w, h); q.data.fill(150); out.push(q); } t.mipmaps = out; t.generateMipmaps = false; t.needsUpdate = true;
+}
+const BEARD = `float beard(vec3 p) { float ax = abs(p.x), k = smoothstep(.82, 1.2, length(p.xy / vec2(.0275, .0088))); k = max(k, step(p.z, -.03)); /* del bigote baja a la comisura y sube en curva hasta la patilla */ k *= 1. - smoothstep(mix(-.003, -.013, smoothstep(.024, .04, ax)), .006, p.y - (mix(.0185, .0085, smoothstep(.02, .034, ax)) + .046 * smoothstep(.034, .07, ax))); /* por abajo sigue la mandíbula: sube hacia la oreja */ return k * smoothstep(-.013, .011, p.y + .062 - .62 * max(0., -.026 - p.z)) * smoothstep(-.112, -.098, p.z); }\n`;
 const lin = (hex) => new THREE.Color(hex), RIM = '(uAmb.g + uLit.r) * .4';
 function skinMat() {
   const u = { tD: { value: null }, tK: { value: null }, uSkin: { value: new THREE.Color() }, uCloth: { value: new THREE.Color() }, uHair: { value: new THREE.Color() }, uPaint: { value: new THREE.Color() }, uK2: { value: new THREE.Vector4() }, uEye: { value: new THREE.Vector3() }, uMouth: { value: new THREE.Vector3() }, uLim: { value: new THREE.Vector4() } }, m = new THREE.MeshStandardMaterial({ roughness: 0.56 });
@@ -76,7 +86,7 @@ function skinMat() {
         #endif`)
       .replace('#include <emissivemap_fragment>', `{ float rim = pow(1. - max(dot(normalize(vViewPosition), normal), 0.), 3.); totalEmissiveRadiance += diffuseColor.rgb * vec3(.3, .17, .12) * rim * (1. - cl) * ${RIM} * vS; }${LUNA}`);
   };
-  m.customProgramCacheKey = () => 'skin-human3'; m.u = u; return m;
+  m.customProgramCacheKey = () => 'skin-human4'; m.u = u; return m;
 }
 /** Ojos y, en la misma pieza, dientes y lengua (llevan uv.y = 2). */
 const eyeMat = () => {
@@ -116,11 +126,12 @@ const furMat = () => {
     s.fragmentShader = `uniform vec3 uHair, uMouth; uniform sampler2D tK; varying float vS; varying vec2 vU, vT; varying vec3 vR;\n${BEARD}
       float h13(vec3 p) { p = fract(p * vec3(.1031, .1130, .0973)); p += dot(p, p.zyx + 31.3); return fract((p.x + p.y) * p.z); }\n` + s.fragmentShader.replace('#include <color_fragment>', `
         vec3 mk = texture2D(tK, vU).rgb; float den = vT.y > .5 ? mk.g * (1. - mk.r * .5) * beard(vR - uMouth) : mk.r; vec3 p = vR * 820., c = floor(p), f = fract(p) - .5; float r1 = h13(c), px = max(length(fwidth(p)), 1e-3), dot1 = 1. - length(f - (vec3(r1, fract(r1 * 7.3), fract(r1 * 13.7)) - .5) * .5) * 1.5;
+        float hgt = vT.y > .5 ? smoothstep(.04, .95, den) * mix(1., .55, smoothstep(-.014, .008, vR.y - uMouth.y)) : 1.; if (vT.x > hgt + .05) discard; /* se afina hacia los bordes y en el bigote */
         float keep = step(r1 * .8 + .1, den * 1.35) * step(vT.x * .8, dot1), all1 = step(vT.x * .75 + .12, den * (.75 + .25 * r1)); if (mix(keep, all1, smoothstep(.8, 1.7, px)) < .5) discard;
-        diffuseColor.rgb = (uHair + vec3(.003)) * (vT.x < .01 ? .84 + .2 * r1 : .62 + .7 * r1) * vS * (vT.y > .5 ? 1. : .92);`)
+        diffuseColor.rgb = (uHair + vec3(.003)) * (vT.x < .01 ? .84 + .2 * r1 : .72 + .62 * r1) * vS * (vT.y > .5 ? 1. : .92);`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directSpecular *= .15; reflectedLight.indirectSpecular *= .3;');
   };
-  m.customProgramCacheKey = () => 'fur2'; m.u = u; return m;
+  m.customProgramCacheKey = () => 'fur3'; m.u = u; return m;
 };
 /** Telas, cueros, pieles y metales. aM = (metal, lámina, pliegues, distancia al borde); el color lleva la sombra en su cuarto valor. */
 const wearMat = (cape) => {

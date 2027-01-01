@@ -22,7 +22,7 @@ export function build(L, q = 1, cloth = false) {
   { const e = piece('eyes'); if (q) { const t = piece('teeth'); for (let i = 1; i < t.uv.length; i += 2) t.uv[i] = 2; for (let i = 0; i < t.pos.length; i += 3) { t.pos[i] *= 0.84; t.pos[i + 2] -= 0.0035; } /* los dientes no asoman por las comisuras */ out.eyes = join([e, t]); } else out.eyes = join([e]); }
   { const bw = 'brow' + ['001', '004', '007', '010'][L.brow], a = piece(bw), b = piece('lashes'), U = (g, x, y, w, h) => { for (let i = 0; i < g.uv.length; i += 2) { g.uv[i] = x + g.uv[i] * w; g.uv[i + 1] = y + g.uv[i + 1] * h; } return g; }; out.brow = join([U(a, L.brow * 0.25, 0.5, 0.25, 0.5), U(b, 0, 0, 0.25, 0.5)]); out.browK = bw; }
   const h = grow(L, P, 0, R.head, jv, q, R.cut, R.out.pos, R.hiltAt < R.out.idx.length ? R.out.idx[R.hiltAt] : R.out.n); out.hair = h && { pos: F32(h.pos), nor: F32(h.nor), uv: F32(h.uv), ao: F32(h.ao), si: Uint8Array.from(h.si), sw: F32(h.sw), idx: index(h.idx, h.n) };
-  out.fur = fuzz(L, P, out.face, q, jv, R.cut);
+  out.fur = fuzz(L, P, out.face, q, jv, R.cut, R.head);
   const w = R.out; out.wear = w.n ? { pos: F32(w.pos), nor: F32(w.nor), uv: F32(w.uv), col: F32(w.col), m: F32(w.m), si: Uint8Array.from(w.si), sw: F32(w.sw), idx: index(w.idx, w.n), hilt: R.hiltAt } : null;
   if (suit) out.suit = piece(W.suit); if (shoes) out.shoes = piece('shoes');
   return out;

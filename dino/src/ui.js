@@ -15,6 +15,7 @@ import { FLY, GIFTS, ageName } from './drake.js';
 import { WEATHER, clock, env, setSky } from './env.js';
 import { WATER, biomeAt, clamp, groundY, lookAt, slopeAt } from './util.js';
 import { worldInfo } from './net.js';
+import { createTaller } from './taller.js';
 import { createBook } from './bestiario.js';
 import { CLOTHS } from './tack.js';
 import { GESTOS } from './humanAnim.js';
@@ -72,9 +73,9 @@ export function createUI(ctx) {
   };
 
   /* ---------- Menú de juego ---------- */
-  const book = createBook(ctx, U, { on, esc, sld, opt });
-  const TABS = [['bag', 'Mochila', 'bag'], ['craft', 'Fabricar', 'craft'], ['build', 'Construir', 'build'], ['pals', 'Compañeros', 'pals'], ['book', 'Bestiario', 'book'], ['map', 'Mapa', 'map'], ['land', 'Tierras', 'home'], ['me', 'Personaje', 'me'], ['social', 'Gente', 'net'], ['god', 'Creativo', 'horn'], ['set', 'Ajustes', 'gear'], ['exit', 'Guardar y salir', 'save']];
-  U.open = (tab = U.tab, st = '') => { station = st; if (tab === 'chest') return chest(); U.tab = tab; U.panel = tab; const c = libre(S()), r = show(`<nav>${TABS.filter(([k]) => (k !== 'god' || c) && (k !== 'social' || ctx.net.on)).map(([k, n, i]) => `<button data-t="${k}" class="${k === tab ? 'sel' : ''}">${icon(i)}${n}</button>`).join('')}</nav><div class="body"></div>${X}`, 'panel'); hud.hidden = true; on(r, '[data-x]', U.close); on(r, '[data-t]', (e) => { if (e.dataset.t === 'exit') return ctx.exit(); U.open(e.dataset.t); }); r.querySelector('nav .sel')?.scrollIntoView({ block: 'nearest' }); (PANEL[tab] || PANEL.bag)(r.querySelector('.body')); };
+  const book = createBook(ctx, U, { on, esc, sld, opt }), taller = (U.taller = createTaller(ctx, U, { sld }));
+  const TABS = [['bag', 'Mochila', 'bag'], ['craft', 'Fabricar', 'craft'], ['build', 'Construir', 'build'], ['pals', 'Compañeros', 'pals'], ['book', 'Bestiario', 'book'], ['map', 'Mapa', 'map'], ['land', 'Tierras', 'home'], ['me', 'Personaje', 'me'], ['social', 'Gente', 'net'], ['god', 'Creativo', 'horn'], ['taller', 'Habitantes', 'eye'], ['set', 'Ajustes', 'gear'], ['exit', 'Guardar y salir', 'save']];
+  U.open = (tab = U.tab, st = '') => { station = st; if (tab === 'chest') return chest(); U.tab = tab; U.panel = tab; const c = libre(S()), r = show(`<nav>${TABS.filter(([k]) => (!['god', 'taller'].includes(k) || c) && (k !== 'social' || ctx.net.on)).map(([k, n, i]) => `<button data-t="${k}" class="${k === tab ? 'sel' : ''}">${icon(i)}${n}</button>`).join('')}</nav><div class="body"></div>${X}`, 'panel'); hud.hidden = true; on(r, '[data-x]', U.close); on(r, '[data-t]', (e) => { if (e.dataset.t === 'exit') return ctx.exit(); U.open(e.dataset.t); }); r.querySelector('nav .sel')?.scrollIntoView({ block: 'nearest' }); (PANEL[tab] || PANEL.bag)(r.querySelector('.body')); };
   const again = (b, k = U.tab) => { const y = b.scrollTop; PANEL[k](b); b.scrollTop = y; };
   const PANEL = {
     bag(b) {
@@ -107,6 +108,7 @@ export function createUI(ctx) {
     social(b) { ctx.net.panel(b, on, esc); },
     book(b) { book.book(b); },
     god(b) { book.god(b); },
+    taller(b) { taller.panel(b); },
     set(b) { settings(b); },
   };
   function settings(b) {

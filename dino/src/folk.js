@@ -37,7 +37,7 @@ export function createFolk(ctx) {
     const home = new THREE.Vector3(x, y, z); return { ...persona(p, role, r, id, key, sx), site: s, home, yaw0: yaw, pos: home.clone(), yaw, wander: role === 'aldeano' || role === 'guia', to: null, wait: 2 + r() * 6, H: null, A: null, sp: 0, d: 1e9, seed: (r() * 1e6) | 0, greet: 0 };
   }
   /** Vecino de una población viva: su sitio y su horario los lleva crowd.js. */
-  ctx.person = (c) => { const p = c.T.p, n = make(p, c.T.site, c.role, seeded(c.i * 97 + 3, (p.x * 3 + p.z * 7) | 0), c.pos.x, c.pos.y, c.pos.z, 0, `${p.id}:${c.i}`, undefined, c.fk); n.c = c; n.lot = c.lot; n.wander = false; return n; };
+  ctx.person = (c) => { const p = c.T.p, n = make(p, c.T.site, c.role, c.seed === undefined ? seeded(c.i * 97 + 3, (p.x * 3 + p.z * 7) | 0) : seeded(c.seed, 5), c.pos.x, c.pos.y, c.pos.z, 0, `${p.id}:${c.i}`, c.sx, c.fk); n.c = c; n.lot = c.lot; n.wander = false; return n; };
   /** Prepara a los vecinos de un sitio la primera vez que se levanta. */
   function roster(s) {
     if (s.town) return ctx.crowd.people(s.town); if (s.folk) return s.folk; const p = s.p || {}; return (s.folk = s.k.people.map(([x, y, z, yaw, role], i) => { const [wx, wz] = s.k.world(x, z); return make(p, s, role, seeded((s.x * 3 + i * 97) | 0, (s.z * 7 + i * 31) | 0), wx, s.k.o[1] + y, wz, s.k.o[3] + yaw, `${p.id}:${i}`); }));

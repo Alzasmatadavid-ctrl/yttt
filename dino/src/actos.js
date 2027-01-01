@@ -44,7 +44,7 @@ export const valorDe = (o) => Object.entries(o).reduce((a, [k, n]) => a + (VALUE
 export function servicios(S, rel, venta = null) { if (rel.rank <= -2) return []; const k0 = rel.rank < 0 ? 1.35 : rel.rank >= 3 ? 0.75 : rel.rank === 2 ? 0.9 : 1; return Object.entries(SERVICIOS).filter(([, q]) => q.roles.includes(S.oficio)).map(([k, q]) => ({ k, n: q.n, d: k === 'jornal' ? `Mañana te guarda ${lista(JORNAL[S.oficio])}.` : q.d, coins: q.gratis && rel.rank >= q.gratis ? 0 : k === 'jornal' ? Math.round(Math.max(q.coins, (venta?.(JORNAL[S.oficio]) || 0) * 1.08) * Math.max(0.86, k0)) : Math.round(q.coins * k0) })); }
 
 /* ---------- Reclutar ---------- */
-const QUIETO = ['gobernante', 'tabernero', 'consejo', 'soldado', 'anciano'];
+export const QUIETO = ['gobernante', 'tabernero', 'consejo', 'soldado', 'anciano'];
 /** Confianza que hace falta para que alguien lo deje todo y se vaya contigo. */
 export const pideConfianza = (S) => Math.round(clamp(54 + (0.5 - S.t.valentia) * 26 + (S.t.prudencia - 0.5) * 14 - (S.t.curiosidad - 0.5) * 18 + (S.oficio === 'guardia' ? S.t.disciplina * 14 : 0), 40, 84));
 

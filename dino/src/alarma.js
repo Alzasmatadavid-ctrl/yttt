@@ -4,6 +4,8 @@ import { clamp } from './math.js';
    unos corren a la puerta más cercana, quien vigila acude, y al pasar todo vuelven andando a lo suyo.
    Nadie muere: quien cae herido se queda en casa hasta el día siguiente. */
 const pidOf = (id) => id.split(':')[0], BRAVO = ['guardia', 'soldado'], OFICIO = ['cazador', 'herrero', 'jinete'];
+/** ¿Planta cara o corre? Quien vigila, siempre; quien sabe pelear, si tiene valor. */
+export const valiente = (role, S) => BRAVO.includes(role) || (OFICIO.includes(role) && S.t.valentia > 0.55);
 export function createAlarm(ctx) {
   const A = { on: new Map() }, S = () => ctx.save, T = () => ctx.trato, W = () => ctx.crowd, sound = (c, n, k = 1) => { const d = Math.hypot(c.pos.x - ctx.hero.pos.x, c.pos.z - ctx.hero.pos.z); if (d < 40) ctx.sound(n, { k: k * (1 - d / 40) }); }; let scan = 0, quiet = 0; const L8 = [], wait = (t, f) => L8.push({ t, f });
 
@@ -11,7 +13,7 @@ export function createAlarm(ctx) {
   function soul(c) {
     const n = c.n; if (n.crew) return n; if (!n.H) n.pos.copy(c.pos); if (n.hurt) return n; n.r = 0.35; n.h = 1.75; n.max = BRAVO.includes(c.role) ? 140 : 60; n.hp = n.max; n.alive = true; n.hurt = (d, by) => { if (!n.alive || c.in) return; n.hp -= d; n.A?.play('hit', 0.45); ctx.fx.blood(n.pos.x, n.pos.y + 1.1, n.pos.z, 4); n.mood = 'asustado'; n.moodT = 3; if (by?.pos && by !== ctx.hero && brave(c)) fight(c, by); if (n.hp <= 0) down(c, by); }; return n;
   }
-  const brave = (c) => BRAVO.includes(c.role) || (OFICIO.includes(c.role) && T().X.sheet(c.n).t.valentia > 0.55);
+  const brave = (c) => valiente(c.role, T().X.sheet(c.n));
   function down(c, by) { const n = c.n; n.alive = false; n.down = true; c.fall = ctx.crown.day() + 1; W().hold(c, 'down'); T().bubble(n, 'Ah…'); if (by !== ctx.hero) ctx.toast(`${n.name} está mal. Se curará en casa`, 'bad'); wait(5.2, () => { n.down = false; if (c.ov?.m === 'down') W().hold(c, 'hide', { door: true, sick: true }); }); }
   /** Corre a resguardarse de algo: su casa si está cerca, o la primera puerta lejos del peligro. */
   function flee(c, from, say) {

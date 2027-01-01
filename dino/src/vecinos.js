@@ -1,6 +1,7 @@
 import { CULTURE, FIJOS, naming, sheet, weave } from './alma.js';
 import { cleanLook, randomLook } from './aspecto.js';
 import { hashOf } from './corona.js';
+import { TIPOS } from './gente.js';
 import { TRADES, attire } from './oficios.js';
 import { BIOMES, PLACES } from './places.js';
 import { REALMS } from './realms.js';
@@ -23,7 +24,14 @@ export function bautiza(p, L) {
 }
 /** Fichas y parentescos de una población. L: [{id, key, lot, ...persona}]. `edit(id)` son los cambios del taller. */
 export function society(p, L, edit = () => null) {
-  const R = L.map((n) => ({ id: n.id, key: n.key, lot: n.lot, S: sheet({ id: n.id, key: n.key, role: n.role, sex: n.sex, name: n.name, casa: n.casa, realm: p.realm, place: p.name || 'casa', age: n.look.age }, edit(n.id)) })), ties = weave(R); return { S: new Map(R.map((q) => [q.id, q.S])), ties };
+  const R = L.map((n) => ({ id: n.id, key: n.key, lot: n.lot, S: sheet({ id: n.id, key: n.key, role: n.role, sex: n.sex, name: n.name, casa: n.casa, realm: p.realm, place: p.name || 'casa', age: n.look.age }, edit(n.id)) })), ties = weave(R); retoca(R, ties, edit); return { S: new Map(R.map((q) => [q.id, q.S])), ties };
+}
+
+/** Lazos puestos o quitados en el taller. Valen para los dos lados: quien tiene una amiga es amigo suyo. */
+function retoca(R, ties, edit) {
+  const by = new Map(R.map((q) => [q.id, q])); for (const q of R) for (const z of edit(q.id)?.lazos || []) {
+    const o = by.get(z.id); if (!o || o === q) continue; for (const [a, b] of [[q, o], [o, q]]) { const L = ties.get(a.id).filter((t) => t.id !== b.id); if (z.k && TIPOS[z.k]) L.push({ id: b.id, k: z.k, v: TIPOS[z.k][2], d: z.k === 'deuda' && a !== q ? 'quien me fio dinero' : TIPOS[z.k][b.S.sex ? 0 : 1] }); ties.set(a.id, L); }
+  }
 }
 
 /* ---------- Sitios del pueblo ---------- */

@@ -3,6 +3,7 @@ import { GEAR, GOALS, ITEMS, SKILLS, TOOLS, nameOf } from './craft.js';
 import { WATER, biomeAt, clamp, damp, lookAt, smooth, surfaceY } from './util.js';
 import { BIOMES } from './places.js';
 import { env } from './env.js';
+import { cleanGente } from './gente.js';
 import { blank, clean } from './memoria.js';
 
 /* Cuerpo y supervivencia: solo avisa de lo urgente, y nada mata sin avisar antes. */
@@ -16,7 +17,7 @@ export function cleanSave(s, look) {
   for (const k of ['food', 'water', 'sleep']) o[k] = n(s[k], 0, 100, 80); o.hp = n(s.hp, 1, 999, 100); o.stam = n(s.stam, 0, 999, 100); o.heat = n(s.heat, -1, 1, 0); o.air = n(s.air, 0, 1, 1); o.time = n(s.time, 0, 1e9, 0); o.day = n(s.day, 1, 1e6, 1); o.hour = n(s.hour, 0, 24, 8); o.lvl = n(s.lvl, 1, 200, 1); o.xp = n(s.xp, 0, 1e6, 0); o.pts = n(s.pts, 0, 200, 0); o.goal = n(s.goal, 0, GOALS.length, 0);
   for (const k of ['ill', 'skills', 'virtues', 'stats']) { o[k] = { ...d[k] }; for (const q in d[k]) o[k][q] = n(s[k]?.[q], 0, 1e6, d[k][q]); } for (const k of ['bag', 'chest']) { o[k] = {}; for (const q in ITEMS) if (Number.isFinite(s[k]?.[q])) o[k][q] = clamp(Math.round(s[k][q]), 0, 9999); } o.coins = n(s.coins, 0, 1e9, 0); for (const k of ['works', 'plots']) o[k] = Array.isArray(s[k]) ? s[k].filter((q) => q && Number.isFinite(q.x) && Number.isFinite(q.z)).slice(0, 300) : []; for (const k of ['tools', 'gear', 'bonds', 'seen', 'done', 'eggs', 'nests', 'own', 'fauna', 'towns', 'crown', 'rent', 'known']) o[k] = s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) ? s[k] : {}; for (const k of ['young', 'pets', 'builds', 'bundles', 'wardrobe']) o[k] = Array.isArray(s[k]) ? s[k] : [];
   for (const k in o.bonds) o.bonds[k] = { respect: 0, hostile: 0, traces: [], fed: -9, tried: -9, stage: 0, known: false, ...o.bonds[k] }; if (o.mate && (!o.mate.spec || !o.mate.id)) o.mate = null; if (!TOOLS[o.weapon] || (o.weapon !== 'none' && !o.tools[o.weapon])) o.weapon = 'none'; if (!Array.isArray(o.pos) || !o.pos.every(Number.isFinite)) o.pos = null; o.mode = ['solo', 'online', 'creativo'].includes(s.mode) ? s.mode : 'solo'; for (const k of ['host', 'told']) if (s[k]) o[k] = 1;
-  o.mem = clean(s.mem); const id = (v) => typeof v === 'string' && /^[\wáéíóúñ-]+:\d+$/.test(v); o.crew = (Array.isArray(s.crew) ? s.crew : []).filter((q) => q && id(q.id)).slice(0, 2).map((q) => ({ id: q.id, until: Number.isFinite(q.until) ? q.until : null, stay: !!q.stay }));
+  o.gente = cleanGente(s.gente); o.mem = clean(s.mem); const id = (v) => typeof v === 'string' && /^[\wáéíóúñ-]+:\d+$/.test(v); o.crew = (Array.isArray(s.crew) ? s.crew : []).filter((q) => q && id(q.id)).slice(0, 2).map((q) => ({ id: q.id, until: Number.isFinite(q.until) ? q.until : null, stay: !!q.stay }));
   o.hires = (Array.isArray(s.hires) ? s.hires : []).filter((q) => q && id(q.id) && Number.isFinite(q.at) && q.o && typeof q.o === 'object').slice(0, 4).map((q) => ({ id: q.id, n: String(q.n || '').slice(0, 30), at: q.at, o: Object.fromEntries(Object.entries(q.o).filter(([k, v]) => ITEMS[k] && Number.isFinite(v)).map(([k, v]) => [k, clamp(Math.round(v), 1, 40)])) })); o.buff = {}; for (const k of ['filo', 'vela']) if (Number.isFinite(s.buff?.[k])) o.buff[k] = s.buff[k]; return o;
 }
 

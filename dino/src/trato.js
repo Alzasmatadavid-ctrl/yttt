@@ -25,7 +25,7 @@ export function createTrato(ctx) {
   /* ---------- Lo que la mente puede ver y tocar del juego ---------- */
   const nuevos = () => { const p = ctx.hero.pos, s = S(); return PLACES.filter((q) => q.name && !s.seen[q.id]).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); };
   const J = {
-    mem: () => S()?.mem, now: () => (ctx.net?.on ? Date.now() / 960000 : S().day + env.hour / 24), day: () => ctx.crown.day(), hour: () => env.hour, sky: () => ({ w: env.weather, rain: env.rain }),
+    mem: () => S()?.mem, edit: (id) => ctx.gente.edit(id), now: () => (ctx.net?.on ? Date.now() / 960000 : S().day + env.hour / 24), day: () => ctx.crown.day(), hour: () => env.hour, sky: () => ({ w: env.weather, rain: env.rain }),
     me: () => { const h = ctx.hero, s = S(), m = ctx.minds.mate; return { name: s.name, sex: s.look.sex >= 0.5 ? 1 : 0, pos: h.pos, armed: h.armed(), hurt: !!(s.ill.bleed || s.ill.leg) || s.hp < ctx.life.maxHp() * 0.45, dragon: m ? m.pos.distanceTo(h.pos) : 999 }; },
     people: (pid) => { const W = ctx.towns.get(pid); return W ? ctx.crowd.folk(W) : null; },
     spot: (n) => { const c = n.c; if (!c) return 'por aquí'; const p = c.T.p; if (c.away) return 'de camino'; if (c.in) return Math.hypot(c.tx - p.x, c.tz - p.z) > p.r + 30 ? 'fuera, en el monte' : 'en casa'; return spotOf(p, c.tx ?? c.pos.x, c.tz ?? c.pos.z); },
