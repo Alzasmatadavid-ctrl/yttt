@@ -16,7 +16,7 @@ function bake(renderer, KINDS) {
   const auto = renderer.autoClear, was = renderer.getRenderTarget(), cc = new THREE.Color(), ca = renderer.getClearAlpha(), tm = renderer.toneMapping; renderer.getClearColor(cc); renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping;
   renderer.setRenderTarget(rt); renderer.setClearColor(0x1c2a12, 0); renderer.clear();
   LIST.forEach((k, i) => {
-    const box = new THREE.Box3(), parts = KINDS[k].make(undefined).map(([m, g]) => { g.computeBoundingBox(); box.union(g.boundingBox); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: mats[m].map, vertexColors: true, alphaTest: 0.3, side: THREE.DoubleSide })); });
+    const box = new THREE.Box3(), parts = KINDS[k].make(undefined).map(([m, g]) => { g.computeBoundingBox(); box.union(g.boundingBox); return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: mats[m].map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide })); });
     scene.add(...parts); const W = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z), H = box.max.y;
     const up = H * Math.cos(el) + 2 * W * Math.sin(el); size.push(W, H, up);
     for (const [row, a, h, mid] of [[0, 0.12, H, H / 2], [1, el, up, H / 2]]) {

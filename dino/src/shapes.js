@@ -32,13 +32,20 @@ function card(L, W, up, droop, seg, y0, ang, r0 = 0.1, shade = 1, roll = 0) {
     P.push(ca * d - sa * w, y, sa * d + ca * w);
     const n = new THREE.Vector3(ca * 0.55 - sa * s * 0.25, 0.85, sa * 0.55 + ca * s * 0.25).normalize(); N.push(n.x, n.y, n.z);
     U.push((s + 1) / 2, t);
-    const v = shade * (0.5 + 0.6 * t); C.push(v, v, v);
+    const v = shade * (0.58 + 0.5 * t); C.push(v, v, v);
   }
   for (let i = 0; i < seg; i++) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
   return g.toNonIndexed();
+}
+/** Media rama que cuelga de otra: el canto de arriba sigue su curva y las ramillas caen. */
+function hang(L, W, up, droop, seg, y0, ang, r0, shade) {
+  const P = [], N = [], U = [], C = [], I = [], ca = Math.cos(ang), sa = Math.sin(ang);
+  for (let i = 0; i <= seg; i++) for (const s of [0, 1]) { const t = i / seg, d = r0 + L * t, v = shade * (0.56 + 0.44 * t) * (s ? 0.94 : 1); P.push(ca * (d + s * W * 0.22), y0 + up * t - droop * t * t - s * W, sa * (d + s * W * 0.22)); N.push(ca * 0.72, 0.62, sa * 0.72); U.push(0.5 + 0.5 * s, t); C.push(v, v, v); }
+  for (let i = 0; i < seg; i++) { const k = i * 2; I.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); return g.toNonIndexed();
 }
 function trunk(r0, r1, h, bend, seg = 5) {
   const g = new THREE.CylinderGeometry(r1, r0, h, 8, seg, true).translate(0, h / 2 - 0.3, 0), p = g.attributes.position, u = g.attributes.uv;
@@ -51,11 +58,11 @@ function trunk(r0, r1, h, bend, seg = 5) {
   return g;
 }
 export function pine(lod) {
-  // Abeto alto: muchas ramas cortas y caídas; cada una gira sobre sí misma para tener cuerpo desde cualquier lado.
-  const list = [], r = seeded(3, 5), LV = lod ? 7 : 17, K = lod ? 4 : 7, H = 17.5;
+  // Abeto: pisos de ramas desiguales que salen casi rectas y caen por su peso. De cada una cuelga media rama más: así tiene cuerpo también de lado.
+  const list = [], r = seeded(3, 5), LV = lod ? 7 : 15, K = lod ? 4 : 6, H = 17.5;
   for (let l = 0; l < LV; l++) {
-    const t = l / (LV - 1), y = 2.7 + (H - 3.6) * t ** 0.96, L = (2.75 * (1 - t) ** 0.86 + 0.42) * (0.84 + 0.3 * r()), sh = 0.5 + 0.5 * t;
-    for (let i = 0; i < K; i++) { const q = L * (0.74 + r() * 0.46); list.push(card(q, q * (lod ? 1.15 : 0.74) + 0.2, 0.16 + 0.3 * t, q * (0.5 - 0.2 * t), lod ? 1 : 2, y + r() * 0.7, (i / K) * 6.283 + l * 1.1 + r() * 0.5, 0.03, sh * (0.8 + 0.4 * r()), (i & 1 ? 1 : -1) * (0.5 + r() * 0.35))); }
+    const t = l / (LV - 1), y = 2.5 + (H - 3.3) * t ** 0.95, L = (3.05 * (1 - t) ** 0.82 + 0.42) * (0.86 + 0.26 * r()) * (lod ? 1.14 : 1), sh = 0.68 + 0.36 * t;
+    for (let i = 0; i < K; i++) { const q = L * (0.68 + r() * 0.52), a = (i / K) * 6.283 + l * 1.1 + r() * 0.5, up = q * (0.1 + 0.36 * t), dr = q * (0.44 - 0.22 * t), y1 = y + r() * 0.65, s = sh * (0.8 + 0.4 * r()); list.push(card(q, q * (lod ? 1.2 : 0.82) + 0.2, up, dr, lod ? 1 : 2, y1, a, 0.03, s, (r() - 0.5) * 0.7)); if (!lod || (i + l) % 2) list.push(hang(q * 0.95, q * 0.36 + 0.18, up, dr, lod ? 1 : 2, y1, a, 0.03, s * 0.86)); }
   }
   for (let i = 0; i < 3; i++) list.push(card(0.4, 0.9, 1.9, 0, 1, H - 1.3, i * 2.1, 0, 1.1));
   return [['trunk', lod ? far(0.34, 0.07, H - 0.6, BARK) : paint(trunk(0.42, 0.05, H, 0, 6), (x, y) => 0.42 + 0.035 * y)], ['pine', tinted(mergeGeometries(list), [0.74, 0.8, 0.86])]];
@@ -75,16 +82,17 @@ const box = (geo) => { // recorta la textura de copa por su centro, donde es opa
 };
 /** Copa: un volumen oscuro por dentro y ramilletes de hojas por fuera. */
 function crown(out, [x, y, z], R, H, n, size, r, shade = 1) {
-  const inner = box(new THREE.OctahedronGeometry(1, 1).scale(R * 0.8, H * 0.72, R * 0.8).translate(x, y, z));
-  out.push(paint(inner, (a, b) => shade * (0.3 + 0.3 * Math.max(0, (b - y) / H))));
+  const inner = box(new THREE.OctahedronGeometry(1, 1).scale(R * 0.66, H * 0.56, R * 0.66).translate(x, y + H * 0.08, z));
+  { const p = inner.attributes.position, q = inner.attributes.normal; for (let i = 0; i < p.count; i++) { const dx = (p.getX(i) - x) / R, dy = (p.getY(i) - y) / H, dz = (p.getZ(i) - z) / R, l = Math.hypot(dx, dy, dz) || 1; q.setXYZ(i, dx / l, Math.abs(dy / l) * 0.6 + 0.35, dz / l); } }
+  out.push(paint(inner, (a, b) => shade * (0.58 + 0.2 * Math.max(-0.5, (b - y) / H))));
   const N = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    const v = 1 - (1.65 * (i + 0.5)) / n, a = i * 2.4 + r(), h = Math.sqrt(1 - v * v), s = size * (0.85 + r() * 0.35);
+    const v = 1 - (1.86 * (i + 0.5)) / n, a = i * 2.4 + r(), h = Math.sqrt(1 - v * v), s = size * (0.85 + r() * 0.35);
     N.set(Math.cos(a) * h, v, Math.sin(a) * h);
     const cx = x + N.x * R * 0.85, cy = y + N.y * H * 0.85, cz = z + N.z * R * 0.85, roll = r() * 6.283;
     const F = N.clone(); F.y += 0.5; F.normalize();
     A.set(Math.cos(roll), 0.2, Math.sin(roll)).cross(F).normalize(); B.crossVectors(F, A);
-    const P = [], C = [], nn = [], c = shade * (0.62 + 0.42 * v + r() * 0.12);
+    const P = [], C = [], nn = [], c = shade * (0.7 + 0.32 * v + r() * 0.14);
     for (const [q, w] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
       P.push(cx + (A.x * q + B.x * w) * s, cy + (A.y * q + B.y * w) * s, cz + (A.z * q + B.z * w) * s); C.push(c, c, c); nn.push(N.x, Math.abs(N.y) * 0.6 + 0.35, N.z);
     }

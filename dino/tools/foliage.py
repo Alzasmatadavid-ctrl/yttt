@@ -23,24 +23,38 @@ G = lambda h, s, v: np.array(__import__('colorsys').hsv_to_rgb(h, s, v)) ** 2.2
 def green(h, s, v, dh=.025, dv=.22): return G(h + R.normal() * dh, min(1, s * (1 + R.normal() * .1)), v * (1 + R.normal() * dv))
 WOOD = G(.07, .45, .32)
 
-def cluster(n, leaf, asp, hue, sat, val, twigs=15, flat=.55, lobes=None):
-    """Punta de copa vista desde fuera: ramillas en abanico y hojas en capas."""
-    m = Mesh()
-    for i in range(twigs):
-        a = i * 2.399 + R.normal() * .2; r = .4 + .4 * R.random(); e = np.array([math.cos(a) * r, math.sin(a) * r, .1 + .5 * R.random() * (1 - r)]); mid = e * .5 + np.array([0, 0, -.05]) + R.normal(size=3) * .05; m.stick([np.array([0, 0, -.45]), mid, e], .017, .006, WOOD)
-        for j in range(n // twigs):
-            t = .25 + .8 * R.random(); p = (mid * (1 - t) * 2 + e * (2 * t - 1)) if t > .5 else mid * 2 * t; p = p + R.normal(size=3) * [.1, .1, .09]; o = unit(p + R.normal(size=3) * .35 + np.array([0, .12, .1])); nn = unit(np.array([0, .45, 1.]) + R.normal(size=3) * .5)
-            dep = np.clip((p[2] + .35) / .8, 0, 1); m.leaf(p, o, nn, leaf * (.7 + .6 * R.random()), leaf * asp, green(hue - .015 * dep, sat, val * (.62 + .55 * dep)), .2, .25, 3)
+def spray(n, leaf, asp, hue, sat, val, limbs=7, gap=.16, droop=.1):
+    """Ramo de copa: unas pocas ramas que se abren, cada una con ramillas y hojas a los lados. Quedan huecos por donde se ve el cielo."""
+    m = Mesh(); tips = []
+    for i in range(limbs):
+        a = (i + .5) / limbs * 6.283 + R.normal() * .16; r = .56 + .27 * R.random(); e = np.array([math.cos(a) * r, math.sin(a) * r, .05 + .3 * R.random()]); b0 = np.array([0, 0, -.35]); mid = e * .48 + R.normal(size=3) * .05 + np.array([0, 0, -.06]); m.stick([b0, mid, e], .02, .007, WOOD)
+        for q in range(7):
+            t = .22 + .78 * q / 6; p = (b0 * (1 - 2 * t) + mid * 2 * t) if t < .5 else (mid * (2 - 2 * t) + e * (2 * t - 1)); ax = unit(e - b0); sd = unit(np.cross([0, 0, 1.], ax)) * (1 if q % 2 else -1); d = unit(ax * .75 + sd * (.85 if q < 6 else 0) + R.normal(size=3) * .14 + np.array([0, 0, .18])); L = (.36 - .16 * t) * (.8 + .5 * R.random()); g = p + d * L; m.stick([p, (p + g) / 2 + np.array([0, 0, -.01]), g], .006, .003, WOOD * 1.1); tips.append((p, g, d))
+    for i in range(int(limbs * 1.6)):  # brotes que miran hacia fuera y tapan el arranque de las ramas
+        a = i * 2.4 + R.normal() * .3; r = .07 + .22 * (i / (limbs * 1.6)) ** .7; p = np.array([math.cos(a) * r * .6, math.sin(a) * r * .6, -.02]); d = unit(np.array([math.cos(a) * .9, math.sin(a) * .9, .7]) + R.normal(size=3) * .2); g = p + d * (.2 + .12 * R.random()); m.stick([p, g], .006, .003, WOOD); tips.append((p, g, d))
+    per = max(4, n // len(tips))
+    for p, g, d in tips:
+        dark = .72 + .5 * R.random(); sd = unit(np.cross(d, [0, 0, 1.])); top = R.random() < .3
+        for q in range(per):
+            u = (q + .6 * R.random()) / per; c = p + (g - p) * (u * 1.08); z = 1 if q % 2 else -1; o = unit(d * (.55 + .5 * u) + sd * z * .85 + R.normal(size=3) * .22 - np.array([0, droop, 0])); nn = unit(np.array([0, .35, 1.]) + R.normal(size=3) * .38); dep = np.clip((c[2] + .25) / .6, 0, 1); c = c + R.normal(size=3) * [gap * .18, gap * .18, .03]
+            m.leaf(c, o, nn, leaf * (.7 + .55 * R.random()), leaf * asp, green(hue - .02 * dep - (.018 if top else 0), sat * (.9 if top else 1), val * dark * (.55 + .62 * dep) * (1.18 if top else 1), .018, .16), .22, .3, 3)
     return m, (1, 1), (512, 512)
 def pine():
-    m = Mesh(); m.stick([(0, -1.5, 0), (.01, -.3, .05), (0, 1.42, 0)], .028, .007, WOOD); N = 25
-    for i in range(N):
-        t = i / (N - 1); y = -1.38 + 2.6 * t; L = .93 * ((t / .3) ** .5 * .75 + .25 if t < .3 else 1 - .9 * ((t - .3) / .7) ** 1.35) * (.82 + .25 * R.random())
-        for s in (-1, 1):
-            b = np.array([0, y, .03]); e = b + np.array([s * L, L * (.34 + .18 * R.random()), -.1 + .22 * R.random()]); mid = (b + e) / 2 + np.array([0, -.03, .03]); m.stick([b, mid, e], .012, .004, WOOD * 1.1); k = int(150 * L + 26)
-            for q in range(k):
-                u = q / k; p = (b * (1 - 2 * u) + mid * 2 * u) if u < .5 else (mid * (2 - 2 * u) + e * (2 * u - 1)); an = R.random() * 6.283; ax = unit(e - b); r1 = unit(np.cross(ax, [0, 0, 1.])); r2 = np.cross(ax, r1); d = unit(ax * .75 + (r1 * math.cos(an) + r2 * math.sin(an)) * .85)
-                tip = u > .8; m.leaf(p, d, unit(np.array([0, .2, 1.]) + R.normal(size=3) * .3), .125 * (.8 + .4 * R.random()), .013, green(.29 if not tip else .25, .62, (.3 if not tip else .43) * (.8 + .4 * R.random())), 0, .12, 1, lambda t: 1 - .75 * t)
+    """Rama de abeto vista desde arriba: eje, ramas laterales alternas y desiguales, y en cada una ramillas con agujas cortas."""
+    m = Mesh(); X = lambda t: np.array([.05 * math.sin(t * 5), -1.45 + 2.85 * t, .04 * math.sin(t * 3.1)]); m.stick([X(i / 8) for i in range(9)], .03, .007, WOOD)
+    def needles(a, b, n, ln, c0):
+        ax = unit(b - a); r1 = unit(np.cross(ax, [0, 0, 1.])); r2 = np.cross(ax, r1)
+        for q in range(n):
+            u = q / n; an = R.random() * 6.283; d = unit(ax * .95 + (r1 * math.cos(an) + r2 * math.sin(an)) * .8); tip = u > .7
+            m.leaf(a + (b - a) * u, d, unit(np.array([0, .2, 1.]) + R.normal(size=3) * .3), ln * (.75 + .45 * R.random()), .0135, green(.285 if not tip else .225, .4 if not tip else .4, c0 * (.8 if not tip else 1.16), .016, .2), 0, .1, 1, lambda t: 1 - .7 * t)
+    N = 15
+    for s in (-1, 1):
+        for i in range(N):
+            t = (i + (.25 if s > 0 else .7) + R.normal() * .14) / N; t = min(.985, max(.02, t)); L = .95 * (min(1, (t + .12) / .34) ** .7) * (1 - .84 * max(0, (t - .25) / .75) ** 1.25) * (.62 + .46 * R.random()); b = X(t); e = b + np.array([s * L, L * (.42 + .16 * R.random()), -.05 + .18 * R.random()]); mid = (b + e) / 2 + np.array([0, -.05 * L, .03]); m.stick([b, mid, e], .012, .004, WOOD * 1.1); c0 = .5 * (.76 + .44 * R.random())
+            needles(b, mid, int(70 * L + 8), .085, c0); needles(mid, e, int(80 * L + 8), .08, c0 * 1.12); M = int(2 + L * 7)
+            for q in range(M):
+                u = .2 + .72 * (q + .5) / M; p = (b * (1 - 2 * u) + mid * 2 * u) if u < .5 else (mid * (2 - 2 * u) + e * (2 * u - 1)); w = 1 if q % 2 else -1; l = .34 * L * (1 - .55 * u) * (.7 + .5 * R.random()); g = p + unit(np.array([s * .8, .5 + w * .78, -.08 + .2 * R.random()])) * l; m.stick([p, g], .005, .003, WOOD); needles(p, g, int(95 * l + 9), .072, c0 * (.9 + .3 * R.random()))
+    needles(X(.0), X(.55), 120, .075, .36); needles(X(.55), X(1), 110, .085, .5)
     return m, (1, 1.5), (384, 576)
 def palm():
     m = Mesh(); P = lambda t: np.array([.03 * math.sin(t * 3), -1.95 + 3.8 * t, .12 * math.sin(math.pi * t)]); m.stick([P(i / 10) for i in range(11)], .034, .006, G(.16, .45, .5)); N = 74
@@ -74,11 +88,13 @@ def banana():
         for s in (-1, 1): m.leaf(P(t), np.array([s, .34, 0]), unit(np.array([-s * .12, 0, 1.]) + R.normal(size=3) * .05), L * (.93 + .1 * R.random()), .072 if R.random() > .12 else .035, green(.245, .7, .43 * (.86 + .14 * math.sin(t * 60)), .008, .07), .1, .1, 5, lambda q: min(1, 3 - 3 * q))
     return m, (1, 2), (256, 512)
 def tuft():
+    """Mata de hierba: el pie es redondeado e irregular (las briznas de los lados nacen más atrás) y hay alguna seca."""
     m = Mesh()
-    for i in range(95):
-        x = R.normal() * .3; h = 1.75 * (.45 + .6 * R.random()); m.leaf(np.array([x, -1, R.normal() * .12]), np.array([x * .9 + R.normal() * .2, 1, .1]), unit(np.array([R.normal() * .4, .2, 1.])), h, .045 + .03 * R.random(), green(.2, .55, .42, .02, .2), .15, .12 + .25 * R.random(), 7, lambda t: (1 - t) ** .6)
+    for i in range(120):
+        x = np.clip(R.normal() * .3, -.72, .72); back = R.random(); y0 = -1 + .3 * (x / .7) ** 2 + .2 * back; h = 1.72 * (.4 + .62 * R.random()) * (1 - .25 * abs(x)); dry = R.random() < .14
+        m.leaf(np.array([x, y0, -.3 * back]), np.array([x * 1.0 + R.normal() * .22, 1, .1]), unit(np.array([R.normal() * .4, .2, 1.])), h, .036 + .028 * R.random(), green(.15 if dry else .205, .46 if dry else .54, (.5 if dry else .42) * (1 - .25 * back), .02, .2), .15, .14 + .3 * R.random(), 7, lambda t: min(1, .1 + t * 5) * (1 - t) ** .6)
     return m, (1, 1), (256, 256)
-SETS = dict(crown=lambda: cluster(1150, .2, .46, .272, .66, .37, 18), leafy=lambda: cluster(2700, .115, .56, .25, .58, .4, 26), pine=pine, palm=palm, fern=fern, vine=vine, banana=banana, tuft=tuft)
+SETS = dict(crown=lambda: spray(1450, .14, .44, .258, .55, .47, 8, .2, .2), leafy=lambda: spray(2700, .08, .6, .236, .5, .5, 9), pine=pine, palm=palm, fern=fern, vine=vine, banana=banana, tuft=tuft)
 
 def render(name):
     global R; R = np.random.default_rng(hash(name) % 1000 if False else sum(map(ord, name))); m, (hx, hy), size = SETS[name]()

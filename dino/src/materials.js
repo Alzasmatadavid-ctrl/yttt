@@ -30,13 +30,24 @@ const COLOR = { grass, dirt, rock, bark, wood, brick, smoke, tuft, puff, pine, p
 const DATA = { grassN, rockN, barkN, woodN, brickN, skin, clouds };
 export const tex = {};
 
+const HOJAS = ['pine', 'palm', 'fern', 'tuft', 'crown', 'banana', 'vine', 'leafy'], CORTE = 0.4;
+/** Versiones de lejos de una hoja. Cada una conserva la misma superficie de hoja que la original: sin esto, al alejarse los huecos se cierran y el árbol parece una mancha maciza. */
+function leafMips(t) {
+  const im = t.image, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = W; c.height = H; g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, W, H).data, out = [im]; let w = W, h = H, n = 0, k = 0; const m = [0, 0, 0]; let a = new Float32Array(W * H * 4);
+  for (let i = 0; i < d.length; i += 4) { const q = d[i + 3] / 255; a[i + 3] = q; for (let j = 0; j < 3; j++) a[i + j] = d[i + j] * d[i + j] * q; if (q > CORTE) { n++; for (let j = 0; j < 3; j++) m[j] += d[i + j]; } } const base = n / (W * H); for (let j = 0; j < 3; j++) m[j] /= n || 1;
+  while (w > 1 || h > 1) {
+    const nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1), b = new Float32Array(nw * nh * 4), hist = new Uint32Array(257); for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) { const o = (y * nw + x) * 4, x1 = Math.min(w - 1, x * 2 + 1), y1 = Math.min(h - 1, y * 2 + 1), A = (y * 2 * w + x * 2) * 4, B = (y * 2 * w + x1) * 4, C = (y1 * w + x * 2) * 4, D = (y1 * w + x1) * 4; for (let j = 0; j < 4; j++) b[o + j] = (a[A + j] + a[B + j] + a[C + j] + a[D + j]) / 4; hist[Math.round(b[o + 3] * 256)]++; }
+    let T = 256, s = 0; const want = base * nw * nh; while (T > 1 && s + hist[T] < want) s += hist[T--]; k = Math.min(4, CORTE / Math.max(0.02, T / 256)); const q = new ImageData(nw, nh), e = q.data; for (let i = 0; i < b.length; i += 4) { const v = b[i + 3]; for (let j = 0; j < 3; j++) e[i + j] = v > 0.004 ? Math.sqrt(b[i + j] / v) : m[j]; e[i + 3] = Math.min(255, v * k * 255); } out.push(q); a = b; w = nw; h = nh;
+  }
+  t.mipmaps = out; t.generateMipmaps = false; t.needsUpdate = true;
+}
 export async function loadTextures() {
   const l = new THREE.TextureLoader();
   const one = async (k, uri, space) => {
     const t = await l.loadAsync(uri);
     t.colorSpace = space;
     t.wrapS = t.wrapT = ['pine', 'palm', 'fern', 'puff', 'smoke', 'tuft', 'crown', 'banana', 'vine', 'leafy'].includes(k) ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = 4; if (HOJAS.includes(k)) leafMips(t);
     tex[k] = t;
   };
   await Promise.all([
@@ -73,6 +84,7 @@ export const useTex = { value: 1 };
 export const tufted = { value: 1 }; // con hierba, el suelo de entre las matas queda en sombra
 export const nearFade = { value: 1 }; // a pie la cámara va más cerca
 export const mats = {};
+const hojas = [], frond = (o) => { const m = new THREE.MeshLambertMaterial({ alphaTest: CORTE, side: THREE.DoubleSide, vertexColors: true, ...o }); hojas.push(m); return m; };
 const swap = []; // materiales cuyo mapa se quita al apagar "Texturas"
 
 function patch(m, fn, key) {
@@ -122,7 +134,7 @@ function solid(opts, key, flat = 0x555555) {
   }, 'solid-' + key);
 }
 function leaf(map, sway, big = false, flower = false, isle = false) {
-  const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true });
+  const m = frond({ map });
   return patch(m, (s) => {
     s.uniforms.uTime = time; s.uniforms.uTex = useTex; s.uniforms.uNear = nearFade; Object.assign(s.uniforms, view);
     s.vertexShader = 'uniform float uTime, uNear; varying vec4 vFl;\n' + DUST_V + TERRAIN_GLSL + '\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>${DUST_AT.replace('NRM', 'normal')}
@@ -143,7 +155,8 @@ function leaf(map, sway, big = false, flower = false, isle = false) {
       .replace('#include <map_fragment>', '#include <map_fragment>' + (big ? SEE_THROUGH : '') + '\n if (uTex < .5) diffuseColor.rgb = vec3(.09, .15, .04) * vColor.rgb;\n diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(.5, .9, .2)) * vFl.rgb, vFl.a);')
       .replace('#include <color_fragment>', '#include <color_fragment>' + DUST_F('.8', 'smoothstep(.34, 1.02, vColor.g)'))
       .replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
-        totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 4.) * .8;`);
+        /* La hoja deja pasar la luz: brilla a contraluz y nunca queda negra del todo. */
+        totalEmissiveRadiance += diffuseColor.rgb * (uLit * (pow(max(dot(vd, uDir), 0.), 4.) * .8 + .05 * max(uDir.y, 0.)) + uAmb * .16);`);
   }, 'leaf-' + sway + big + flower + isle);
 }
 
@@ -266,7 +279,7 @@ export function createMaterials() {
   mats.ground = ground(0); mats.ground1 = ground(1); mats.ground2 = ground(2);
 
   /* Mieses y huerta: matas en hileras que se mueven con el viento. */
-  mats.crop = patch(new THREE.MeshLambertMaterial({ map: tex.tuft, alphaTest: 0.36, side: THREE.DoubleSide, vertexColors: true }), (s) => {
+  mats.crop = patch(frond({ map: tex.tuft }), (s) => {
     s.uniforms.uTime = time; s.vertexShader = 'uniform float uTime;\n' + s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', `#include <begin_vertex>
         { vec2 ip = instanceMatrix[3].xz + position.xz; float b = position.y * position.y; transformed.x += (sin(uTime * 1.7 + ip.x * .2 + ip.y * .13) * .5 + .3 + sin(uTime * 3.1 + ip.x * .9) * .14) * b * .2; transformed.z += sin(uTime * 2.2 + ip.y * .31) * b * .08; }`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', FLAT_FACE).replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
@@ -274,7 +287,7 @@ export function createMaterials() {
   }, 'crop');
   /* Hierba: toda en la tarjeta gráfica, siempre alrededor de la cámara. */
   mats.grassAt = { value: new THREE.Vector2() };
-  mats.grass = patch(new THREE.MeshLambertMaterial({ map: tex.tuft, alphaTest: 0.36, side: THREE.DoubleSide, vertexColors: true }), (s) => {
+  mats.grass = patch(frond({ map: tex.tuft }), (s) => {
     s.uniforms.uTime = time; s.uniforms.uAt = mats.grassAt;
     s.vertexShader = `uniform float uTime; uniform highp vec2 uAt; attribute vec4 aOff;\n ${TERRAIN_GLSL}\n` + s.vertexShader
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);')
@@ -290,10 +303,11 @@ export function createMaterials() {
         float k = (1. - smoothstep(R * .34, R * .5, far)) * step(L.r, .4 + aOff.w * .3) * step(L.g, .15 + aOff.w * .5) * step(L.a, .5 + aOff.w * .35) * step(${'-0.75'}, gy) * (.5 + aOff.w * .7) * (1. + .8 * L.b);
         float c = cos(aOff.z), si = sin(aOff.z);
         vec3 q = vec3(position.x * c - position.z * si, position.y, position.x * si + position.z * c) * k;
+        float gv = groundY(gb + q.xz); // cada esquina se apoya en su propio punto del suelo: en cuesta, la mata no queda cortada en línea recta
         float bend = position.y * position.y;
         q.x += (sin(uTime * 1.9 + gb.x * .22 + gb.y * .1) * .5 + .25) * bend * .34 * k;
         q.z += sin(uTime * 2.6 + gb.y * .4) * bend * .1 * k;
-        vec3 transformed = vec3(gb.x + q.x, gy + q.y - .04, gb.y + q.z);`);
+        vec3 transformed = vec3(gb.x + q.x, gv + q.y - .03, gb.y + q.z);`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <normal_fragment_begin>', FLAT_FACE)
       .replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
@@ -323,7 +337,7 @@ export function flowerMaterial() {
   }, 'flowers');
 }
 export function coverMaterial(map, id, sway = 0.05) {
-  const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.3, side: THREE.DoubleSide, vertexColors: true });
+  const m = frond({ map });
   return patch(m, (s) => {
     s.uniforms.uTime = time; s.uniforms.uAt = mats.grassAt; s.uniforms.uLush = lush; s.uniforms.uNear = nearFade;
     s.vertexShader = `uniform float uTime, uLush, uNear; uniform highp vec2 uAt; attribute vec4 aOff;\n ${TERRAIN_GLSL}\n` + s.vertexShader
@@ -335,9 +349,9 @@ export function coverMaterial(map, id, sway = 0.05) {
         float k = step(aOff.w, uLush * (.35 + .9 * clump)) * step(L.r, .28) * step(L.g, .1) * step(L.a, .2) * step(L.b, .45) * step(-.4, gy) * (.55 + .85 * fract(aOff.w * 5.7));
         k *= (1. - smoothstep(R * .4, R * .5, far)) * smoothstep(.9 * uNear, 2.4 * uNear, distance(gb, cameraPosition.xz));
         float c = cos(aOff.z), si = sin(aOff.z), w = length(position.xz) * ${sway.toFixed(3)}; vec3 q = vec3(position.x * c - position.z * si, position.y, position.x * si + position.z * c) * k; q.y += sin(uTime * 1.6 + gb.x) * w * k;
-        vec3 transformed = vec3(gb.x + q.x, gy + q.y - .05, gb.y + q.z);`);
+        vec3 transformed = vec3(gb.x + q.x, groundY(gb + q.xz) + q.y - .04, gb.y + q.z);`);
     s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', FLAT_FACE).replace('#include <emissivemap_fragment>', `vec3 vd = normalize((vec4(-vViewPosition, 0.) * viewMatrix).xyz);
-        totalEmissiveRadiance += diffuseColor.rgb * uLit * pow(max(dot(vd, uDir), 0.), 4.) * .8;`);
+        totalEmissiveRadiance += diffuseColor.rgb * (uLit * (pow(max(dot(vd, uDir), 0.), 4.) * .8 + .05 * max(uDir.y, 0.)) + uAmb * .16);`);
   }, 'cover-' + id);
 }
 
@@ -377,6 +391,8 @@ export function skinMaterial({ tint = [1, 1, 1], scale = 1, size = 1, top = 1, s
   }, 'skin');
 }
 
+/** Borde suave en las hojas: solo en calidad alta y ultra (cuesta cerca de un 15 % más al dibujar un bosque). */
+export function setLeafEdges(on) { for (const m of hojas) if (m.alphaToCoverage !== on) { m.alphaToCoverage = on; m.needsUpdate = true; } }
 export function setTextures(on) {
   useTex.value = on ? 1 : 0;
   for (const { m, map, normalMap, flat } of swap) {
