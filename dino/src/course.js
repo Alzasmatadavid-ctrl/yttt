@@ -9,7 +9,7 @@ export function createCourse(ctx, p) {
   K.bell = (id) => {
     ctx.sound('bell'); if (id === 'salida') { K.on = true; K.t = 0; K.top = false; ctx.trial({ text: text() }); ctx.trialBar(1); return; }
     if (!K.on) { ctx.toast('Toca antes la campana de salida'); return; } if (!K.top) { ctx.toast('Primero hay que coronar la torre', 'bad'); return; }
-    const s = ctx.save, t = K.t, was = K.best(), first = was === null, m = MEDALS.findIndex(([q]) => t <= q), old = first ? 9 : MEDALS.findIndex(([q]) => was <= q); K.on = false; ctx.trial(null); if (first || t < was) s.done.cornisasT = Math.round(t * 10) / 10;
+    const s = ctx.save, t = K.t, was = K.best(), first = was === null, m = MEDALS.findIndex(([q]) => t <= q), old = first ? 9 : MEDALS.findIndex(([q]) => was <= q); K.on = false; ctx.trial(null); if (first) ctx.trato?.fact('circuito', { p: 'faro' }); if (first || t < was) s.done.cornisasT = Math.round(t * 10) / 10;
     if (first) { ctx.life.xp(60); if (!s.gear.grips) { s.gear.grips = 1; ctx.discover('Circuito completado', 'Te has ganado unos guantes de agarre: aguantas más tiempo trepando.'); } } if (m >= 0 && (old < 0 || m < old)) { ctx.crown?.coins(MEDALS[m][2], true); ctx.sound('level'); ctx.toast(`${MEDALS[m][1]}: ${time(t)}. Ganas ${MEDALS[m][2]} monedas`, 'good'); } else ctx.toast(first || t < was ? `Has tardado ${time(t)}. Es tu mejor marca` : `Has tardado ${time(t)}. Tu mejor marca es ${time(was)}`, first || t < was ? 'good' : ''); ctx.persist?.();
   };
   K.update = (dt) => {

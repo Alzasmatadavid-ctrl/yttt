@@ -47,6 +47,8 @@ const GEST = {
   dance: (s) => { const p = S(s * 5.6), q = S(s * 2.8); Z.r.set(0.3 + 0.12 * p, 0.12 + 0.5 * q, 0.42); Z.rd.set(-0.4, 0.8, 0.4); Z.l.set(0.3 - 0.12 * p, 0.12 - 0.5 * q, 0.42); Z.ld.set(-0.4, 0.8, 0.4); Z.a = Z.b = 1; Z.hz = 0.12 * p; Z.tw = 0.34 * q; Z.up = 0.035 * Math.abs(p); Z.sx = 0.055 * q; },
 };
 const DUR = { wave: 1.8, nod: 1.1, shake: 1.3, laugh: 2.1, bow: 1.9, shrug: 1.5, clap: 2.4, cheer: 2.2, cower: 3, think: 2.8, sad: 2.6, talk: 2.7, take: 1.5, salute: 1.7, dance: 7, offer: 1.5, point: 1.6 };
+/** Lo que se puede hacer sin dejar de andar. */
+export const SUAVES = new Set(['whistle', 'eat', 'hit', 'point', 'offer', ...Object.keys(GEST).filter((k) => !['bow', 'cower', 'dance'].includes(k))]);
 /** Gestos que puede hacer quien juega: [id, nombre, cara]. */
 export const GESTOS = [['wave', 'Saludar', 'feliz'], ['nod', 'Decir que sí', 'feliz'], ['shake', 'Decir que no', 'normal'], ['laugh', 'Reír', 'feliz'], ['point', 'Señalar', 'normal'], ['clap', 'Aplaudir', 'feliz'], ['cheer', 'Celebrar', 'feliz'], ['bow', 'Reverencia', 'normal'], ['shrug', 'Ni idea', 'receloso'], ['think', 'Pensar', 'receloso'], ['sad', 'Pena', 'triste'], ['dance', 'Bailar', 'feliz']];
 /** Interpola una serie de momentos clave. */

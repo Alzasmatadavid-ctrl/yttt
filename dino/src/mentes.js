@@ -77,6 +77,10 @@ export function createMentes(J) {
     const g = G(n), hints = [], extra = {}; for (const p of a.do || []) { const d = decide(p, C, g); if (d.text) a.text = a.text && !['regalo', 'favor'].includes(p.a) ? a.text : a.text ? `${a.text} ${d.text}` : d.text; if (d.act && !(u && p.a === 'marca')) a.act = d.act; if (d.mood) a.mood = d.mood; if (d.hint) hints.push(d.hint); if (d.offers) extra.offers = d.offers; if (d.ask) extra.ask = d.ask; extra.ok = d.ok; Object.assign(extra, apply(n, C, d.fx || [])); }
     if (extra.lore) a.text = extra.lore; if (C.known && !C.R.nom) { C.R.nom = String(J.me().name || '').slice(0, 18); ver++; } if (a.text) a.text = tone(a.text, C.S.sex, C.me.sex); if (a.end || extra.end) { C.R.nom ||= String(J.me().name || '').slice(0, 18); extra.end = true; } return finish(n, C, { ...a, ...extra, hint: hints[0] || '', u: u?.i });
   }
+  /** Volver al hilo sin decir nada nuevo. */
+  X.idle = (n) => { if (X.talk?.n !== n) X.talk = { n, T: {}, t0: J.now(), said: 0 }; const C = scene(n); return { text: (C.S.voz.usted ? ['¿Algo más?', 'Dígame.', 'Le escucho.'] : ['¿Algo más?', 'Dime.', 'Te escucho.'])[(C.r() * 3) | 0], chips: Ch.chips(C), act: 'nod' }; };
+  /** Un detalle amable de pasada: cuenta un poco, y solo unas veces al día. */
+  X.nice = (n) => { const C = scene(n); apply(n, C, decide({ a: 'trato', v: 0.6 }, C, G(n)).fx); };
   X.bye = () => { const { n } = X.talk || {}; if (!n) return null; const C = scene(n), a = Ch.bye(C); C.R.nom ||= String(J.me().name || '').slice(0, 18); return a; };
   X.end = () => { X.talk = null; };
   /** Lo que se le escapa a alguien al verte pasar. */

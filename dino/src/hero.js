@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createHuman } from './human.js';
-import { createHumanAnim } from './humanAnim.js';
+import { SUAVES, createHumanAnim } from './humanAnim.js';
 import { makeGear } from './gear.js';
 import { KINDS } from './world.js';
 import { WATER, clamp, damp, groundY, lerp, smooth, surfaceY, wrapAngle } from './util.js';
@@ -25,7 +25,7 @@ export function createHero(ctx, look) {
 
   /* ---------- A pie ---------- */
   function foot(dt, I, S) {
-    const p = h.pos, v = h.vel, mag = Math.min(1, Math.hypot(I.x, I.y)), busy = A.playing() && !['whistle', 'eat', 'hit', 'point', 'offer'].includes(A.playing()), weak = (S.slow || 1) * (h.slowT > 0 ? 0.5 : 1) * (h.rootT > 0 ? 0.03 : 1);
+    const p = h.pos, v = h.vel, mag = Math.min(1, Math.hypot(I.x, I.y)), busy = A.playing() && !SUAVES.has(A.playing()), weak = (S.slow || 1) * (h.slowT > 0 ? 0.5 : 1) * (h.rootT > 0 ? 0.03 : 1);
     if (h.free) { C.update(dt, I); return fly(dt, I); } p.tall = h.crouch || h.skid > 0 || h.roll > 0 ? 1.02 : 1.6; if (C.update(dt, I)) return;
     const heading = cam.yaw - Math.atan2(I.x, I.y), run = I.sprint && mag > 0.6 && S.stam > 1 && !h.crouch && h.aim < 0.3, top = h.swimming ? (run ? 2.9 : 1.9) : h.crouch ? 1.9 : h.aim > 0.3 ? 2 : run ? 6.9 : lerp(1.3, 4.4, mag ** 1.4); let want = mag < 0.06 ? 0 : (h.crouch || h.swimming || h.aim > 0.3 ? top * mag : top) * weak; if (busy) want *= 0.25; if (h.sit || h.lie) { if (mag > 0.3) h.sit = h.lie = false; want = 0; }
     h.running = run && want > 0;

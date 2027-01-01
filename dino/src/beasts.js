@@ -59,7 +59,7 @@ export function createBeasts(ctx) {
     for (const q of list) if (q === b || (q.herd === b.herd && !q.tame && q.pos.distanceTo(b.pos) < 45)) { const brave = ['guard', 'hunt', 'turf'].includes(q.K.t) && (q !== b || b.hp > b.max * 0.25); q.foe = foe || null; if (brave && foe) set(q, 'fight', 14); else set(q, 'flee', 8); } void how;
   }
   function die(b, by) {
-    b.alive = false; b.st = 'dead'; b.gone = b.K.small ? 9 : 75; if (by && by !== ctx.hero && by.K && !by.tame && !by.net && !by.sky && by.alive) W.kill(by, b); if (by?.remote) b.loot = (by.owner || by).peer; b.wantV = 0; cry(b, 0.8); if (b.rider) ctx.hero.dismount(true); if (b.pet) { S().pets = S().pets.filter((p) => p !== b.pet); ctx.signal(b, `${b.name || BEASTS[b.kind].n} ha muerto.`, 'bad'); ctx.sound('no'); b.pet = null; } else if (by === ctx.hero || by?.role === 'mate' || by?.tame) { ctx.life.xp(8 + b.max * 0.05); S().stats.kills++; }
+    b.alive = false; b.st = 'dead'; b.gone = b.K.small ? 9 : 75; if (by && by !== ctx.hero && by.K && !by.tame && !by.net && !by.sky && by.alive) W.kill(by, b); if (by?.remote) b.loot = (by.owner || by).peer; b.wantV = 0; cry(b, 0.8); if (b.rider) ctx.hero.dismount(true); if (b.pet) { S().pets = S().pets.filter((p) => p !== b.pet); ctx.signal(b, `${b.name || BEASTS[b.kind].n} ha muerto.`, 'bad'); ctx.sound('no'); b.pet = null; } else if (by === ctx.hero || by?.role === 'mate' || by?.tame || by?.crew) { ctx.life.xp(8 + b.max * 0.05); S().stats.kills++; ctx.alarm?.slain(b); }
   }
   const cry = (b, k = 1) => ctx.audio.cry(b.kind, clamp(1 - b.near / 95, 0, 1) ** 1.4, k);
   const set = (b, st, t = 4) => { b.st = st; b.t = t; };
@@ -143,7 +143,7 @@ export function createBeasts(ctx) {
   A.calm = (b) => { if (b.tame || !b.alive) return; const n = b.max > 1500 ? 0.17 : b.max > 500 ? 0.34 : b.max > 200 ? 0.5 : 1; b.doze = (b.doze || 0) + n; b.foe = null; if (b.doze >= 1) { b.doze = 0; b.calmT = 45; b.fear = 0; set(b, 'graze', 4); ctx.signal(b, `${b.K.n}: se ha tumbado, tranquilo. Dale de comer de la mano.`, 'good'); } else { set(b, 'flee', 3); ctx.signal(b, 'Hace falta otra flecha calmante.'); } };
   /** Animales que mueve otra persona, y traspaso de unas manos a otras. */
   /** Fieras que atacan los campos de una población. */
-  A.raid = async (x, z, n) => { const T = LIVE[BIOMES[biomeAt(x, z)]?.id] || LIVE.laderas, k = Object.keys(T).find((q) => BEASTS[q].t === 'hunt') || 'lobo'; await W.prep(k).catch(() => {}); if (!hasBeast(k)) return; const id = ++herd; for (let i = 0; i < n; i++) { const a = i * 2.1, b = make(k, x + Math.sin(a) * (4 + i * 2), z + Math.cos(a) * (4 + i * 2), { herd: id }); if (b) b.home.set(x, 0, z); } };
+  A.raid = async (x, z, n) => { const T = LIVE[BIOMES[biomeAt(x, z)]?.id] || LIVE.laderas, k = Object.keys(T).find((q) => BEASTS[q].t === 'hunt') || 'lobo'; await W.prep(k).catch(() => {}); if (!hasBeast(k)) return; const id = ++herd; for (let i = 0; i < n; i++) { const a = i * 2.1, b = make(k, x + Math.sin(a) * (4 + i * 2), z + Math.cos(a) * (4 + i * 2), { herd: id }); if (b) { b.home.set(x, 0, z); b.raid = true; } } };
   A.make = make; A.drop = drop; A.set = set;
   A.each = (fn) => { for (const b of list) if (b.alive && !(b.tame && b.rider)) fn(b); };
   /** Ataque de la montura. */

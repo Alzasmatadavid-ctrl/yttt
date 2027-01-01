@@ -109,6 +109,17 @@ export function createCrowd(scene, ctx) {
   }
   function legOf(c, A, B) { if (c.leg && c.leg.A === A && c.leg.B === B) return c.leg; const O = c.W.o, pts = [[A.x, A.z]]; if (Math.hypot(A.x - B.x, A.z - B.z) > 15) { if (budget <= 0) return null; budget--; for (const n of route(O, A.node, B.node)) pts.push([O.nodes[n][0], O.nodes[n][1]]); } pts.push([B.x, B.z]); const D = [0]; for (let i = 1; i < pts.length; i++) D.push(D[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return (c.leg = { A, B, pts, D, len: D[D.length - 1], k: 1 }); }
   const along = (c, G, d, lane) => { let i = clamp(G.k, 1, G.D.length - 1); while (i > 1 && G.D[i - 1] > d) i--; while (i < G.D.length - 1 && G.D[i] < d) i++; G.k = i; const [ax, az] = G.pts[i - 1], [bx, bz] = G.pts[i], L = G.D[i] - G.D[i - 1] || 1, t = clamp((d - G.D[i - 1]) / L, 0, 1), ux = (bx - ax) / L, uz = (bz - az) / L; c.tx = ax + (bx - ax) * t + uz * lane; c.tz = az + (bz - az) * t - ux * lane; c.ty = Math.atan2(ux, uz); };
+  /* ---------- Interrupciones: huir, acudir, esconderse, caer y volver a lo suyo ---------- */
+  function path(c, x, z) { const O = c.W.o, p = c.pos, pts = [[p.x, p.z]]; if (Math.hypot(p.x - x, p.z - z) > 15) for (const n of route(O, O.near(p.x, p.z), O.near(x, z))) pts.push([O.nodes[n][0], O.nodes[n][1]]); pts.push([x, z]); const D = [0]; for (let i = 1; i < pts.length; i++) D.push(D[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return { pts, D, len: D[D.length - 1] || 0.01, k: 1 }; }
+  /** Manda a alguien a un sitio por las calles. Al llegar hace `then` o retoma su horario. */
+  C.go = (c, x, z, v, then, m = 'go') => { c.ov = { m, leg: path(c, x, z), d: 0, v, then }; c.in = false; };
+  C.hold = (c, m, o = {}) => { c.ov = { m, t: 0, ...o }; };
+  /** Retoma su horario andando, sin aparecer de golpe en otro sitio. */
+  C.back = (c) => { c.ov = null; const T = c.T, e = K.eventAt(T.p.id, ctx.crown.day()); budget = Math.max(budget, 1); live(c, env.hour, ctx.crown.day(), e && !ctx.save?.done?.['ev' + e.key] ? e : null); if (!c.in && Math.hypot(c.tx - c.pos.x, c.tz - c.pos.z) > 3) C.go(c, c.tx, c.tz, 1.6); };
+  function steer(c, dt) {
+    const o = c.ov, p = c.pos; o.t = (o.t || 0) + dt; c.act = 0; c.in = false; c.go = 0; if (o.leg) { o.d += o.v * dt; along(c, o.leg, Math.min(o.d, o.leg.len), 0); c.go = o.v; if (o.d >= o.leg.len) { c.ov = null; c.go = 0; o.then?.(c); } return; } c.tx = p.x; c.tz = p.z; if (o.m === 'hide') { c.in = !!o.door; c.act = 3; return; } if (o.m === 'down') { c.act = 3; return; }
+    const q = o.foe?.pos; if (q) { const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1; c.ty = Math.atan2(dx, dz); c.act = 5; if (d > o.near) { const v = Math.min(o.v, 1 + (d - o.near) * 1.5); c.tx = p.x + (dx / d) * v * 0.143; c.tz = p.z + (dz / d) * v * 0.143; c.go = v; } }
+  }
   /** Sitio, postura y rumbo de un habitante a una hora dada. */
   function live(c, h, day, e) {
     const key = day + (e ? e.id + e.key : ''); if (c.key !== key) { c.key = key; c.S = schedule(c, day, e); c.leg = null; } const S = c.S; let i = S.length - 1; while (i >= 0 && S[i][0] > h) i--; const B = i < 0 ? c.home : S[i][1], A = i > 0 ? S[i - 1][1] : c.home; c.act = B.act || 0; c.in = false; const s0 = i < 0 ? 0 : S[i][0], t = gap(s0, h), T = gap(s0, i + 1 < S.length ? S[i + 1][0] : 23.99) || 60;
@@ -125,8 +136,8 @@ export function createCrowd(scene, ctx) {
   C.update = (dt, cam) => {
     tick.value += dt; frame++; budget = 2; const h = env.hour, hero = ctx.hero?.pos; if (env.inside || !ctx.running && !ctx.film) { NB.m.count = FB.m.count = 0; return; } const see = ctx.q.crowdSee || 120, max = Math.min(180, ctx.q.crowd || 60), day = ctx.crown.day();
     if ((clock -= dt) < 0) { clock = 0.35; near = []; for (const T of ctx.towns.towns) { const p = T.p; if (Math.hypot(p.x - cam.x, p.z - cam.z) < (p.plan.R || p.r) + see * 0.8 && Math.abs(cam.y - p.y) < 160) { const q = C.of(T), e = K.eventAt(p.id, day), on = e && !ctx.save?.done?.['ev' + e.key] ? e : null; siege(q, on); q.e = on; near.push(q); } } vis = null; }
-    const night = env.night > 0.45; for (const q of near) for (const c of q.foes ? [...q.L, ...q.foes] : q.L) {
-      if (c.key === '*') { c.tx = c.home.x; c.tz = c.home.z; c.ty = c.home.yaw; c.act = c.home.act; c.go = 0; } else live(c, h, day, q.e); const p = c.pos, far = Math.hypot(c.tx - p.x, c.tz - p.z); if (far > 7 || c.in || c.fresh) { p.x = c.tx; p.z = c.tz; c.yaw = c.ty; c.fresh = c.in; p.y = c.in ? p.y : surfaceY(p.x, p.z, Math.max(groundY(p.x, p.z), p.y - 3) + 1.2); } else { const k = Math.min(1, dt * 7); p.x += (c.tx - p.x) * k; p.z += (c.tz - p.z) * k; } if (c.in) continue;
+    const jump = Math.abs(h - (C.h0 ?? h)) > 0.15 || C.d0 !== day; C.h0 = h; C.d0 = day; const night = env.night > 0.45; for (const q of near) for (const c of q.foes ? [...q.L, ...q.foes] : q.L) {
+      if (c.away) { c.in = true; continue; } if (c.ov) steer(c, dt); else if (c.key === '*') { c.tx = c.home.x; c.tz = c.home.z; c.ty = c.home.yaw; c.act = c.home.act; c.go = 0; } else live(c, h, day, q.e); const p = c.pos, far = Math.hypot(c.tx - p.x, c.tz - p.z); if (far > 7 && far < 90 && !c.in && !c.fresh && !c.ov && !jump && c.near < 45 && c.key !== '*' && budget > 0) { budget--; C.go(c, c.tx, c.tz, 2.4); continue; } if (far > 7 || c.in || c.fresh) { p.x = c.tx; p.z = c.tz; c.yaw = c.ty; c.fresh = c.in; p.y = c.in ? p.y : surfaceY(p.x, p.z, Math.max(groundY(p.x, p.z), p.y - 3) + 1.2); } else { const k = Math.min(1, dt * 7); p.x += (c.tx - p.x) * k; p.z += (c.tz - p.z) * k; } if (c.in) continue;
       c.near = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z); if (hero && c.near < 20) { const dx = p.x - hero.x, dz = p.z - hero.z, d = Math.hypot(dx, dz); if (d < 0.85 && d > 0.01) { p.x += (dx / d) * (0.85 - d); p.z += (dz / d) * (0.85 - d); } } c.yaw = wrapAngle(c.yaw + clamp(wrapAngle(c.ty - c.yaw), -dt * 5, dt * 5)); c.sp = damp(c.sp, c.go, 5, dt); c.ph += c.sp * dt * 4.3; if ((frame + c.i) % (c.near < 40 ? 3 : 9) === 0) c.gy = c.near < 60 ? surfaceY(p.x, p.z, p.y + 0.9) : groundY(p.x, p.z); p.y = c.gy === undefined ? p.y : damp(p.y, c.gy, 10, dt);
     }
     /* nadie pisa a nadie: los que están muy juntos se apartan */
@@ -136,6 +147,9 @@ export function createCrowd(scene, ctx) {
     for (const B of [NB, FB]) { B.m.count = B.n; if (B.n) { B.m.instanceMatrix.needsUpdate = B.A.needsUpdate = B.K.needsUpdate = B.D.needsUpdate = true; B.m.instanceMatrix.clearUpdateRanges(); B.m.instanceMatrix.addUpdateRange(0, B.n * 16); } } NB.m.castShadow = true; FB.m.castShadow = (ctx.q.crowd || 0) > 90;
   };
   /** Vecinos que ahora mismo están en la calle, para que folk.js dé cuerpo entero a los más próximos. */
+  /** Todo el vecindario, esté donde esté. */
+  C.folk = (T) => { const q = C.of(T); return (q.N ||= q.L.map((c) => c.n)); };
+  C.near = () => near;
   C.people = (T) => { const q = C.towns.get(T); if (!q) return []; const L = q.foes ? [...q.L, ...q.foes] : q.L; return L.filter((c) => !c.in).map((c) => c.n); };
   C.stats = () => ({ cerca: NB.n, lejos: FB.n, tri: Math.round(NB.n * NB.tris + FB.n * FB.tris), figura: C.tris, vecinos: near.map((q) => `${q.T.p.id} ${q.L.filter((c) => !c.in).length}/${q.L.length}`) }); C.clear = () => { C.towns.clear(); near = []; vis = []; NB.m.count = FB.m.count = 0; }; return C;
 }
