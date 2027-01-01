@@ -43,7 +43,7 @@ const INTENT = [
   ['estado', 2.7, /como (estas|te va|andas|te encuentras|va (eso|todo|el dia|la cosa))|que tal|estas bien|que te pasa|te pasa algo|por que estas/],
   ['manda', 3.1, /quien (manda|gobierna|reina|es el rey|es la reina|dirige)|\bel rey\b|\bla reina\b|el trono/],
   ['guerra', 3, /\bguerra\b|ejercito|batalla|frontera|hay paz/],
-  ['noticias', 2.95, /que se (cuenta|dice|comenta|oye)|novedades|noticias|rumor|que ha pasado|que (pasa|ocurre|sucede)\b|algo nuevo|cotilleo|chisme|que has oido/],
+  ['noticias', 2.95, /que (mas )?se (cuenta|dice|comenta|oye)|novedad|noticia|rumor|que ha pasado|que (pasa|ocurre|sucede)\b|(algo|que hay)( de)? nuevo|cotilleo|chisme|que has oido/],
   ['hora', 3, /que hora|que dia es|es tarde\?/],
   ['comida', 3, /donde (puedo |se puede |se )?(comer|come|cenar|dormir|duerme|beber|descansar)|\bposada\b|\btaberna\b|tengo (mucha |mucho )?(hambre|sed|sueno)|algo de comer|una cama/],
   ['lugar', 2.8, /donde (esta|queda|hay|puedo|encuentro|vive)|como (llego|se llega|voy)|por donde|que hay (cerca|por aqui|alrededor)|esta lejos|camino (a|de|hacia) /],
