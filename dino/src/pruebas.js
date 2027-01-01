@@ -1,4 +1,4 @@
-import { TRAITS } from './alma.js';
+import { METAS, MIEDOS, TRAITS, tercera } from './alma.js';
 import { EFECTOS, JORNAL, LIMITES, SERVICIOS, sanea, servicios } from './actos.js';
 import { juego, por, pueblo } from './banco.js';
 import { understand } from './charla.js';
@@ -16,6 +16,7 @@ const dirty = /undefined|null|NaN|\[object|[{}|<>]|(?<!\d )%|\s{2,}|\s[.,]|\.\.(
 /** [título, función]. ok(condición, qué falla) comprueba; head(texto) resume; pausa() deja respirar a la pantalla. */
 export const PRUEBAS = [
   ['Identidad, edades y parentescos', async (ok, head, pausa) => {
+  for (const q of [...Object.values(METAS).flat(), ...MIEDOS]) ok(!/\b(mi|mis|me|yo|conmigo)\b|[aei]rme\b/.test(tercera(q[0])), `en tercera persona dice «${tercera(q[0])}»`);
   const { X } = juego(); let P = 0, rep = 0, kin = 0; for (const p of TOWNS) { await pausa();
     const { L } = pueblo(p.id), t = X.town(p.id), names = new Map(), ids = new Set(); for (const q of L) { P++; const S = t.S.get(q.id); ok(!ids.has(q.id), `id repetido ${q.id}`); ids.add(q.id); const full = `${q.name} ${S.casa}`; if (names.has(full)) rep++; names.set(full, 1); if (p.tier !== 'ciudad') { ok(!names.has(q.name), `${p.id}: hay dos ${q.name}`); names.set(q.name, 1); } ok(S.nombre === q.name, `${q.id}: ficha de otra persona`); for (const k in TRAITS) ok(S.t[k] >= 0 && S.t[k] <= 1, `${q.id}: rasgo ${k}`); for (const k of ['meta', 'motivo', 'secreto', 'pasado']) ok(S[k] && !dirty.test(S[k]), `${q.id}: ${k} «${S[k]}»`); ok(S.edad >= 18 && S.edad <= 80, `${q.id}: edad ${S.edad}`); ok(S.voz.adios.length && S.voz.jura.length, 'voz'); for (const l of t.ties.get(q.id)) { ok(t.ties.get(l.id).some((o) => o.id === q.id), `lazo sin vuelta ${q.id}→${l.id}`); if (l.k === 'familia') { kin++; const O = t.S.get(l.id); if (/hij[oa]$/.test(l.d)) ok(S.edad - O.edad > 15, `${S.nombre} (${S.edad}) dice que ${O.nombre} (${O.edad}) es ${l.d}`); if (/padre|madre/.test(l.d)) ok(O.edad - S.edad > 15, `edad de ${l.d}`); } } }
   }  head(`identidad: ${P} personas en ${TOWNS.length} poblaciones, ${kin / 2} parentescos, ${rep} con el mismo nombre y apellido`); ok(rep < 12, `${rep} tocayos completos`);
