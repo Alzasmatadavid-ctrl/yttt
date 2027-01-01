@@ -46,12 +46,12 @@ for tag,avg,src in(('m',z['avgM'],'young_caucasian_male/young_lightskinned_male_
     cut=leg[1]-.75-.55*np.clip((1.75-ax)/1.75,0,1)**1.5*0-ax*0
     brief=body&(y<pel[1]+.42-.10*np.cos(ax*1.2))&(y>leg[1]-1.35)
     if tag=='f': brief=body&(y<pel[1]+.30)&(y>leg[1]-.62+.62*np.clip(ax/1.7,0,1))
-    cloth=brief
+    cloth=brief&hit
     if tag=='f':
         bust=sp2[1]+.30; topc=bust+1.62-.55*np.clip((ax-.2)/1.2,0,1)*0
         band=body&(y>bust-.12)&(y<bust+1.45-.35*(zz<0))&(wm>=1)&(wm<4)
         strap=body&(np.abs(ax-.82)<.17)&(y>=bust+1.0)&(y<sh[1]+1.2)&((wm<4)|(wm==6)|(wm==16))
-        cloth=cloth|band|strap
+        cloth=(cloth|band|strap)&hit
     cl=np.asarray(Image.fromarray((cloth*255).astype('u1')).filter(ImageFilter.GaussianBlur(.9))).astype(float)/255
     # tela: tejido liso con dobladillo
     e=np.asarray(Image.fromarray((cloth*255).astype('u1')).filter(ImageFilter.GaussianBlur(3.2))).astype(float)/255

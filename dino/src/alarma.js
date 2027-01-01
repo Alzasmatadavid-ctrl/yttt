@@ -3,7 +3,7 @@ import { clamp } from './math.js';
 /* Peligros en el pueblo. Cuando hay fieras, o alguien saca un arma contra la gente, cada cual deja lo que hacía:
    unos corren a la puerta más cercana, quien vigila acude, y al pasar todo vuelven andando a lo suyo.
    Nadie muere: quien cae herido se queda en casa hasta el día siguiente. */
-const BRAVO = ['guardia', 'soldado'], OFICIO = ['cazador', 'herrero', 'jinete'];
+const pidOf = (id) => id.split(':')[0], BRAVO = ['guardia', 'soldado'], OFICIO = ['cazador', 'herrero', 'jinete'];
 export function createAlarm(ctx) {
   const A = { on: new Map() }, S = () => ctx.save, T = () => ctx.trato, W = () => ctx.crowd, sound = (c, n, k = 1) => { const d = Math.hypot(c.pos.x - ctx.hero.pos.x, c.pos.z - ctx.hero.pos.z); if (d < 40) ctx.sound(n, { k: k * (1 - d / 40) }); }; let scan = 0, quiet = 0; const L8 = [], wait = (t, f) => L8.push({ t, f });
 
@@ -39,6 +39,7 @@ export function createAlarm(ctx) {
     const c = n.c, now = performance.now(), old = now - (A.hitAt || -1e9) < 45000; A.hits = old ? (A.hits || 0) + 1 : 1; A.hitAt = now; ctx.sound('hit'); h.cam.shake = Math.max(h.cam.shake, 0.3); n.A.play('hit', 0.5); soul(c);
     if (A.hits === 1) { T().bubble(n, T().X.sheet(n).voz.usted ? '¡Oiga! ¡Mire por dónde da!' : '¡Eh! ¡Mira por dónde das!'); n.mood = 'enfadado'; n.moodT = 5; ctx.toast('Cuidado: hay gente. Otro golpe lo recordarán', 'bad'); return true; }
     T().fact('golpe', { s: n.id, n: n.name, p: c.T.p.id }); ctx.crown.fame(c.T.p.realm || 'faro', -6); n.hurt(Math.min(24, dmg), ctx.hero); if (n.alive) flee(c, h.pos, true);
+    for (const q of [...ctx.crew.list]) { const t = T().X.sheet(q.n).t; if (!q.bye && (pidOf(q.id) === c.T.p.id || t.disciplina > 0.6 || t.generosidad > 0.55)) { T().bubble(q.n, T().X.sheet(q.n).voz.usted ? 'A mi gente, no. Siga usted sin mí.' : 'A mi gente, no. Sigue sin mí.'); ctx.crew.leave(q.n, 'casa'); } }
     let k = 0; for (const g of ctx.crowd.of(c.T).L) if (g !== c && BRAVO.includes(g.role) && !g.in && !g.away && k < 3 && Math.hypot(g.pos.x - h.pos.x, g.pos.z - h.pos.z) < 45) { k++; soul(g); W().hold(g, 'face', { foe: h, near: 2.4, v: 5, until: now + 16000, hit: A.hits > 2 }); g.cd = 0.8; if (k === 1) T().bubble(g.n, A.hits > 2 ? '¡Se acabó!' : 'Guarda eso. Ahora.'); } return true;
   };
 

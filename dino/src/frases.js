@@ -52,6 +52,22 @@ armado&valentia<.5 :: %h… ¿<Puedes|Puede> guardar eso? Me pone {nervioso|nerv
 animo=miedo :: ¿Quién va? …<Perdona|Perdone>. Andamos con los nervios de punta.
 animo=enfado :: ¿Qué? …%h. No es por <ti|usted>.
 animo=cansancio :: %h… <Perdona|Perdone> el bostezo.`,
+  hola2: `
+Buenas. ¿En qué <te|le> ayudo?
+Hola, hola. <Dime|Dígame>.
+Lo mismo digo.
+Aquí me <tienes|tiene>.
+nombre :: Hola, %n. Aquí me <tienes|tiene>.
+sociabilidad>.6 :: ¡Así me gusta, con educación! ¿Qué <te|le> trae por aquí?
+sociabilidad>.6&humor>.6 :: ¡Hola otra vez! Esto se nos da bien.
+sociabilidad<.4 :: Sí. Hola.
+sociabilidad<.4&desconfianza>.6 :: Ya. ¿Y qué <quieres|quiere>?
+paciencia<.4 :: Hola. ¿Y bien?
+disciplina>.7 :: Buenas. Tengo un rato, no más.
+rel>=2 :: Da gusto <verte|verle>. De verdad.
+rel<0 :: El saludo es gratis. Lo demás, ya veremos.
+rel<-1 :: No <te|le> he dicho que <te acerques|se acerque>.
+  `,
   hola1: `
 %h otra vez.
 nombre :: Ah, %n. %h.

@@ -57,6 +57,8 @@ export function createFolk(ctx) {
     }
     far ^= 1; for (const n of F.live.values()) { if (!n.H.root.visible || n.crew || n.guest) continue; n.d = dist(n); if (n.d > 30 && (n.skip = !n.skip)) { n.late = dt; continue; } move(n, dt + (n.late || 0)); n.late = 0; }
     if (F.talk) shot(dt);
+    /* De cerca y conversando, más detalle aunque la calidad sea baja. */
+    if (clock > 0.3) { const b = ctx.q.folkLod ?? 1; for (const n of F.live.values()) { const q = F.talk === n ? Math.max(1, b) : n.d > 8 ? b : n.H.q; if (q !== n.H.q) n.H.lod(q); } }
   };
   function move(n, dt) {
     const p = n.pos, h = ctx.hero, near = n.d < 6.5 && ctx.alive; let yaw = n.yaw0, sp = 0, sit = false; n.greet = Math.max(0, n.greet - dt);

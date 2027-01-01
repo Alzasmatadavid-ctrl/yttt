@@ -1,6 +1,6 @@
 import { enCamino } from './compania.js';
 import * as THREE from 'three';
-import { regalable } from './actos.js';
+import { racion, regalable } from './actos.js';
 import { ITEMS } from './craft.js';
 import { env } from './env.js';
 import { GESTOS } from './humanAnim.js';
@@ -74,7 +74,7 @@ export function createTrato(ctx) {
   function chips(L, back) { P.kind = ''; const o = el('.opts'), A = back ? [...L, ['Volver', () => T.home(P.n), 'soft']] : L; o.className = 'opts'; o.innerHTML = `${back ? '' : `<button class="chip pen" data-pen aria-label="Escribir">${icon('pen')}</button>`}${A.map(([t, , c], i) => chip(esc(t), i, c || '')).join('')}`; o.scrollTop = 0; U.on(o, '[data-pen]', () => { P.r.classList.add('typing'); el('input').focus(); }); U.on(o, '[data-i]', (e) => { const f = A[+e.dataset.i][1]; typeof f === 'function' ? f() : said(f || A[+e.dataset.i][0]); }); }
   const topics = (L, more = []) => { const used = X.talk?.T.used || [], A = L.filter((q) => !used.includes(q)); chips([...(A.length ? A : L).slice(0, cabe() - more.length).map((q) => [q, q]), ...more], true); };
   /** Elegir qué regalar: lo que más vale, primero. */
-  function gifts() { const s = S(), L = libre(s) ? Object.keys(ITEMS).filter((k) => regalable({ [k]: 1 }).length) : regalable(s.bag); if (!L.length) { el('.hint').textContent = 'No llevas nada que regalar.'; return; } el('.hint').textContent = 'Toca lo que quieras darle.'; const o = el('.opts'); o.className = 'opts grid2'; o.innerHTML = L.map((k) => `<button class="it" data-k="${k}">${icon(ITEMS[k].i)}<span>${esc(ITEMS[k].n)}</span><i>${libre(s) ? '' : s.bag[k]}</i></button>`).join('') + '<button class="it soft" data-back><span>Volver</span></button>'; U.on(o, '[data-k]', (e) => { ctx.hero.A.play('offer'); show(X.act({ a: 'regalo', item: e.dataset.k })); }); U.on(o, '[data-back]', () => T.home(P.n)); }
+  function gifts() { const s = S(), L = regalable(libre(s) ? Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 99])) : s.bag); if (!L.length) { el('.hint').textContent = 'No llevas nada que regalar.'; return; } el('.hint').textContent = 'Toca lo que quieras darle.'; const o = el('.opts'); o.className = 'opts grid2'; o.innerHTML = L.map((k) => `<button class="it" data-k="${k}">${icon(ITEMS[k].i)}<span>${esc(ITEMS[k].n)}</span><i>${libre(s) ? '' : `${racion(k, s.bag[k])} de ${s.bag[k]}`}</i></button>`).join('') + '<button class="it soft" data-back><span>Volver</span></button>'; U.on(o, '[data-k]', (e) => { ctx.hero.A.play('offer'); show(X.act({ a: 'regalo', item: e.dataset.k })); }); U.on(o, '[data-back]', () => T.home(P.n)); }
   function offers(L) { const o = el('.opts'); o.className = 'opts list'; o.innerHTML = L.map((q) => `<button class="srv" data-k="${q.k}"><b>${esc(q.n)}</b><small>${esc(q.d)}</small><i>${q.coins ? `${icon('coin')}${q.coins}` : 'Gratis'}</i></button>`).join('') + '<button class="chip soft" data-back>Volver</button>'; U.on(o, '[data-k]', (e) => show(X.act({ a: 'contratar', k: e.dataset.k }))); U.on(o, '[data-back]', () => T.home(P.n)); }
   /** Quien juega dice algo: se ve, mueve la boca y espera la respuesta. */
   function said(t, silent) { if (!alive() || !X.talk) return; el('.you').textContent = `— ${t}`; const h = ctx.hero; if (!silent) { h.A.play(/\?/.test(t) ? 'talk' : 'nod', 1.4); h.H.face.talk = clamp(t.length * 0.04, 0.5, 3); } show(X.say(t), true); }
