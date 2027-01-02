@@ -111,6 +111,8 @@ export class Geo {
   /** Rampa pisable a lo largo de z, de (z0, y0) a (z1, y1). */
   ramp(x, z0, z1, w, y0, y1) { this.phys?.floors.push({ x: this.wx(x, (z0 + z1) / 2), z: this.wz(x, (z0 + z1) / 2), w: w / 2, d: Math.abs(z1 - z0) / 2, ry: this.a, y: this.oy + (y0 + y1) / 2, k: (y1 - y0) / (z1 - z0) }); return this; }
   light(x, y, z, color, size) { this.phys?.lights.push({ x: this.wx(x, z), y: this.oy + y, z: this.wz(x, z), color, size }); return this; }
+  /** Llama de k metros de alto y w de ancho relativo. Se dibuja en llamas.js. */
+  flame(x, y, z, k = 1, w = 1) { return this.spot('flame', x, y, z, { k, w }); }
   spot(t, x, y, z, o) { this.phys?.spots.push({ t, x: this.wx(x, z), y: this.oy + y, z: this.wz(x, z), a: this.a, ...o }); return this; }
 
   geometry(old) {

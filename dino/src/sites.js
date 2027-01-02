@@ -3,7 +3,7 @@ import { Kit, floorAt, pushOut } from './kit.js';
 import { mats, tex, time } from './materials.js';
 import { SKY_GLSL, env } from './env.js';
 import { BRIDGES, PLACES, RUINS } from './places.js';
-import { cueva, reino, ruina } from './reino.js';
+import { boulder, cueva, reino, ruina } from './reino.js';
 import { PATIO } from './fortaleza.js';
 import { noise } from './terrain.js';
 import { decks, groundY, WATER } from './util.js';
@@ -32,13 +32,13 @@ function faro(p) {
   return k;
 }
 export function stall(k, x, y, z, ry, col) { const s = new Kit(...(([a, b]) => [a, k.o[1] + y, b])(k.world(x, z)), k.o[3] + ry); for (const [a, b] of [[-1.8, -1.2], [1.8, -1.2], [-1.8, 1.2], [1.8, 1.2]]) s.cyl('post', 0.09, 0.08, b < 0 ? 2.9 : 2.4, a, 0, b, { n: 6, tint: LOG }); s.box('cloth', 4.2, 0.08, 3, 0, 2.6, 0, { rx: 0.17, tint: col, ao: 0, seg: 3, rough: 0.2 }); s.box('wood', 3.6, 0.14, 1, 0, 0.92, 0.7, { tint: LOG }).box('wood', 3.4, 0.9, 0.12, 0, 0, 1.1, { tint: OLD }); for (let i = 0; i < 6; i++) s.box('solid', 0.3, 0.22, 0.3, -1.4 + i * 0.55, 1.06, 0.65 + (i % 2) * 0.12, { tint: [[0.6, 0.2, 0.08], [0.7, 0.5, 0.15], [0.2, 0.35, 0.12]][i % 3], ry: i }); merge(k, s); }
-export function merge(k, s) { for (const m in s.parts) (k.parts[m] ||= []).push(...s.parts[m]); k.floors.push(...s.floors); if (s.stations) (k.stations ||= []).push(...s.stations); k.solids.push(...s.solids); k.lights.push(...s.lights); }
+export function merge(k, s) { for (const m in s.parts) (k.parts[m] ||= []).push(...s.parts[m]); k.floors.push(...s.floors); if (s.stations) (k.stations ||= []).push(...s.stations); k.solids.push(...s.solids); k.lights.push(...s.lights); if (s.flames) (k.flames ||= []).push(...s.flames); }
 export const sub = (k, x, y, z, ry) => at(k, x, y, z, ry);
 const at = (k, x, y, z, ry) => { const [a, b] = k.world(x, z); return new Kit(a, k.o[1] + y, b, k.o[3] + ry); };
 
-/** Llama de lenguas cruzadas: roja por fuera, amarilla por dentro. */
-export function flame(k, x, y, z, s = 1) { for (let i = 0; i < 9; i++) { const a = i * 2.4, d = i < 6 ? 0.2 : 0.07, h = (i < 6 ? 0.55 + (i % 3) * 0.2 : 0.8 + (i % 3) * 0.16) * s, X = x + Math.sin(a) * d * s, Z = z + Math.cos(a) * d * s, m = [X + Math.sin(a + 1) * 0.07 * s, y + h * 0.4, Z + Math.cos(a + 1) * 0.07 * s], c = i < 6 ? [1.5, 0.3, 0.035] : [2.3, 0.95, 0.16]; k.limb('glow', [X, y, Z], m, 0.05 * s, 0.13 * s, { n: 5, tint: c }).limb('glow', m, [x + Math.sin(a) * d * 0.35 * s, y + h, z + Math.cos(a) * d * 0.35 * s], 0.13 * s, 0.008, { n: 5, tint: c.map((v) => v * 1.15) }); } }
-export function camp(k, x, y, z) { for (let i = 0; i < 9; i++) { const a = i * 0.698; k.cyl('stone', 0.3, 0.22, 0.34, x + Math.sin(a) * 1.15, y - 0.05, z + Math.cos(a) * 1.15, { n: 5, tint: MID }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.limb('post', [x + Math.sin(a) * 0.8, y + 0.05, z + Math.cos(a) * 0.8], [x - Math.sin(a) * 0.12, y + 0.85, z - Math.cos(a) * 0.12], 0.11, 0.08, { tint: [0.3, 0.22, 0.18] }); } flame(k, x, y + 0.12, z, 1); k.light(x, y + 0.9, z, FIRE, 6); }
+/** Llama viva: la dibuja llamas.js. Aquí solo quedan las brasas. */
+export function flame(k, x, y, z, s = 1, w = 1.2) { k.flame(x, y, z, 1.3 * s, w); k.cyl('glow', 0.3 * s, 0.05 * s, 0.08 * s, x, y - 0.02, z, { n: 8, tint: [1.4, 0.32, 0.05], ao: 0 }); }
+export function camp(k, x, y, z) { for (let i = 0; i < 11; i++) { const a = i * 0.571, e = ((i * 7) % 5) * 0.03; boulder(k, x + Math.sin(a) * (1.1 + e), y + 0.06, z + Math.cos(a) * (1.1 + e), 0.27 + e, 0.2 + e * 0.8, 0.25, { seed: i * 13 + 5, det: 1, tint: MID, moss: 0 }); } for (let i = 0; i < 5; i++) { const a = i * 1.257; k.limb('post', [x + Math.sin(a) * 0.8, y + 0.05, z + Math.cos(a) * 0.8], [x - Math.sin(a) * 0.12, y + 0.85, z - Math.cos(a) * 0.12], 0.11, 0.08, { tint: [0.3, 0.22, 0.18] }); } flame(k, x, y + 0.12, z, 1); k.light(x, y + 0.9, z, FIRE, 6); }
 
 /* ---------- Puentes ---------- */
 function bridge(b) {
@@ -59,8 +59,8 @@ export function createSites(scene, ctx) {
   const glow = new THREE.InstancedBufferGeometry(); glow.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); glow.setIndex([0, 1, 2, 0, 2, 3]);
   const LP = new THREE.InstancedBufferAttribute(new Float32Array(1400 * 4), 4), LC = new THREE.InstancedBufferAttribute(new Float32Array(1400 * 3), 3); glow.setAttribute('aP', LP); glow.setAttribute('aC', LC); glow.instanceCount = 0;
   const lights = new THREE.Mesh(glow, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: time },
-    vertexShader: `attribute vec4 aP; attribute vec3 aC; uniform float uTime; varying vec2 vU; varying vec3 vC; ${SKY_GLSL} void main() { vU = position.xy; vec4 m = viewMatrix * vec4(aP.xyz, 1.); float d = -m.z, big = step(30., aP.w), s = max(aP.w * mix(.8, .35, big), d * .004 * (1. + big * 3.)); vC = aC * (.25 + .85 * uNight + .3 * big) * (.88 + .12 * sin(uTime * 9. + aP.x)) * (big > .5 ? 1. : 1. - smoothstep(180., 420., d)); m.xyz *= 1. - min(.4, (.6 + big * 3.) / max(d, 1.)); m.xy += position.xy * s; gl_Position = projectionMatrix * m; }`,
-    fragmentShader: 'varying vec2 vU; varying vec3 vC; void main() { float d = length(vU); if (d > 1.) discard; float a = pow(1. - d, 2.6) * .5 + pow(max(0., 1. - d * 3.6), 2.) * .8; gl_FragColor = vec4(vC * a, 1.); }' }));
+    vertexShader: `attribute vec4 aP; attribute vec3 aC; uniform float uTime; varying vec2 vU; varying vec3 vC; varying float vF; ${SKY_GLSL} void main() { vU = position.xy; vec4 m = viewMatrix * vec4(aP.xyz, 1.); float d = -m.z, big = step(30., aP.w), s = max(aP.w * mix(.8, .35, big), d * .004 * (1. + big * 3.)); vC = aC * (.25 + .85 * uNight + .3 * big) * (.88 + .12 * sin(uTime * 9. + aP.x)) * (big > .5 ? 1. : 1. - smoothstep(180., 420., d)) * smoothstep(.3, 1.7, d / max(aP.w * .75, .1)) * mix(1., .5, step(3.4, aP.w) * (1. - big)); vF = aP.w > 3.4 && big < .5 ? .85 / s : 99.; m.xyz *= 1. - min(.4, (.6 + big * 3.) / max(d, 1.)); m.xy += position.xy * s; gl_Position = projectionMatrix * m; }`,
+    fragmentShader: 'varying vec2 vU; varying vec3 vC; varying float vF; void main() { float d = length(vU); if (d > 1.) discard; float a = pow(1. - d, 2.6) * .5 + pow(max(0., 1. - d * 3.6), 2.) * .8; if (vF < 50.) a *= smoothstep(-vF, .35, vU.y); /* lo que caería bajo el suelo se apaga antes de tocarlo */ gl_FragColor = vec4(vC * a, 1.); }' }));
   lights.frustumCulled = false; lights.renderOrder = 7; scene.add(lights); let dirty = true, clock = 0;
   const open = (s) => { s.k = s.make(); s.g = s.k.build(mats); s.k.after?.(s.g); scene.add(s.g); s.st = (s.k.stations || []).map((q) => { const W = (x, y, z) => { const [a, b] = s.k.world(x, z); return { x: a, y: s.k.o[1] + y, z: b }; }; return { ...q, ...W(q.x, q.y, q.z), to: q.to && W(...q.to) }; }); for (const f of s.k.floors) { const R = f.R || f.rr || Math.hypot(f.w, f.d); s.decks ||= []; const q = { x: f.x, z: f.z, r: R, at: f.at || ((x, z) => floorAt(f, x, z)), f }; s.decks.push(q); decks.push(q); } const tops = s.k.solids.filter((q) => q.t !== undefined).map((q) => (q.r ? { x: q.x, z: q.z, rr: q.r1 ?? q.r, y: q.t, top: true, m: q.m } : { x: q.x, z: q.z, w: q.w, d: q.d, ry: q.ry, y: q.t, top: true, m: q.m })); if (tops.length) { let R = 0; for (const f of tops) R = Math.max(R, Math.hypot(f.x - s.x, f.z - s.z) + (f.rr || Math.hypot(f.w, f.d))); decks.push({ x: s.x, z: s.z, r: R, solo: true, at(x, z, y) { let b; for (const f of tops) { if (y < f.y - 0.35 || (b !== undefined && f.y < b)) continue; if (floorAt(f, x, z) !== undefined) b = f.y; } return b; }, all(x, z, add) { for (const f of tops) add(floorAt(f, x, z), f); } }); } dirty = true; };
   for (const s of all) if (s.always) open(s);
@@ -71,7 +71,7 @@ export function createSites(scene, ctx) {
       if (ctx?.fx && !env.inside) for (const f of this.fires) if (Math.abs(f.x - p.x) < 30 && Math.abs(f.z - p.z) < 30 && Math.random() < dt * 7) ctx.fx.fire(f.x + (Math.random() - 0.5) * 0.4, f.y + 0.7, f.z + (Math.random() - 0.5) * 0.4, 0.32);
       const out = !env.inside; lights.visible = out; if ((clock -= dt) > 0) { for (const s of all) if (s.g && s.g.visible && !out) s.g.visible = false; return; } clock = 0.25; let built = 0;
       for (const s of all) { const d = Math.hypot(s.x - p.x, s.z - p.z) - s.r; if (!s.k && d < 380 && !built) { open(s); built = 1; } if (s.g) { const v = out && d < s.see; if (v !== s.g.visible) { s.g.visible = v; dirty = true; } } }
-      if (dirty) { dirty = false; let n = 0; for (const s of all) if (s.g?.visible) for (const l of s.k.lights) if (n < 1400) { LP.setXYZW(n, l.x, l.y, l.z, l.size); LC.setXYZ(n++, ...l.color); } glow.instanceCount = n; LP.needsUpdate = LC.needsUpdate = true; }
+      if (dirty) { dirty = false; let n = 0; for (const s of all) if (s.g?.visible) for (const l of s.k.lights) if (n < 1400) { LP.setXYZW(n, l.x, l.y, l.z, l.size); LC.setXYZ(n++, ...l.color); } glow.instanceCount = n; LP.needsUpdate = LC.needsUpdate = true; ctx.flames?.set('sitios', all.filter((s) => s.g?.visible && s.k.flames).flatMap((s) => s.k.flames)); }
     },
     /** Sitios donde se puede hacer algo: dormir, forjar, cocinar, entrar en una cueva… */
     actions(add) {

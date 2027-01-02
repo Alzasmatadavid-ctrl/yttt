@@ -69,7 +69,7 @@ THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
 #endif`;
 
 /** Ruido nuboso en mosaico: R suave · G globoso · B otra capa suave. */
-function cloudNoise(S = 256) {
+export function cloudNoise(S = 256) {
   const L = new Float32Array(3 * 65536); { let s = 9; for (let i = 0; i < L.length; i++) { s = (s * 16807) % 2147483647; L[i] = s / 2147483647; } }
   const val = (x, y, p, o) => { const i = Math.floor(x), j = Math.floor(y); let a = x - i, b = y - j; a = a * a * a * (a * (a * 6 - 15) + 10); b = b * b * b * (b * (b * 6 - 15) + 10); const h = (u, v) => L[(((v % p) + p) % p) * 256 + (((u % p) + p) % p) + o]; const t = h(i, j) + (h(i + 1, j) - h(i, j)) * a, w = h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * a; return t + (w - t) * b; };
   const d = new Uint8Array(S * S * 4);

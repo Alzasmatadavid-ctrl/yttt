@@ -10,6 +10,8 @@ const MAT = { stone: 1, mason: 0, wood: 7, post: 8, straw: 6, cloth: 14, window:
 const T = { stone: 5, mason: 4, wood: 2.4, post: 2.4, solid: 1, straw: 3, cloth: 2, glow: 1, window: 1 };
 export class Kit {
   constructor(x = 0, y = 0, z = 0, ry = 0) { this.o = [x, y, z, ry]; this.parts = {}; this.floors = []; this.solids = []; this.lights = []; this.m = new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z); this.stack = []; this.c = Math.cos(ry); this.s = Math.sin(ry); }
+  /** Llama de k metros de alto: la dibuja llamas.js. */
+  flame(x, y, z, k = 1, w = 1) { const [a, b] = this.world(x, z); (this.flames ||= []).push({ x: a, y: this.o[1] + y, z: b, k, w }); return this; }
   world(x, z) { return [this.o[0] + x * this.c + z * this.s, this.o[2] - x * this.s + z * this.c]; }
   add(mat, geo, tint = [1, 1, 1], shade) { mat = this.alias?.[mat] || mat; const g = paint(geo.index ? geo.toNonIndexed() : geo, shade || (() => 1), tint); if (!g.attributes.uv) boxUV(g, T[mat] || 3); g.applyMatrix4(this.m); (this.parts[mat] ||= []).push(g); return this; }
   /** Bloque: ancho, alto y fondo; `y` es la base. `bat` = cuánto se ensancha abajo. */
